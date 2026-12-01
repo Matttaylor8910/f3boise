@@ -41,3 +41,15 @@
     }
   }
 }
+
+// on a phone the tabs can share the toolbar with a page's own button
+@media (max-width: 420px) {
+  :host {
+    padding: 0 4px;
+  }
+
+  .workouts-nav .view {
+    padding: 6px 2px;
+    font-size: 12px;
+  }
+}

@@ -870,7 +870,8 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
                                    m.name)
                            .join(', '),
                    note: log.note,
-                   dateLabel: this.checkInDateLabel(log.date, millis(log)),
+                   dateLabel: this.checkInDateLabel(
+                       log.date, log.createdAt?.toMillis?.()),
                  }))
             .filter(checkIn => !!checkIn.summary);
     this.applyCheckInFilter();
@@ -881,10 +882,12 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
    * logged for another day keeps to the date: its clock time belongs to
    * the day it was typed in, not the day it's for.
    */
-  private checkInDateLabel(date: string, loggedAt: number): string {
+  private checkInDateLabel(date: string, loggedAt?: number): string {
     const day = moment(date);
-    const logged = moment(loggedAt);
     const label = day.format('ddd, MMM D');
+    // no timestamp yet (the write is still on its way): no time to show
+    if (!loggedAt) return label;
+    const logged = moment(loggedAt);
     return logged.isSame(day, 'day') ? `${label} · ${logged.format('h:mm A')}` :
                                        label;
   }
