@@ -21,6 +21,9 @@
       <ion-segment-button value="org-chart">
         <ion-label>Org Chart</ion-label>
       </ion-segment-button>
+      <ion-segment-button value="phones" *ngIf="canManagePhones">
+        <ion-label>Phones</ion-label>
+      </ion-segment-button>
     </ion-segment>
   </ion-toolbar>
 </ion-header>
@@ -94,6 +97,9 @@
       </div>
     </ng-container>
   </ng-container>
+
+  <!-- ── Phones tab ──────────────────────────────────────────────────── -->
+  <app-admin-pax-phones *ngIf="activeTab === 'phones' && canManagePhones"></app-admin-pax-phones>
 
   <!-- ── Org chart tab ───────────────────────────────────────────────── -->
   <ng-container *ngIf="activeTab === 'org-chart'">

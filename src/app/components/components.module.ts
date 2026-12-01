@@ -6,6 +6,7 @@ import {RouterModule} from '@angular/router';
 import {IonicModule} from '@ionic/angular';
 
 import {ActionsPopoverPageComponent} from './actions-popover/actions-popover-page.component';
+import {AccountGateComponent} from './account-gate/account-gate.component';
 import {ActionsPopoverComponent} from './actions-popover/actions-popover.component';
 import {AddParticipantModalComponent} from './add-participant-modal/add-participant-modal.component';
 import {AuthButtonComponent} from './auth-button/auth-button.component';
@@ -26,6 +27,7 @@ import {HcPopoverComponent} from './hc-popover/hc-popover.component';
 import {HeaderComponent} from './header/header.component';
 import {LogProgressModalComponent} from './log-progress-modal/log-progress-modal.component';
 import {LoginModalComponent} from './login-modal/login-modal.component';
+import {PhoneVerifyComponent} from './phone-verify/phone-verify.component';
 import {PaxAvatarComponent} from './pax-avatar/pax-avatar.component';
 import {PaxChipComponent} from './pax-chip/pax-chip.component';
 import {PaxListItemComponent} from './pax-list-item/pax-list-item.component';
@@ -60,6 +62,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
 
 @NgModule({
   declarations: [
+    AccountGateComponent,
     ActionsPopoverComponent,
     ActionsPopoverPageComponent,
     AddParticipantModalComponent,
@@ -82,6 +85,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     PaxChipComponent,
     PaxListItemComponent,
     PAXNameComponent,
+    PhoneVerifyComponent,
     SidebarComponent,
     SidebarToggleComponent,
     SlackLinkComponent,
@@ -121,6 +125,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     GoogleMapsModule,
   ],
   exports: [
+    AccountGateComponent,
     ActionsPopoverComponent,
     ActionsPopoverPageComponent,
     AddParticipantModalComponent,
@@ -142,6 +147,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     PaxChipComponent,
     PaxListItemComponent,
     PAXNameComponent,
+    PhoneVerifyComponent,
     SidebarComponent,
     SidebarToggleComponent,
     SlackLinkComponent,

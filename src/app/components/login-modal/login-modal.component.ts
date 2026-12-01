@@ -1,9 +1,12 @@
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {ModalController, ToastController} from '@ionic/angular';
+import {AccountGateService} from 'src/app/services/account-gate.service';
 import {AuthService} from 'src/app/services/auth.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {PaxPhonesService} from 'src/app/services/pax-phones.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
+import {formatPhone} from 'src/app/util/phone';
 import {Pax} from 'types';
 
 /** How many PAX to list under the picker's search box. */
@@ -17,10 +20,17 @@ const VERIFY_POLL_MS = 4000;
 
 /**
  * Which way to open on: find yourself in the roster, sign in to an existing
- * account, or the "check your email" screen for a signed-in PAX who hasn't
- * confirmed his address yet.
+ * account, the "check your email" screen for a signed-in PAX who hasn't
+ * confirmed his address yet, or the offer to add a phone number to the
+ * account he is signed in to.
  */
-export type LoginMode = 'pick'|'signin'|'verify';
+export type LoginMode = 'pick'|'signin'|'verify'|'phone';
+
+/**
+ * The two ways in to an account: a code texted to the phone number on it,
+ * or the email and password.
+ */
+export type SignInWith = 'phone'|'email';
 
 /**
  * The picker's steps. Searching lands on a PAX; from there he either keeps
@@ -43,6 +53,13 @@ type PickStep = 'search'|'picked'|'password'|'sent';
 export class LoginModalComponent implements OnInit, OnDestroy {
   /** Which way to open on. */
   @Input() mode: LoginMode = 'pick';
+  /** Which sign-in form to open on. */
+  @Input() signInWith: SignInWith = 'phone';
+
+  /** The number already on the account, when the phone screen changes it. */
+  currentPhone = '';
+  /** What the opener is told when this closes. */
+  private result?: {verified: boolean};
 
   step: PickStep = 'search';
   isLoading = false;
@@ -73,6 +90,8 @@ export class LoginModalComponent implements OnInit, OnDestroy {
       private readonly authService: AuthService,
       private readonly paxService: PaxService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly paxPhones: PaxPhonesService,
+      private readonly gate: AccountGateService,
       readonly utilService: UtilService,
       private readonly modalController: ModalController,
       private readonly toastController: ToastController,
@@ -82,6 +101,9 @@ export class LoginModalComponent implements OnInit, OnDestroy {
     if (this.mode === 'verify') {
       this.sentTo = this.authService.currentUser?.email ?? '';
       this.startVerifyPoll();
+    }
+    if (this.mode === 'phone') {
+      this.currentPhone = formatPhone(this.authService.phoneNumber);
     }
     this.pickerLoading = true;
     try {
@@ -99,6 +121,9 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   }
 
   get title(): string {
+    if (this.mode === 'phone') {
+      return this.currentPhone ? 'Your phone number' : 'Faster sign-in';
+    }
     if (this.mode === 'verify' || this.step === 'sent') {
       return 'Check your email';
     }
@@ -257,7 +282,7 @@ export class LoginModalComponent implements OnInit, OnDestroy {
       const name = pax ? this.utilService.normalizeName(pax.name) :
                          user?.email ?? '';
       await this.showToast(`Welcome back, ${name}!`, 'success');
-      await this.modalController.dismiss();
+      await this.finishSignedIn();
     } catch (error: any) {
       await this.showToast(
           error.message || 'Couldn\'t sign in. Try again.', 'danger');
@@ -322,7 +347,46 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   }
 
   async dismiss() {
-    await this.modalController.dismiss();
+    await this.modalController.dismiss(this.result);
+  }
+
+  /**
+   * A text code signed him in. The gate takes it from here: it finds his
+   * PAX record and shows his profile, over a full-screen page if that takes
+   * a moment.
+   */
+  async onPhoneSignedIn() {
+    const linked = await this.gate.afterPhoneSignIn();
+    await this.modalController.dismiss(linked ? {verified: true} : undefined);
+  }
+
+  /** He proved a number and it is on his account now. */
+  async onPhoneLinked() {
+    const email = this.authService.currentUser?.email;
+    try {
+      const pax = email ? await this.paxService.getPaxByEmail(email) : undefined;
+      // so the admin page shows it; the sign-in itself already works
+      await this.paxPhones.recordOwn(pax?.name ?? '');
+    } catch (e) {
+      console.error(e);
+    }
+    await this.showToast(
+        'Phone added. Next time, sign in with a text code.', 'success', 4000);
+    await this.dismiss();
+  }
+
+  /**
+   * Signed in with a confirmed email. Before closing, offer to add a phone
+   * number so next time is a text code, unless he already has one.
+   */
+  private async finishSignedIn() {
+    this.result = {verified: true};
+    if (this.authService.phoneNumber) {
+      await this.dismiss();
+      return;
+    }
+    this.currentPhone = '';
+    this.mode = 'phone';
   }
 
   private startVerifyPoll() {
@@ -345,7 +409,8 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   private async finishVerified() {
     this.stopVerifyPoll();
     await this.showToast('Email confirmed. You\'re all set!', 'success');
-    await this.modalController.dismiss({verified: true});
+    this.step = 'search';
+    await this.finishSignedIn();
   }
 
   private async showToast(message: string, color: string, duration = 3000) {

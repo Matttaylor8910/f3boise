@@ -1,0 +1,135 @@
+<p class="lede">
+  Attach a phone number to a PAX and he signs in with a text code: no
+  password, no confirmation email. The number goes on the same account as his
+  email, so his roles and challenges come with him.
+</p>
+
+<div class="tools">
+  <ion-searchbar
+    class="search"
+    placeholder="Search by F3 name, email or number"
+    [value]="query"
+    (ionInput)="onSearch($event)"
+    [debounce]="0"
+    autocapitalize="off">
+  </ion-searchbar>
+  <div class="filters" role="group" aria-label="Show">
+    <button type="button" class="filter" [class.on]="filter === 'all'" (click)="setFilter('all')">Everyone</button>
+    <button type="button" class="filter" [class.on]="filter === 'with'" (click)="setFilter('with')">
+      With a phone <span class="count">{{ withPhoneCount }}</span>
+    </button>
+  </div>
+</div>
+
+<div *ngIf="loading" class="state">
+  <ion-spinner name="crescent"></ion-spinner>
+  <p>Loading the roster&hellip;</p>
+</div>
+
+<p *ngIf="error" class="state state--error" role="alert">{{ error }}</p>
+
+<ng-container *ngIf="!loading">
+  <ul class="pax-list">
+    <li class="pax-row" *ngFor="let row of rows; trackBy: trackRow">
+      <app-pax-avatar [name]="row.pax.name" [size]="40"></app-pax-avatar>
+      <div class="who">
+        <span class="name">{{ row.displayName }}</span>
+        <span class="email">{{ row.email || 'No email on file' }}</span>
+        <span class="problem" *ngIf="row.phone?.status === 'error'" role="alert">
+          {{ row.phone?.error }}
+        </span>
+      </div>
+
+      <!-- Has a number: the button shows it and how linking went -->
+      <button
+        *ngIf="row.phone"
+        type="button"
+        class="mini set"
+        [class.mini--error]="row.phone.status === 'error'"
+        (click)="open(row)">
+        <ion-spinner *ngIf="row.phone.status === 'pending'" name="crescent"></ion-spinner>
+        <ion-icon *ngIf="row.phone.status === 'linked'" name="checkmark-circle"></ion-icon>
+        <ion-icon *ngIf="row.phone.status === 'error'" name="alert-circle"></ion-icon>
+        {{ row.phoneLabel }}
+        <span class="sep" aria-hidden="true">&middot;</span>
+        <ng-container [ngSwitch]="row.phone.status">
+          <ng-container *ngSwitchCase="'pending'">Linking&hellip;</ng-container>
+          <ng-container *ngSwitchCase="'error'">Not linked</ng-container>
+          <ng-container *ngSwitchDefault>{{ row.phone.source === 'self' ? 'Added by him' : 'Linked' }}</ng-container>
+        </ng-container>
+      </button>
+
+      <button *ngIf="!row.phone && row.email" type="button" class="mini" (click)="open(row)">
+        + Phone
+      </button>
+      <span *ngIf="!row.phone && !row.email" class="mini mini--off" title="A number is tied to his roster email, and he has none.">
+        Needs an email
+      </span>
+    </li>
+  </ul>
+
+  <p class="more" *ngIf="matchCount > rows.length">
+    Showing {{ rows.length }} of {{ matchCount }}. Search to find the rest.
+  </p>
+  <p class="more" *ngIf="matchCount === 0 && !error">
+    {{ filter === 'with' && !query ? 'Nobody has a phone number yet. Add one from the Everyone list.' : 'No PAX match that search.' }}
+  </p>
+</ng-container>
+
+<!-- ══ Add / change a number ═══════════════════════════════════════════ -->
+<ion-modal class="phone-dialog" [isOpen]="!!editing" (didDismiss)="closeDialog()">
+  <ng-template>
+    <ion-header>
+      <ion-toolbar>
+        <ion-title>{{ editing?.phone ? 'Phone number' : 'Add a phone' }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="closeDialog()">Cancel</ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="ion-padding">
+      <form class="dialog" *ngIf="editing as row" (ngSubmit)="save()" novalidate>
+        <div class="dialog-who">
+          <app-pax-avatar [name]="row.pax.name" [size]="56"></app-pax-avatar>
+          <div>
+            <h2>{{ row.displayName }}</h2>
+            <p>{{ row.email }}</p>
+          </div>
+        </div>
+
+        <label class="field-label" for="pax-phone">Mobile number</label>
+        <div class="field" [class.field--ready]="draftE164">
+          <span class="cc" aria-hidden="true">+1</span>
+          <input
+            id="pax-phone"
+            name="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="off"
+            placeholder="(208) 555-0123"
+            [value]="draft"
+            (input)="onDraft($event)"
+            [disabled]="saving" />
+        </div>
+        <p class="field-note">
+          Make sure it's his. Whoever holds this number can sign in as
+          {{ row.displayName }}.
+        </p>
+
+        <p class="dialog-error" role="alert" *ngIf="dialogError">{{ dialogError }}</p>
+        <p class="dialog-error" role="alert" *ngIf="!dialogError && row.phone?.status === 'error'">
+          {{ row.phone?.error }}
+        </p>
+
+        <button class="save" type="submit" [disabled]="!canSave">
+          <ion-spinner *ngIf="saving" name="crescent"></ion-spinner>
+          <span *ngIf="!saving">{{ row.phone ? 'Save new number' : 'Add number' }}</span>
+        </button>
+        <button class="remove" type="button" *ngIf="row.phone" (click)="remove()" [disabled]="saving">
+          Remove number
+        </button>
+      </form>
+    </ion-content>
+  </ng-template>
+</ion-modal>

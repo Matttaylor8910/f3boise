@@ -4,6 +4,8 @@ import firebase from 'firebase/compat/app';
 import {Subscription} from 'rxjs';
 import {Pax} from 'types';
 
+import {emailIsAdminBootstrap} from 'src/app/config/privileged-users';
+import {AuthService} from 'src/app/services/auth.service';
 import {BOISE_REGION_IDS, F3ApiService} from 'src/app/services/f3-api.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {
@@ -110,7 +112,13 @@ export class AdminPage implements OnInit, OnDestroy {
   readonly boiseRegions = BOISE_REGIONS;
 
   // ── Tab navigation ─────────────────────────────────────────────────
-  activeTab: 'users'|'org-chart' = 'users';
+  activeTab: 'users'|'org-chart'|'phones' = 'users';
+
+  /**
+   * Attaching a phone number lets its holder sign in as that PAX, so the
+   * Phones tab is for admins only, the same line the Firestore rules draw.
+   */
+  canManagePhones = false;
 
   // ── Current user admin capabilities (role-edit powers) ───────────
   capabilities: AdminCapabilities = NO_ADMIN_CAPABILITIES;
@@ -187,11 +195,14 @@ export class AdminPage implements OnInit, OnDestroy {
       private readonly f3Api: F3ApiService,
       private readonly pax: PaxService,
       private readonly adminCapability: AdminCapabilityService,
+      private readonly auth: AuthService,
   ) {}
 
   ngOnInit(): void {
     this.subs.add(this.adminCapability.capabilities$.subscribe(caps => {
       this.capabilities = caps;
+      this.canManagePhones = caps.canEditArbitraryRoles ||
+          emailIsAdminBootstrap(this.auth.currentUser?.email);
       this.rebuildOrgChartVm();
       this.rebuildAoPickFilter();
     }));

@@ -1,0 +1,340 @@
+:host {
+  display: block;
+}
+
+.lede {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--ion-color-medium-shade);
+  max-width: 52rem;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 12px;
+}
+
+.search {
+  flex: 1 1 280px;
+  padding: 0;
+  --box-shadow: none;
+  --background: rgba(var(--ion-color-medium-rgb), 0.12);
+  --border-radius: 12px;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+}
+
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.35);
+  background: transparent;
+  color: var(--ion-color-medium-shade);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  .count {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+
+  &.on {
+    border-color: var(--ion-color-primary);
+    background: var(--ion-color-primary);
+    color: var(--ion-color-primary-contrast);
+  }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 12px;
+  text-align: center;
+  color: var(--ion-color-medium);
+
+  &.state--error {
+    color: var(--ion-color-danger);
+  }
+}
+
+.pax-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-radius: 12px;
+  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.25);
+  overflow: hidden;
+}
+
+.pax-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.18);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  app-pax-avatar {
+    flex: none;
+  }
+}
+
+.who {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  .name {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .email,
+  .problem {
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .email {
+    color: var(--ion-color-medium);
+  }
+
+  .problem {
+    color: var(--ion-color-danger);
+    white-space: normal;
+  }
+}
+
+// An empty slot is a dashed pill; a filled one is solid
+.mini {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 18px;
+  border: 1px dashed rgba(var(--ion-color-medium-rgb), 0.7);
+  background: transparent;
+  color: var(--ion-color-medium-shade);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+
+  &.set {
+    border: 1px solid rgba(var(--ion-color-medium-rgb), 0.3);
+    background: rgba(var(--ion-color-medium-rgb), 0.08);
+    color: var(--ion-text-color);
+  }
+
+  &.mini--error {
+    border-color: rgba(var(--ion-color-danger-rgb), 0.5);
+    background: rgba(var(--ion-color-danger-rgb), 0.08);
+
+    ion-icon {
+      color: var(--ion-color-danger);
+    }
+  }
+
+  &.mini--off {
+    border-style: dotted;
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  ion-icon {
+    font-size: 16px;
+    color: var(--ion-color-success);
+  }
+
+  ion-spinner {
+    width: 14px;
+    height: 14px;
+  }
+
+  .sep {
+    opacity: 0.5;
+  }
+}
+
+button.mini:hover,
+button.mini:focus-visible {
+  border-color: var(--ion-color-primary);
+  color: var(--ion-color-primary);
+}
+
+.more {
+  margin: 14px 4px 0;
+  font-size: 13px;
+  text-align: center;
+  color: var(--ion-color-medium);
+}
+
+// ── Dialog ────────────────────────────────────────────────────────────────
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.dialog-who {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  margin-bottom: 24px;
+  border-radius: 14px;
+  background: rgba(var(--ion-color-primary-rgb), 0.08);
+
+  h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+  }
+
+  p {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--ion-color-medium);
+    word-break: break-all;
+  }
+}
+
+.field-label {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.field {
+  display: flex;
+  align-items: stretch;
+  border: 2px solid rgba(var(--ion-color-medium-rgb), 0.35);
+  border-radius: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:focus-within,
+  &.field--ready {
+    border-color: var(--ion-color-primary);
+  }
+
+  &:focus-within {
+    box-shadow: 0 0 0 4px rgba(var(--ion-color-primary-rgb), 0.15);
+  }
+
+  .cc {
+    display: flex;
+    align-items: center;
+    padding: 0 12px 0 16px;
+    border-right: 1px solid rgba(var(--ion-color-medium-rgb), 0.3);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ion-color-medium);
+  }
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 56px;
+    padding: 0 16px 0 12px;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ion-text-color);
+    font-size: 20px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.field-note {
+  margin: 10px 2px 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ion-color-medium);
+}
+
+.dialog-error {
+  margin: 12px 2px 0;
+  font-size: 14px;
+  color: var(--ion-color-danger);
+}
+
+.save,
+.remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 52px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.save {
+  margin-top: 20px;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+
+  ion-spinner {
+    width: 22px;
+    height: 22px;
+    color: var(--ion-color-primary-contrast);
+  }
+}
+
+.remove {
+  margin-top: 8px;
+  height: 44px;
+  background: transparent;
+  color: var(--ion-color-danger);
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .pax-row {
+    flex-wrap: wrap;
+  }
+
+  .who {
+    // name and email keep the first line; the button drops below, indented
+    flex-basis: calc(100% - 52px);
+  }
+
+  .mini {
+    margin-left: 52px;
+  }
+}

@@ -1,0 +1,132 @@
+import {Injectable} from '@angular/core';
+import {AngularFirestore} from '@angular/fire/compat/firestore';
+import firebase from 'firebase/compat/app';
+import {firstValueFrom, Observable} from 'rxjs';
+import {map} from 'rxjs/operators';
+
+import {AuthService} from './auth.service';
+
+export const PAX_PHONES_COLLECTION = 'paxPhones';
+
+/**
+ * Where a number stands. An admin's write starts out `pending`; the
+ * `linkPaxPhone` Cloud Function then puts the number on the PAX's account
+ * and answers `linked`, or `error` with the reason.
+ */
+export type PaxPhoneStatus = 'pending'|'linked'|'error';
+
+/**
+ * The phone number a PAX signs in with, at `paxPhones/{his roster email}`.
+ * Only admins can read the collection; a PAX can read his own.
+ */
+export interface PaxPhone {
+  /** Doc id: the PAX's roster email, lowercased. */
+  email: string;
+  /** E.164, e.g. "+12085550123". */
+  phone: string;
+  paxName: string;
+  status: PaxPhoneStatus;
+  /** Why linking failed, when `status` is `error`. */
+  error?: string;
+  /** An admin attached it, or the PAX added it himself. */
+  source: 'admin'|'self';
+}
+
+/** Doc ids are emails the way Firebase Auth stores them. */
+export function paxPhoneId(email: string): string {
+  return email.toLowerCase().trim();
+}
+
+/**
+ * Ties phone numbers to PAX. There are exactly two ways a number gets onto
+ * an account, and both end with one Firebase account holding the PAX's email
+ * and his phone:
+ *
+ * - An admin writes the doc here (Firestore rules let nobody else), and the
+ *   `linkPaxPhone` function attaches the number to the account for that
+ *   email, creating it if he has never signed in.
+ * - A signed-in PAX proves a number with a text code, which links it right
+ *   in the browser; {@link recordOwn} then notes it here so admins see it.
+ */
+@Injectable({providedIn: 'root'})
+export class PaxPhonesService {
+  constructor(
+      private readonly firestore: AngularFirestore,
+      private readonly auth: AuthService,
+  ) {}
+
+  /** Every attached number, live. Admins only. */
+  watchAll(): Observable<PaxPhone[]> {
+    return this.firestore.collection(PAX_PHONES_COLLECTION)
+        .snapshotChanges()
+        .pipe(map(actions => actions.map(a => toPaxPhone(a.payload.doc))));
+  }
+
+  /** Admin: attach a number to a PAX, replacing any he already had. */
+  async attach(email: string, paxName: string, phoneE164: string):
+      Promise<void> {
+    const id = paxPhoneId(email);
+    await this.firestore.doc(`${PAX_PHONES_COLLECTION}/${id}`).set({
+      phone: phoneE164,
+      paxName,
+      status: 'pending',
+      source: 'admin',
+      setByUid: this.auth.currentUser?.uid ?? null,
+      setAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  }
+
+  /** Admin: take a PAX's number away. He can still sign in with email. */
+  async remove(email: string): Promise<void> {
+    await this.firestore.doc(`${PAX_PHONES_COLLECTION}/${paxPhoneId(email)}`)
+        .delete();
+  }
+
+  /**
+   * Note the number the signed-in PAX just proved and linked himself. The
+   * rules only accept the number on his own token, under his own email.
+   */
+  async recordOwn(paxName: string): Promise<void> {
+    const user = this.auth.currentUser;
+    if (!user?.email || !user.phoneNumber) return;
+    const id = paxPhoneId(user.email);
+    await this.firestore.doc(`${PAX_PHONES_COLLECTION}/${id}`).set({
+      phone: user.phoneNumber,
+      paxName,
+      status: 'linked',
+      source: 'self',
+      setByUid: user.uid,
+      setAt: firebase.firestore.FieldValue.serverTimestamp(),
+    });
+  }
+
+  /**
+   * The doc an admin wrote for the phone number that just signed in, if any.
+   * This is how a phone-only session finds out whether linking is on its
+   * way or the number simply isn't tied to anybody.
+   */
+  async findForSignedInPhone(): Promise<PaxPhone|undefined> {
+    const phone = this.auth.phoneNumber;
+    if (!phone) return undefined;
+    const snap = await firstValueFrom(
+        this.firestore
+            .collection(
+                PAX_PHONES_COLLECTION,
+                ref => ref.where('phone', '==', phone).limit(1))
+            .get());
+    return snap.docs.length ? toPaxPhone(snap.docs[0]) : undefined;
+  }
+}
+
+function toPaxPhone(doc: {id: string, data(): unknown}): PaxPhone {
+  const data = (doc.data() ?? {}) as Record<string, unknown>;
+  const status = data['status'];
+  return {
+    email: doc.id,
+    phone: typeof data['phone'] === 'string' ? data['phone'] : '',
+    paxName: typeof data['paxName'] === 'string' ? data['paxName'] : '',
+    status: status === 'linked' || status === 'error' ? status : 'pending',
+    error: typeof data['error'] === 'string' ? data['error'] : undefined,
+    source: data['source'] === 'self' ? 'self' : 'admin',
+  };
+}

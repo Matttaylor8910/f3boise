@@ -7,6 +7,7 @@ import {ComponentsModule} from 'src/app/components/components.module';
 
 import {AdminPageRoutingModule} from './admin-routing.module';
 import {AdminPage} from './admin.page';
+import {PaxPhonesComponent} from './pax-phones/pax-phones.component';
 
 @NgModule({
   imports: [
@@ -16,7 +17,7 @@ import {AdminPage} from './admin.page';
     AdminPageRoutingModule,
     ComponentsModule,
   ],
-  declarations: [AdminPage],
+  declarations: [AdminPage, PaxPhonesComponent],
 })
 export class AdminPageModule {
 }

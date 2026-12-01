@@ -1,0 +1,140 @@
+.gate {
+  position: fixed;
+  inset: 0;
+  // above Ionic's modals and toasts
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) 24px
+      calc(24px + env(safe-area-inset-bottom));
+  background:
+      radial-gradient(
+          120% 80% at 50% 0%,
+          rgba(var(--ion-color-primary-rgb), 0.16),
+          transparent 60%),
+      var(--ion-background-color);
+  color: var(--ion-text-color);
+  animation: gate-in 0.2s ease-out both;
+
+  // Usually the roster is already in memory and this is over before it can
+  // be seen. Hold the page back a beat so that case never flashes.
+  &.gate--working {
+    animation-delay: 0.18s;
+  }
+}
+
+.gate-body {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  h1 {
+    margin: 28px 0 0;
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: 12px 0 0;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--ion-color-medium);
+
+    strong {
+      color: var(--ion-text-color);
+      white-space: nowrap;
+    }
+  }
+}
+
+.gate-orbit {
+  position: relative;
+  width: 88px;
+  height: 88px;
+
+  app-pax-avatar,
+  .gate-logo {
+    display: block;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    object-fit: cover;
+    animation: gate-breathe 1.8s ease-in-out infinite;
+  }
+}
+
+.gate-ring {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 3px solid rgba(var(--ion-color-primary-rgb), 0.18);
+  border-top-color: var(--ion-color-primary);
+  animation: gate-spin 0.9s linear infinite;
+}
+
+.gate-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(var(--ion-color-success-rgb), 0.14);
+  color: var(--ion-color-success);
+  font-size: 44px;
+
+  &.gate-badge--warn {
+    background: rgba(var(--ion-color-warning-rgb), 0.18);
+    color: var(--ion-color-warning-shade);
+  }
+}
+
+.gate-btn {
+  width: 100%;
+  height: 52px;
+  margin-top: 28px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &.gate-btn--quiet {
+    height: 44px;
+    margin-top: 8px;
+    background: transparent;
+    color: var(--ion-color-primary);
+    font-weight: 600;
+  }
+}
+
+@keyframes gate-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gate-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes gate-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(0.96); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-ring { animation-duration: 2.4s; }
+
+  .gate-orbit app-pax-avatar,
+  .gate-orbit .gate-logo {
+    animation: none;
+  }
+}

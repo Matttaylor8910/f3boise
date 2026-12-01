@@ -4,6 +4,7 @@ import {ModalController, PopoverController, ToastController} from '@ionic/angula
 import {AuthService} from 'src/app/services/auth.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {UserProfilesService} from 'src/app/services/user-profiles.service';
+import {formatPhone} from 'src/app/util/phone';
 import {Pax} from 'types';
 
 import {LoginModalComponent, LoginMode} from '../login-modal/login-modal.component';
@@ -88,6 +89,17 @@ export class UserMenuPopoverComponent {
       return;
     }
     await this.openLoginModal('verify');
+  }
+
+  /** The number he signs in with, formatted, or '' when he has none. */
+  get phone(): string {
+    return formatPhone(this.user?.phoneNumber);
+  }
+
+  /** Add a phone number to the account, or swap the one on it. */
+  async managePhone() {
+    await this.popoverController.dismiss();
+    await this.openLoginModal('phone');
   }
 
   async signOut() {

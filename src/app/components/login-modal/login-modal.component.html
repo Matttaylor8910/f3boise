@@ -7,7 +7,7 @@
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
-  <ion-toolbar *ngIf="mode !== 'verify'">
+  <ion-toolbar *ngIf="mode === 'pick' || mode === 'signin'">
     <ion-segment [value]="mode" (ionChange)="setMode($any($event).detail.value)">
       <ion-segment-button value="pick">
         <ion-label>I'm a PAX</ion-label>
@@ -144,8 +144,26 @@
     </ng-container>
   </div>
 
-  <!-- Sign in to an existing account -->
-  <div class="login-content" *ngIf="mode === 'signin'">
+  <!-- Sign in with a code texted to the number on the account -->
+  <div class="login-content" *ngIf="mode === 'signin' && signInWith === 'phone'">
+    <h2>Welcome back</h2>
+    <p>Sign in with your phone number. We'll text you a 6-digit code, no password needed.</p>
+
+    <app-phone-verify mode="signin" (verified)="onPhoneSignedIn()"></app-phone-verify>
+
+    <div class="or"><span>or</span></div>
+    <ion-button expand="block" fill="outline" class="switch-way" (click)="signInWith = 'email'">
+      <ion-icon slot="start" name="mail-outline"></ion-icon>
+      Use email and password
+    </ion-button>
+    <p class="option-note">
+      Your number has to be on your account first. If it isn't, sign in with
+      email and we'll help you add it.
+    </p>
+  </div>
+
+  <!-- Sign in to an existing account with email and password -->
+  <div class="login-content" *ngIf="mode === 'signin' && signInWith === 'email'">
     <h2>Welcome back</h2>
     <p>Sign in with the email we have on file for you.</p>
 
@@ -189,10 +207,43 @@
     <p class="help-text">
       No account yet? <a (click)="setMode('pick')">Find your name</a> to make one.
     </p>
+
+    <div class="or"><span>or</span></div>
+    <ion-button expand="block" fill="outline" class="switch-way" (click)="signInWith = 'phone'">
+      <ion-icon slot="start" name="phone-portrait-outline"></ion-icon>
+      Text me a code instead
+    </ion-button>
+  </div>
+
+  <!-- Signed in: add a phone number so next time is a text code -->
+  <div class="login-content phone-offer" *ngIf="mode === 'phone'">
+    <div class="offer-icon">
+      <ion-icon name="flash-outline"></ion-icon>
+    </div>
+    <ng-container *ngIf="!currentPhone">
+      <h2>Sign in faster next time</h2>
+      <p>
+        Add your phone number and skip the password for good. Next time we'll
+        just text you a code.
+      </p>
+    </ng-container>
+    <ng-container *ngIf="currentPhone">
+      <h2>Change your number</h2>
+      <p>
+        You sign in with <strong>{{ currentPhone }}</strong>. Verify a new
+        number to replace it.
+      </p>
+    </ng-container>
+
+    <app-phone-verify mode="link" (verified)="onPhoneLinked()"></app-phone-verify>
+
+    <ion-button expand="block" fill="clear" class="not-now" (click)="dismiss()">
+      {{ currentPhone ? 'Keep my number' : 'Not now' }}
+    </ion-button>
   </div>
 
   <!-- Confirmation email sent -->
-  <div class="login-content sent" *ngIf="mode === 'verify' || step === 'sent'">
+  <div class="login-content sent" *ngIf="mode === 'verify' || (mode === 'pick' && step === 'sent')">
     <div class="sent-icon">
       <ion-icon name="mail-unread-outline"></ion-icon>
     </div>

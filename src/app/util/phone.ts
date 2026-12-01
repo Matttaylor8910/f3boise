@@ -1,0 +1,58 @@
+/** Phone sign-in is US numbers only, which is also what the rules accept. */
+export const COUNTRY_CODE = '+1';
+
+/** "+12085550123" → "(208) 555-0123". Anything else is returned as is. */
+export function formatPhone(e164: string|null|undefined): string {
+  if (!e164) return '';
+  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(e164);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : e164;
+}
+
+/** Format US national digits as they are typed: (208) 555-0123. */
+export function formatNational(input: string): string {
+  let d = input.replace(/\D/g, '');
+  // pasted or autofilled with the country code
+  if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
+  d = d.slice(0, 10);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return `(${d.slice(0, 3)}) ${d.slice(3)}`;
+  return `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
+}
+
+/** The E.164 form of a typed US number, or null until it is complete. */
+export function toE164(national: string): string|null {
+  const digits = national.replace(/\D/g, '');
+  return digits.length === 10 ? COUNTRY_CODE + digits : null;
+}
+
+const PHONE_ERRORS: Record<string, string> = {
+  'auth/invalid-phone-number': 'That phone number doesn\'t look right.',
+  'auth/missing-phone-number': 'Enter your phone number.',
+  'auth/invalid-verification-code':
+      'That code isn\'t right. Check the text and try again.',
+  'auth/missing-verification-code': 'Enter the 6-digit code.',
+  'auth/code-expired': 'That code expired. Send a new one.',
+  'auth/too-many-requests':
+      'Too many attempts. Wait a few minutes and try again.',
+  'auth/quota-exceeded': 'We\'ve sent too many texts today. Try again later.',
+  'auth/operation-not-allowed': 'Phone sign-in isn\'t turned on yet.',
+  'auth/billing-not-enabled': 'Text messages aren\'t turned on yet.',
+  'auth/captcha-check-failed':
+      'The security check failed. Reload and try again.',
+  'auth/network-request-failed':
+      'No connection. Check your network and try again.',
+  'auth/credential-already-in-use':
+      'That number is already on another account. Ask an admin to sort it out.',
+  'auth/account-exists-with-different-credential':
+      'That number is already on another account. Ask an admin to sort it out.',
+  'auth/requires-recent-login':
+      'Sign out and back in, then try changing your number again.',
+  'permission-denied': 'You don\'t have access to do that.',
+};
+
+/** A sentence a PAX can act on, for anything phone sign-in can throw. */
+export function phoneErrorMessage(error: unknown): string {
+  const code = (error as {code?: string})?.code ?? '';
+  return PHONE_ERRORS[code] ?? (error as Error)?.message ??
+      'Something went wrong. Try again.';
+}

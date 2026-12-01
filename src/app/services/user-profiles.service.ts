@@ -91,7 +91,9 @@ export class UserProfilesService implements OnDestroy {
    * in admin (does not wipe `roles`).
    */
   private async touchCurrentUserProfile(u: firebase.User|null): Promise<void> {
-    if (!u) return;
+    // A phone number nobody attached to a PAX signs in to an account with no
+    // email. It is discarded moments later, so it gets no profile.
+    if (!u?.email) return;
     const uid = u.uid;
     await this.firestore.doc(`${USER_PROFILES_COLLECTION}/${uid}`).set(
         {

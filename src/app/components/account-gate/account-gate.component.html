@@ -1,0 +1,70 @@
+<ng-container *ngIf="state$ | async as state">
+  <div
+    class="gate"
+    *ngIf="state.kind !== 'idle'"
+    [class.gate--working]="state.kind === 'setting-up' || state.kind === 'loading-profile'"
+    role="dialog"
+    aria-modal="true"
+    aria-live="polite">
+
+    <!-- Working: linking the account, or finding his PAX record -->
+    <div class="gate-body" *ngIf="state.kind === 'setting-up' || state.kind === 'loading-profile'">
+      <div class="gate-orbit">
+        <span class="gate-ring"></span>
+        <app-pax-avatar
+          *ngIf="state.kind === 'loading-profile' && state.pax; else logo"
+          [name]="state.pax.name"
+          [size]="88">
+        </app-pax-avatar>
+        <ng-template #logo>
+          <img class="gate-logo" src="/assets/f3.jpg" alt="" />
+        </ng-template>
+      </div>
+
+      <ng-container *ngIf="state.kind === 'setting-up'">
+        <h1>Setting up your account</h1>
+        <p *ngIf="state.paxName">
+          Welcome, {{ utilService.normalizeName(state.paxName) }}. Tying this
+          number to your PAX profile. This only happens once.
+        </p>
+        <p *ngIf="!state.paxName">Checking your number&hellip;</p>
+      </ng-container>
+
+      <ng-container *ngIf="state.kind === 'loading-profile'">
+        <h1 *ngIf="state.pax">Welcome back, {{ utilService.normalizeName(state.pax.name) }}</h1>
+        <h1 *ngIf="!state.pax">Loading your PAX profile</h1>
+        <p>Pulling up your posts, streaks and AOs&hellip;</p>
+      </ng-container>
+    </div>
+
+    <!-- The number isn't on anybody's account -->
+    <div class="gate-body" *ngIf="state.kind === 'unlinked'">
+      <div class="gate-badge gate-badge--warn">
+        <ion-icon name="phone-portrait-outline"></ion-icon>
+      </div>
+      <h1>This number isn't tied to a PAX yet</h1>
+      <p>
+        <strong>{{ formatPhone(state.phone) }}</strong> isn't on anyone's
+        account. Sign in with your email once and add it yourself, or ask an
+        admin to add it for you.
+      </p>
+      <button class="gate-btn" type="button" (click)="signIn('email')">Sign in with email</button>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="signIn('phone')">Try a different number</button>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="close()">Not now</button>
+    </div>
+
+    <!-- Linked onto the account he already had -->
+    <div class="gate-body" *ngIf="state.kind === 'relogin'">
+      <div class="gate-badge">
+        <ion-icon name="checkmark-circle-outline"></ion-icon>
+      </div>
+      <h1>You're all set<span *ngIf="state.paxName">, {{ utilService.normalizeName(state.paxName) }}</span></h1>
+      <p>
+        Your number is now on your account. Sign in with it once more and
+        you're in.
+      </p>
+      <button class="gate-btn" type="button" (click)="signIn('phone')">Sign in</button>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="close()">Not now</button>
+    </div>
+  </div>
+</ng-container>

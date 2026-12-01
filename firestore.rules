@@ -116,6 +116,57 @@ service cloud.firestore {
       allow delete: if isElevatedActor(request.auth.uid);
     }
 
+    /**
+     * The phone number a PAX signs in with, keyed by his roster email. A
+     * number here ends up on the Firebase account for that email (the
+     * linkPaxPhone Cloud Function does it, Admin SDK bypasses rules), so
+     * whoever can write a doc can sign in as that PAX: admins only.
+     */
+    function canManagePhones() {
+      return hasAdminRole(request.auth.uid) || isBootstrapSuperadmin();
+    }
+
+    /** The signed-in user's own doc: his confirmed email is the doc id. */
+    function isOwnPhoneDoc(email) {
+      return verified() && email == request.auth.token.email.lower();
+    }
+
+    match /paxPhones/{email} {
+      allow get: if canManagePhones() || isOwnPhoneDoc(email);
+
+      /**
+       * A phone that just signed in may look up its own doc, to learn
+       * whether an admin attached it and linking is on its way.
+       */
+      allow list: if canManagePhones() || (
+          request.auth != null &&
+          request.auth.token.get('phone_number', null) != null &&
+          resource.data.phone == request.auth.token.phone_number
+      );
+
+      /**
+       * Admins attach any US number, always as `pending` for the function
+       * to act on. Only the bootstrap superadmin may touch his own.
+       */
+      allow create, update: if canManagePhones() &&
+          (email != 'taylor.matt777@gmail.com' || isBootstrapSuperadmin()) &&
+          request.resource.data.phone.matches('^[+]1[0-9]{10}$') &&
+          request.resource.data.status == 'pending' &&
+          request.resource.data.source == 'admin';
+
+      /**
+       * A PAX records the number he proved with a text code and linked
+       * himself: it must be the one on his token, under his own email.
+       */
+      allow create, update: if isOwnPhoneDoc(email) &&
+          request.resource.data.phone == request.auth.token.get('phone_number', null) &&
+          request.resource.data.status == 'linked' &&
+          request.resource.data.source == 'self';
+
+      allow delete: if canManagePhones() &&
+          (email != 'taylor.matt777@gmail.com' || isBootstrapSuperadmin());
+    }
+
     /** Default: deny until a collection is enumerated above */
     match /{document=**} {
       allow read, write: if false;

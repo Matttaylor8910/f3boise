@@ -1,6 +1,6 @@
 import 'firebase/compat/auth';
 
-import {Injectable} from '@angular/core';
+import {Injectable, isDevMode} from '@angular/core';
 import {AngularFireAuth} from '@angular/fire/compat/auth';
 import firebase from 'firebase/compat/app';
 import {merge, Observable, Subject} from 'rxjs';
@@ -17,6 +17,11 @@ type FirebaseUserCredential = any;
  * those emails are public, an account is worth nothing until its owner
  * clicks the confirmation email: everything that writes checks
  * `emailVerified`, and so do the Firestore rules.
+ *
+ * A phone number is a second way into that same account, never an account of
+ * its own: it gets there because an admin attached it (see PaxPhonesService)
+ * or because the signed-in PAX added it himself. A number nobody attached
+ * signs in to an empty account with no email, which counts as nobody.
  */
 @Injectable({providedIn: 'root'})
 export class AuthService {
@@ -43,7 +48,18 @@ export class AuthService {
   readonly verifiedUser$: Observable<FirebaseUser|null> =
       this.authState$.pipe(map(user => user?.emailVerified ? user : null));
 
+  /** The reCAPTCHA behind the last text we asked for. */
+  private phoneVerifier?: {clear(): void};
+  /** Handle for the last code texted, needed to redeem it. */
+  private phoneVerificationId?: string;
+  private phoneSendAttempt = 0;
+
   constructor(private readonly afAuth: AngularFireAuth) {
+    // Local automated tests only: skips reCAPTCHA, and Firebase honours it
+    // solely for the fictional test numbers set up in the console.
+    if (isDevMode() && readFlag('e2e')) {
+      this.auth.settings.appVerificationDisabledForTesting = true;
+    }
     // The confirmation link opens in the browser; when the PAX comes back to
     // the installed app, pick up that he is now verified.
     document.addEventListener('visibilitychange', () => {
@@ -161,6 +177,113 @@ export class AuthService {
     }
     this.refreshed$.next();
     return this.isVerified;
+  }
+
+  /** The phone number on the signed-in account, in E.164, or ''. */
+  get phoneNumber(): string {
+    return this.currentUser?.phoneNumber ?? '';
+  }
+
+  /**
+   * Text a 6-digit code. The reCAPTCHA check is invisible by default; pass
+   * `visible` to render the "I'm not a robot" checkbox into `host` instead,
+   * for when the invisible check stalls.
+   */
+  async sendPhoneCode(phoneE164: string, host: HTMLElement, visible = false):
+      Promise<void> {
+    const attempt = ++this.phoneSendAttempt;
+    this.clearPhoneVerifier();
+    host.innerHTML = '<div></div>';
+    const verifier = new firebase.auth.RecaptchaVerifier(
+        host.firstElementChild, {size: visible ? 'normal' : 'invisible'});
+    this.phoneVerifier = verifier;
+    const verificationId =
+        await new firebase.auth.PhoneAuthProvider().verifyPhoneNumber(
+            phoneE164, verifier);
+    // Ignore a slow earlier attempt that finishes after a newer one started
+    if (attempt === this.phoneSendAttempt) {
+      this.phoneVerificationId = verificationId;
+    }
+  }
+
+  /** Sign in with the code from the text. */
+  async signInWithPhoneCode(code: string): Promise<void> {
+    await this.auth.signInWithCredential(this.phoneCredential(code));
+  }
+
+  /**
+   * Put the texted number on the signed-in account, replacing any number
+   * already there, so the next sign-in can be a text code.
+   */
+  async linkPhoneWithCode(code: string): Promise<void> {
+    const user = this.currentUser;
+    if (!user) throw new Error('Sign in first.');
+    const credential = this.phoneCredential(code);
+    if (user.phoneNumber) {
+      await user.updatePhoneNumber(credential);
+    } else {
+      await user.linkWithCredential(credential);
+    }
+    // Firestore rules read the number off the token
+    await this.refreshUser();
+  }
+
+  /**
+   * Re-read the user and his ID token from Firebase, to pick up an email or
+   * phone number attached to the account since he signed in.
+   * @returns False when the account no longer exists
+   */
+  async refreshUser(): Promise<boolean> {
+    const user = this.currentUser;
+    if (!user) return false;
+    try {
+      await user.reload();
+      await this.auth.currentUser?.getIdToken(true);
+    } catch (error: any) {
+      if (ACCOUNT_GONE_CODES.has(error?.code)) return false;
+      // offline: keep what we last knew
+    }
+    this.refreshed$.next();
+    return !!this.auth.currentUser;
+  }
+
+  /**
+   * Throw away the signed-in account: a phone number nobody attached to a
+   * PAX leaves an empty account behind, which would otherwise hold the
+   * number hostage when its owner later tries to add it to his real one.
+   */
+  async discardAccount(): Promise<void> {
+    try {
+      await this.currentUser?.delete();
+    } catch (e) {
+      // not a fresh enough sign-in to delete: at least let go of it
+      await this.afAuth.signOut();
+    }
+  }
+
+  private phoneCredential(code: string): any {
+    if (!this.phoneVerificationId) throw new Error('Send a code first.');
+    return firebase.auth.PhoneAuthProvider.credential(
+        this.phoneVerificationId, code.trim());
+  }
+
+  /** Drop the last reCAPTCHA, and the challenge popup it may leave behind. */
+  clearPhoneVerifier(): void {
+    try {
+      this.phoneVerifier?.clear();
+    } catch (e) {
+      // already gone
+    }
+    this.phoneVerifier = undefined;
+    // clear() can leave an abandoned challenge covering the page
+    document.querySelectorAll('iframe[src*="recaptcha/api2/bframe"]')
+        .forEach(frame => {
+          let el: Element = frame;
+          while (el.parentElement && el.parentElement !== document.body) {
+            el = el.parentElement;
+          }
+          el.remove();
+        });
   }
 
   /**
@@ -290,5 +413,21 @@ export class AuthService {
     const authError = new Error(message);
     (authError as any).code = error.code;
     return authError;
+  }
+}
+
+/** reload() failing with one of these means the account is no more. */
+const ACCOUNT_GONE_CODES = new Set([
+  'auth/user-not-found',
+  'auth/user-token-expired',
+  'auth/user-disabled',
+  'auth/invalid-user-token',
+]);
+
+function readFlag(key: string): boolean {
+  try {
+    return localStorage.getItem(key) === '1';
+  } catch (e) {
+    return false;
   }
 }
