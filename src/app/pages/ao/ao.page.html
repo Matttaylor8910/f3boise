@@ -397,7 +397,11 @@
   </div>
 
   <!-- recent backblasts -->
-  <app-backblast-grid [backblasts]="recentBds"></app-backblast-grid>
+  <app-backblast-grid
+    [backblasts]="recentBds"
+    [dayFilter]="true"
+    [limit]="20"
+  ></app-backblast-grid>
 
 </ion-content>
 

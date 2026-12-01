@@ -372,9 +372,11 @@ export class AoPage {
         ALL_TIME_MIN_BDS_FOR_Q_LISTS;
     this.calculateQsCards();
 
-    // after everything renders, then set recent BDs for the grid
+    // after everything renders, then set recent BDs for the grid. It gets the
+    // whole history and caps what it renders, so its day-of-week pills can
+    // reach past the latest few.
     setTimeout(() => {
-      this.recentBds = allData.slice(0, 20);
+      this.recentBds = allData;
     }, 500);
 
     // Charts always show trailing-90-day snapshot, independent of the date

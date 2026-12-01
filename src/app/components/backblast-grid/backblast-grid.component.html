@@ -2,9 +2,38 @@
   <h2 class="space-before" *ngIf="title">
     {{ title }} <span *ngIf="count">({{ count }})</span>
   </h2>
+  <div
+    class="day-pills"
+    role="group"
+    aria-label="Filter backblasts by day of week"
+    *ngIf="dayFilter && dayPills.length > 1"
+  >
+    <button
+      type="button"
+      class="day-pill"
+      [class.active]="selectedDay === null"
+      [attr.aria-pressed]="selectedDay === null"
+      (click)="selectDay(null)"
+    >
+      All
+    </button>
+    <button
+      type="button"
+      class="day-pill"
+      *ngFor="let pill of dayPills; trackBy: trackByDay"
+      [class.active]="selectedDay === pill.day"
+      [attr.aria-pressed]="selectedDay === pill.day"
+      (click)="selectDay(pill.day)"
+    >
+      {{ pill.label }} <span class="day-pill-count">{{ pill.count }}</span>
+    </button>
+    <span class="day-pills-note" *ngIf="limit && matching > limit">
+      Showing the latest {{ limit }} of {{ matching }}
+    </span>
+  </div>
   <div class="backblasts-container">
     <app-backblast-card
-      *ngFor="let backblast of backblasts; trackBy: trackByBackblast"
+      *ngFor="let backblast of visible; trackBy: trackByBackblast"
       [backblast]="backblast"
     ></app-backblast-card>
   </div>
