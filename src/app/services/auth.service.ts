@@ -267,6 +267,21 @@ export class AuthService {
         this.phoneVerificationId, code.trim());
   }
 
+  /** Whether reCAPTCHA has a picture puzzle up for the user to solve. */
+  phoneChallengeShowing(): boolean {
+    return Array.from(document.querySelectorAll<HTMLElement>(RECAPTCHA_CHALLENGE))
+        .some(frame => {
+          // reCAPTCHA hides the popup by hiding the wrapper it sits in
+          let el: HTMLElement = frame;
+          while (el.parentElement && el.parentElement !== document.body) {
+            el = el.parentElement;
+          }
+          const style = getComputedStyle(el);
+          return style.visibility !== 'hidden' && style.display !== 'none' &&
+              frame.getBoundingClientRect().height > 0;
+        });
+  }
+
   /** Drop the last reCAPTCHA, and the challenge popup it may leave behind. */
   clearPhoneVerifier(): void {
     try {
@@ -276,8 +291,7 @@ export class AuthService {
     }
     this.phoneVerifier = undefined;
     // clear() can leave an abandoned challenge covering the page
-    document.querySelectorAll('iframe[src*="recaptcha/api2/bframe"]')
-        .forEach(frame => {
+    document.querySelectorAll(RECAPTCHA_CHALLENGE).forEach(frame => {
           let el: Element = frame;
           while (el.parentElement && el.parentElement !== document.body) {
             el = el.parentElement;
@@ -415,6 +429,9 @@ export class AuthService {
     return authError;
   }
 }
+
+/** The popup reCAPTCHA appends to the page for its picture puzzle. */
+const RECAPTCHA_CHALLENGE = 'iframe[src*="recaptcha/api2/bframe"]';
 
 /** reload() failing with one of these means the account is no more. */
 const ACCOUNT_GONE_CODES = new Set([

@@ -4,27 +4,7 @@
     <ion-buttons slot="start">
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
-    <ion-title>Q Line-up</ion-title>
-    <div slot="end">
-      <ion-searchbar
-        mode="ios"
-        class="desktop-toolbar"
-        [(ngModel)]="filterText"
-        placeholder="Filter by PAX"
-        (ionChange)="applyFilter()">
-      </ion-searchbar>
-    </div>
-  </ion-toolbar>
-  <ion-toolbar>
     <app-workouts-nav></app-workouts-nav>
-  </ion-toolbar>
-  <ion-toolbar class="mobile-toolbar">
-    <ion-searchbar
-      mode="ios"
-      [(ngModel)]="filterText"
-      placeholder="Filter by PAX"
-      (ionChange)="applyFilter()">
-    </ion-searchbar>
   </ion-toolbar>
 </ion-header>
 
@@ -46,6 +26,13 @@
           <span class="legend-item"><span class="swatch closed"></span>Closed</span>
         </div>
       </div>
+      <ion-searchbar
+        mode="ios"
+        class="lineup-filter"
+        [(ngModel)]="filterText"
+        placeholder="Filter by PAX"
+        (ionChange)="applyFilter()">
+      </ion-searchbar>
     </div>
 
     <div class="grid-scroller" *ngIf="!everythingHidden; else nothing">

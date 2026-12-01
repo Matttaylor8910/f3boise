@@ -181,3 +181,16 @@ p.pv-check {
   margin-top: 12px;
   min-height: 78px;
 }
+
+// The security check runs unseen, so its floating badge goes too. Google
+// allows that as long as the reCAPTCHA notice is shown, which the fine
+// print under the button does.
+.pv-recaptcha ::ng-deep .grecaptcha-badge {
+  visibility: hidden;
+}
+
+p.pv-fine a {
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
+}

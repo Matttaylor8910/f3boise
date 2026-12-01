@@ -29,14 +29,29 @@
 // ── intro
 .lineup-intro {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px 16px;
   padding: 12px 16px 10px;
 
   .lineup-intro-text {
-    flex: 1;
+    flex: 1 1 320px;
     min-width: 0;
+  }
+
+  // beside the heading when there's room, a full row under it when not
+  .lineup-filter {
+    flex: 0 1 300px;
+    min-width: 0;
+    padding: 0;
+    --border-radius: 10px;
+  }
+
+  @media (max-width: 700px) {
+    .lineup-filter {
+      flex-basis: 100%;
+    }
   }
 
   h1 {
@@ -89,7 +104,7 @@
 // ── the grid
 .grid-scroller {
   overflow: auto;
-  max-height: calc(100vh - 260px);
+  max-height: calc(100vh - 205px);
   min-height: 240px;
   border-top: 1px solid var(--grid-line);
   border-bottom: 1px solid var(--grid-line);
@@ -284,16 +299,4 @@
   display: flex;
   justify-content: center;
   padding: 16px;
-}
-
-// show/hide the right toolbars for the right screen widths
-@media (max-width: 800px) {
-  .desktop-toolbar {
-    display: none;
-  }
-}
-@media (min-width: 801px) {
-  .mobile-toolbar {
-    display: none;
-  }
 }

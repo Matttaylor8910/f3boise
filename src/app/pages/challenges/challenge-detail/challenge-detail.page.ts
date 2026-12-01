@@ -870,10 +870,23 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
                                    m.name)
                            .join(', '),
                    note: log.note,
-                   dateLabel: moment(log.date).format('ddd, MMM D'),
+                   dateLabel: this.checkInDateLabel(log.date, millis(log)),
                  }))
             .filter(checkIn => !!checkIn.summary);
     this.applyCheckInFilter();
+  }
+
+  /**
+   * The day a check-in counts for, plus the time it was logged. A check-in
+   * logged for another day keeps to the date: its clock time belongs to
+   * the day it was typed in, not the day it's for.
+   */
+  private checkInDateLabel(date: string, loggedAt: number): string {
+    const day = moment(date);
+    const logged = moment(loggedAt);
+    const label = day.format('ddd, MMM D');
+    return logged.isSame(day, 'day') ? `${label} · ${logged.format('h:mm A')}` :
+                                       label;
   }
 
   get hasCheckIns(): boolean {

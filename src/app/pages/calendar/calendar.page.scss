@@ -7,3 +7,18 @@
     }
   }
 }
+// The button shares a row with the workouts tabs: on a phone it shrinks to
+// a plus so the tab labels keep their room.
+.add-event-icon {
+  display: none;
+}
+
+@media (max-width: 520px) {
+  .add-event-icon {
+    display: inline-block;
+  }
+
+  .add-event-label {
+    display: none;
+  }
+}

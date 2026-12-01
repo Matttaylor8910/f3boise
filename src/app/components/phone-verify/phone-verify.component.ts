@@ -2,8 +2,10 @@ import {Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild
 import {AuthService} from 'src/app/services/auth.service';
 import {formatNational, phoneErrorMessage, toE164} from 'src/app/util/phone';
 
-/** How long the invisible security check gets before we show the checkbox. */
-const RECAPTCHA_STALL_MS = 12_000;
+/** How long the invisible security check gets before it counts as hung. */
+const RECAPTCHA_STALL_MS = 10_000;
+/** Invisible attempts before the visible checkbox is offered. */
+const INVISIBLE_TRIES = 2;
 /** Seconds before another code can be asked for. */
 const RESEND_WAIT_S = 45;
 const CODE_LENGTH = 6;
@@ -82,16 +84,35 @@ export class PhoneVerifyComponent implements OnDestroy {
       if (this.check) {
         await this.auth.sendPhoneCode(phone, host, true);
       } else {
-        // The invisible check can hang silently in some mobile browsers.
-        // Don't spin forever: fall back to the checkbox he can tick himself.
-        const sending = this.auth.sendPhoneCode(phone, host);
-        sending.catch(() => undefined);
-        const stalled = await Promise.race([
-          sending.then(() => false),
-          new Promise<boolean>(
-              resolve => setTimeout(() => resolve(true), RECAPTCHA_STALL_MS)),
-        ]);
-        if (attempt !== this.attempt) return;
+        // The check is invisible: nearly everyone just gets the text. It
+        // can hang silently in some mobile browsers though. Try it again
+        // unseen first; only if it hangs twice, offer the checkbox he can
+        // tick himself rather than spin forever.
+        const start = () => {
+          const attempted = this.auth.sendPhoneCode(phone, host);
+          attempted.catch(() => undefined);
+          return attempted;
+        };
+        let sending = start();
+        let stalls = 0;
+        let stalled = false;
+        while (!stalled) {
+          const timedOut = await Promise.race([
+            sending.then(() => false),
+            new Promise<boolean>(
+                resolve => setTimeout(() => resolve(true), RECAPTCHA_STALL_MS)),
+          ]);
+          if (attempt !== this.attempt) return;
+          if (!timedOut) break;
+          // Google sometimes asks for a picture puzzle. That is him being
+          // slow, not the check hanging: leave it on screen.
+          if (this.auth.phoneChallengeShowing()) continue;
+          if (++stalls < INVISIBLE_TRIES) {
+            sending = start();
+          } else {
+            stalled = true;
+          }
+        }
         if (stalled) {
           this.check = true;
           await this.auth.sendPhoneCode(phone, host, true);

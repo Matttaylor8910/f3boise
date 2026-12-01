@@ -4,19 +4,19 @@
     <ion-buttons slot="start">
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
-    <ion-title>F3 Boise Calendar</ion-title>
+    <app-workouts-nav></app-workouts-nav>
     <ion-buttons slot="end">
       <ion-button
         color="primary"
         fill="clear"
+        title="Add event"
+        aria-label="Add event"
         (click)="addEvent()"
       >
-        Add event
+        <ion-icon class="add-event-icon" slot="icon-only" name="add"></ion-icon>
+        <span class="add-event-label">Add event</span>
       </ion-button>
     </ion-buttons>
-  </ion-toolbar>
-  <ion-toolbar>
-    <app-workouts-nav></app-workouts-nav>
   </ion-toolbar>
 </ion-header>
 

@@ -18,7 +18,14 @@
     <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
     <span *ngIf="!busy">Text me a code</span>
   </button>
-  <p class="pv-fine">US numbers only. Message and data rates may apply.</p>
+  <p class="pv-fine">
+    US numbers only. Message and data rates may apply. Protected by reCAPTCHA:
+    Google's
+    <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+    and
+    <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a>
+    apply.
+  </p>
 </form>
 
 <form class="pv" *ngIf="step === 'code'" (ngSubmit)="verify()" novalidate>
