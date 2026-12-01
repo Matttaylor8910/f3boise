@@ -202,10 +202,16 @@ export class ChallengesPage implements OnInit, OnDestroy {
     const today = moment().startOf('day');
     if (this.showPastChallenges) {
       // Show only past challenges (endDate < today)
-      this.challenges = this.allChallenges.filter(challenge => {
-        const endDate = moment(challenge.endDate).startOf('day');
-        return endDate.isBefore(today);
-      });
+      // Newest first: by start date, then end date (both YYYY-MM-DD strings)
+      this.challenges =
+          this.allChallenges
+              .filter(challenge => {
+                const endDate = moment(challenge.endDate).startOf('day');
+                return endDate.isBefore(today);
+              })
+              .sort(
+                  (a, b) => (b.startDate || '').localeCompare(a.startDate || '') ||
+                      (b.endDate || '').localeCompare(a.endDate || ''));
     } else {
       // Show only current challenges (endDate >= today)
       this.challenges = this.allChallenges.filter(challenge => {
