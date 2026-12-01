@@ -1,5 +1,7 @@
 <form class="pv" *ngIf="step === 'phone'" (ngSubmit)="send()" novalidate>
-  <label class="pv-label" for="pv-phone">Mobile number</label>
+  <label class="pv-label" for="pv-phone">
+    Mobile number<span class="pv-hint" *ngIf="endsWith"> ending in {{ endsWith }}</span>
+  </label>
   <div class="pv-phone" [class.pv-phone--ready]="e164">
     <span class="pv-cc" aria-hidden="true">+1</span>
     <input

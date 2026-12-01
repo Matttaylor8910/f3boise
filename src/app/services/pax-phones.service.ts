@@ -7,6 +7,16 @@ import {map} from 'rxjs/operators';
 import {AuthService} from './auth.service';
 
 export const PAX_PHONES_COLLECTION = 'paxPhones';
+export const PAX_PHONE_HINTS_COLLECTION = 'paxPhoneHints';
+
+/**
+ * What anyone may know about a PAX's number: that he has one to sign in
+ * with, and how it ends. Kept by the `linkPaxPhone` Cloud Function.
+ */
+export interface PaxPhoneHint {
+  /** The last two digits, to jog his memory of which number it is. */
+  last2: string;
+}
 
 /**
  * Where a number stands. An admin's write starts out `pending`; the
@@ -54,6 +64,24 @@ export class PaxPhonesService {
       private readonly firestore: AngularFirestore,
       private readonly auth: AuthService,
   ) {}
+
+  /**
+   * Whether this PAX can sign in with a text code. Readable signed out, so
+   * the sign-in screen can lead with it. Resolves undefined when he has no
+   * number, or when we couldn't find out.
+   */
+  async getHint(email: string): Promise<PaxPhoneHint|undefined> {
+    try {
+      const snap = await firstValueFrom(
+          this.firestore
+              .doc(`${PAX_PHONE_HINTS_COLLECTION}/${paxPhoneId(email)}`)
+              .get());
+      const last2 = (snap.data() as {last2?: unknown} | undefined)?.last2;
+      return snap.exists && typeof last2 === 'string' ? {last2} : undefined;
+    } catch (e) {
+      return undefined;
+    }
+  }
 
   /** Every attached number, live. Admins only. */
   watchAll(): Observable<PaxPhone[]> {

@@ -111,6 +111,17 @@ export const claimPendingRoles = functionsV1.https.onCall(
   });
 
 const PAX_PHONES_COLLECTION = "paxPhones";
+const PAX_PHONE_HINTS_COLLECTION = "paxPhoneHints";
+
+/**
+ * The public trace of a linked number: that the PAX has one, and its last
+ * two digits. Lets the sign-in screen offer him a text code.
+ * @param {string} email The PAX's roster email, lowercased
+ * @return {FirebaseFirestore.DocumentReference} The hint doc
+ */
+function phoneHintRef(email: string): FirebaseFirestore.DocumentReference {
+  return admin.firestore().collection(PAX_PHONE_HINTS_COLLECTION).doc(email);
+}
 
 /**
  * Look a user up, answering null instead of throwing when there is none.
@@ -200,9 +211,10 @@ async function takeOverUnverified(uid: string): Promise<void> {
  * admins do it). This carries the number over to Firebase Auth and writes
  * back how it went, which the admin page shows live.
  *
- * Only `pending` docs are acted on: a PAX who links his own number in the
- * app records it as already `linked`, and our own answer is never `pending`,
- * so this cannot loop.
+ * Only `pending` docs are linked: a PAX who adds his own number in the app
+ * records it as already `linked`, and our own answer is never `pending`, so
+ * this cannot loop. Every `linked` doc, whoever wrote it, gets its public
+ * hint; anything else has none.
  */
 export const linkPaxPhone = functionsV1.firestore
   .document(`${PAX_PHONES_COLLECTION}/{email}`)
@@ -218,11 +230,17 @@ export const linkPaxPhone = functionsV1.firestore
         await admin.auth().updateUser(account.uid, {phoneNumber: null});
         functionsV1.logger.info(`Removed the phone number from ${email}`);
       }
+      await phoneHintRef(email).delete();
       return;
     }
 
-    if (after["status"] !== "pending") return;
     const phone = after["phone"];
+    if (after["status"] === "linked" && typeof phone === "string") {
+      await phoneHintRef(email).set({last2: phone.slice(-2)});
+      return;
+    }
+    await phoneHintRef(email).delete();
+    if (after["status"] !== "pending") return;
     if (typeof phone !== "string" || !/^\+1\d{10}$/.test(phone)) {
       await change.after.ref.update({
         status: "error",

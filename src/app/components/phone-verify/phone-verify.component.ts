@@ -1,6 +1,6 @@
-import {Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild} from '@angular/core';
 import {AuthService} from 'src/app/services/auth.service';
-import {formatNational, phoneErrorMessage, toE164} from 'src/app/util/phone';
+import {formatNational, phoneErrorMessage, rememberedPhone, rememberPhone, toE164} from 'src/app/util/phone';
 
 /** How long the invisible security check gets before it counts as hung. */
 const RECAPTCHA_STALL_MS = 10_000;
@@ -19,9 +19,19 @@ const CODE_LENGTH = 6;
   templateUrl: './phone-verify.component.html',
   styleUrls: ['./phone-verify.component.scss'],
 })
-export class PhoneVerifyComponent implements OnDestroy {
+export class PhoneVerifyComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Sign in with the number, or link it to the signed-in account. */
   @Input() mode: 'signin'|'link' = 'signin';
+  /**
+   * The last two digits of the number we expect, when we know the PAX has
+   * one on his account: shown so he knows which of his numbers to type.
+   */
+  @Input() endsWith = '';
+  /**
+   * Text the code straight away when this device remembers a number that
+   * fits, instead of waiting for a tap on a form that is already filled in.
+   */
+  @Input() autoSend = false;
   /** The number is proven and the sign-in or link has gone through. */
   @Output() readonly verified = new EventEmitter<void>();
 
@@ -44,6 +54,20 @@ export class PhoneVerifyComponent implements OnDestroy {
   private timer?: ReturnType<typeof setInterval>;
 
   constructor(private readonly auth: AuthService) {}
+
+  ngOnInit(): void {
+    if (this.mode !== 'signin') return;
+    // The number this device signed in with last time, unless we know the
+    // PAX's number ends differently
+    const remembered = rememberedPhone();
+    if (remembered.startsWith('+1') && remembered.endsWith(this.endsWith)) {
+      this.national = formatNational(remembered.slice(2));
+    }
+  }
+
+  ngAfterViewInit(): void {
+    if (this.autoSend && this.e164) setTimeout(() => void this.send());
+  }
 
   ngOnDestroy(): void {
     this.attempt++;
@@ -144,6 +168,7 @@ export class PhoneVerifyComponent implements OnDestroy {
         await this.auth.signInWithPhoneCode(this.code);
       }
       clearInterval(this.timer);
+      if (this.e164) rememberPhone(this.e164);
       this.verified.emit();
     } catch (e) {
       console.error(e);

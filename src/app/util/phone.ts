@@ -56,3 +56,24 @@ export function phoneErrorMessage(error: unknown): string {
   return PHONE_ERRORS[code] ?? (error as Error)?.message ??
       'Something went wrong. Try again.';
 }
+
+/** localStorage key for the number this device last signed in with. */
+const REMEMBERED_PHONE_KEY = 'lastSignInPhone';
+
+/** The number this device last proved, in E.164, or ''. */
+export function rememberedPhone(): string {
+  try {
+    return localStorage.getItem(REMEMBERED_PHONE_KEY) ?? '';
+  } catch (e) {
+    return '';
+  }
+}
+
+/** Remember a proven number here so next time he needn't type it. */
+export function rememberPhone(e164: string): void {
+  try {
+    localStorage.setItem(REMEMBERED_PHONE_KEY, e164);
+  } catch (e) {
+    // private mode: he types it again next time
+  }
+}

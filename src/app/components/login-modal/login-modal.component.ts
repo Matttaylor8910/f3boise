@@ -3,7 +3,7 @@ import {ModalController, ToastController} from '@ionic/angular';
 import {AccountGateService} from 'src/app/services/account-gate.service';
 import {AuthService} from 'src/app/services/auth.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
-import {PaxPhonesService} from 'src/app/services/pax-phones.service';
+import {PaxPhoneHint, PaxPhonesService} from 'src/app/services/pax-phones.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
 import {formatPhone} from 'src/app/util/phone';
@@ -14,6 +14,9 @@ const MAX_PICKER_RESULTS = 8;
 
 /** Firebase's floor; anything shorter is rejected server-side anyway. */
 const MIN_PASSWORD_LENGTH = 6;
+
+/** How long the picked screen waits to learn whether he has a phone. */
+const PHONE_HINT_WAIT_MS = 2500;
 
 /** How often to ask Firebase whether the confirmation link was clicked. */
 const VERIFY_POLL_MS = 4000;
@@ -37,7 +40,7 @@ export type SignInWith = 'phone'|'email';
  * it to this device or sets a password, which creates his account and sends
  * the email that proves the address is his.
  */
-type PickStep = 'search'|'picked'|'password'|'sent';
+type PickStep = 'search'|'picked'|'password'|'sent'|'code';
 
 /**
  * Who are you? A PAX picked from the roster is enough to personalize the
@@ -74,6 +77,11 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   password = '';
   confirmPassword = '';
   showPassword = false;
+  /**
+   * Whether the picked PAX has a phone number on his account, in which case
+   * a text code is the way in. Undefined while we are still finding out.
+   */
+  phoneHint?: PaxPhoneHint|null;
   /** createAccount said that email already has an account. */
   accountExists = false;
 
@@ -169,6 +177,36 @@ export class LoginModalComponent implements OnInit, OnDestroy {
     this.accountExists = false;
     this.password = '';
     this.confirmPassword = '';
+    void this.loadPhoneHint(pax);
+  }
+
+  /** Does he have a number to text a code to? Decides what to lead with. */
+  private async loadPhoneHint(pax: Pax) {
+    this.phoneHint = pax.email ? undefined : null;
+    if (!pax.email) return;
+    // Don't hold the screen up on a slow connection: show the usual
+    // options, and lead with the code if the answer turns up after all
+    setTimeout(() => {
+      if (this.picked === pax && this.phoneHint === undefined) {
+        this.phoneHint = null;
+      }
+    }, PHONE_HINT_WAIT_MS);
+    const hint = await this.paxPhones.getHint(pax.email);
+    // he may have picked someone else, or moved on, while this was in flight
+    if (this.picked === pax && this.step === 'picked') {
+      this.phoneHint = hint ?? null;
+    }
+  }
+
+  /** The picked PAX has a number: on to the text code. */
+  startCode() {
+    this.step = 'code';
+  }
+
+  /** He would rather type his email and password. */
+  usePassword() {
+    this.signInWith = 'email';
+    this.goSignIn();
   }
 
   /** The PAX's email with most of it hidden, for a screen anyone could see. */

@@ -406,12 +406,6 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     });
   }
 
-  /** Whether the PAX in this row shares their rank with a neighbor. */
-  isTied(index: number): boolean {
-    return this.ranks[index] === this.ranks[index - 1] ||
-        this.ranks[index] === this.ranks[index + 1];
-  }
-
   isCurrentUser(entry: ChallengeLeaderboardEntry): boolean {
     return !!this.user &&
         (entry.userId === this.user.email || entry.userId === this.user.uid);

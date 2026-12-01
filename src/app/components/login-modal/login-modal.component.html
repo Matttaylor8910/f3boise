@@ -55,7 +55,7 @@
   </div>
 
   <!-- Picked: keep it to this device, or make it an account -->
-  <div class="login-content" *ngIf="mode === 'pick' && (step === 'picked' || step === 'password') && picked">
+  <div class="login-content" *ngIf="mode === 'pick' && (step === 'picked' || step === 'password' || step === 'code') && picked">
     <div class="picked-card">
       <app-pax-avatar [name]="picked.name" [size]="56"></app-pax-avatar>
       <div class="picked-who">
@@ -65,7 +65,46 @@
       </div>
     </div>
 
-    <ng-container *ngIf="step === 'picked'">
+    <div class="picker-loading" *ngIf="step === 'picked' && phoneHint === undefined">
+      <ion-spinner name="crescent"></ion-spinner>
+    </div>
+
+    <!-- His number is on his account: a text code is the way in -->
+    <ng-container *ngIf="step === 'picked' && phoneHint">
+      <ion-button expand="block" (click)="startCode()">
+        <ion-icon slot="start" name="phone-portrait-outline"></ion-icon>
+        Send me a code
+      </ion-button>
+      <p class="option-note">
+        We'll text a 6-digit code to your number ending in
+        <strong>{{ phoneHint.last2 }}</strong>. No password needed.
+      </p>
+
+      <ion-button expand="block" fill="outline" (click)="useThisDevice()">
+        Just use this device
+      </ion-button>
+      <p class="option-note">
+        No sign-in. Personalizes the app here, and nowhere else.
+      </p>
+
+      <p class="help-text">
+        New number? <a (click)="usePassword()">Sign in with email and password</a>.
+      </p>
+    </ng-container>
+
+    <ng-container *ngIf="step === 'code' && phoneHint">
+      <app-phone-verify
+        mode="signin"
+        [endsWith]="phoneHint.last2"
+        [autoSend]="true"
+        (verified)="onPhoneSignedIn()">
+      </app-phone-verify>
+      <p class="help-text">
+        <a (click)="step = 'picked'">Back</a>
+      </p>
+    </ng-container>
+
+    <ng-container *ngIf="step === 'picked' && phoneHint === null">
       <ion-button expand="block" (click)="startPassword()" [disabled]="!picked.email">
         <ion-icon slot="start" name="key-outline"></ion-icon>
         Set a password

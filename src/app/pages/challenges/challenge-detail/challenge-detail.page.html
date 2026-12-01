@@ -148,7 +148,7 @@
             <tr *ngFor="let entry of leaderboard; let i = index; trackBy: trackByLeaderboardEntry"
                 [class.current-user]="isCurrentUser(entry)">
               <td class="rank">
-                <span class="rank-badge" [ngClass]="'rank-' + ranks[i]" [class.tied]="isTied(i)">{{ isTied(i) ? 'T' : '' }}{{ ranks[i] }}</span>
+                <span class="rank-badge" [ngClass]="'rank-' + ranks[i]">{{ ranks[i] }}</span>
               </td>
               <td class="name">
                 <div class="pax-cell">
