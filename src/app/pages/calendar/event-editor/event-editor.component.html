@@ -34,8 +34,8 @@
     </div>
 
     <!-- when -->
-    <fieldset class="group">
-      <legend class="label">When</legend>
+    <div class="group" role="group" aria-labelledby="event-when-label">
+      <span class="label" id="event-when-label">When</span>
       <div class="pair">
         <label class="field" [class.invalid]="dateMissing">
           <span class="sublabel">{{ multiDay ? 'First day' : 'Date' }}</span>
@@ -74,7 +74,7 @@
         <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
         {{ preview }}
       </p>
-    </fieldset>
+    </div>
 
     <label class="field">
       <span class="label">Where <span class="optional">optional</span></span>

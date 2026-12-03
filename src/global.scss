@@ -804,9 +804,15 @@ ion-modal {
 }
 
 // Ionic shows a modal full screen below 768x600, where rounded corners would
-// only cut into the edges of the page. Bottom sheets keep theirs.
+// only cut into the edges of the page. Only the dialogs that do fill the
+// screen are named: sheets and floating cards keep their corners.
 @media not all and (min-width: 768px) and (min-height: 600px) {
-  ion-modal:not(.modal-sheet) {
+  ion-modal.login-modal,
+  ion-modal.event-editor-modal,
+  ion-modal.create-challenge-modal,
+  ion-modal.log-progress-modal,
+  ion-modal.add-participant-modal,
+  ion-modal.day-detail-modal {
     --border-radius: 0;
   }
 }
@@ -875,11 +881,14 @@ ion-spinner {
 }
 
 // The add / edit event form
-.event-editor-modal {
-  --width: 95vw;
-  --max-width: 560px;
-  --height: 760px;
-  --max-height: 92vh;
+// A card on a big screen; the whole screen anywhere smaller, where a form
+// this long needs the room and its buttons have to clear the tab bar.
+@media (min-width: 768px) and (min-height: 600px) {
+  .event-editor-modal {
+    --width: 560px;
+    --height: 760px;
+    --max-height: 92vh;
+  }
 }
 
 // ---------------------------------------------------------------------------

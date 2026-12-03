@@ -153,10 +153,21 @@
   border-radius: 12px;
   background: var(--surface-sunken);
 
-  legend {
-    float: left;
-    width: 100%;
-    margin-bottom: 0;
+  // iOS sizes date and time fields by their own rules: left alone they run
+  // past the edge of the box and over each other
+  input[type='date'],
+  input[type='time'] {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    appearance: none;
+    -webkit-appearance: none;
+    text-align: left;
+
+    &::-webkit-date-and-time-value {
+      min-height: 1.4em;
+      text-align: left;
+    }
   }
 }
 
@@ -164,7 +175,10 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
-  clear: both;
+
+  > .field {
+    overflow: hidden;
+  }
 }
 
 .toggles {
