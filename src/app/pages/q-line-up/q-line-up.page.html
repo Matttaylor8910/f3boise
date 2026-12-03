@@ -17,7 +17,11 @@
         <div class="eyebrow accent">{{ weekLabel }} &middot; {{ rangeLabel }}</div>
         <h1>Who's got the Q</h1>
         <p class="sub" *ngIf="loading">Reading the line up&hellip;</p>
-        <p class="sub" *ngIf="!loading && !failed && slotCount > 0">
+        <p class="sub" *ngIf="!loading && !failed && filterText.trim() && rows.length > 0">
+          <strong>{{ matchCount }}</strong> {{ matchCount === 1 ? 'Q' : 'Qs' }}
+          {{ showingMine ? 'on your name' : 'matching &ldquo;' + filterText.trim() + '&rdquo;' }} {{ weekLabel | lowercase }}
+        </p>
+        <p class="sub" *ngIf="!loading && !failed && !filterText.trim() && slotCount > 0">
           <strong>{{ filledCount }}</strong> of <strong>{{ slotCount }}</strong> beatdowns have a Q
           <ng-container *ngIf="openCount > 0">
             &middot; <strong class="open">{{ openCount }}</strong> open
@@ -55,6 +59,15 @@
           {{ tab.label }} <span class="n">{{ tab.count }}</span>
         </button>
       </div>
+      <button
+        type="button"
+        class="my-qs"
+        *ngIf="myName"
+        [class.on]="showingMine"
+        [attr.aria-pressed]="showingMine"
+        (click)="toggleMine()">
+        <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>My Qs
+      </button>
       <label class="pax-filter">
         <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
         <span class="sr-only">Filter by PAX</span>
@@ -72,7 +85,7 @@
     </div>
 
     <!-- Phones: a strip of days, and the picked day's beatdowns under it -->
-    <div class="day-strip" role="tablist" aria-label="Day" *ngIf="!failed">
+    <div class="day-strip" role="tablist" aria-label="Day" *ngIf="!failed && !filterText.trim()">
       <button
         type="button"
         role="tab"
@@ -179,7 +192,10 @@
         <div class="row" *ngFor="let item of dayRows; trackBy: trackByDayRow" [class.mine]="item.row.mine">
           <div class="row-main">
             <a class="t ao-name" routerLink="/ao/{{ item.row.route }}">{{ item.row.name }}</a>
-            <div class="d">{{ item.row.region }}</div>
+            <div class="d">
+              <strong class="when" *ngIf="item.day">{{ item.day }}</strong>
+              <ng-container *ngIf="item.day"> &middot; </ng-container>{{ item.row.region }}
+            </div>
           </div>
           <div class="row-end" [ngSwitch]="item.cell.state">
             <ng-container *ngSwitchCase="'taken'">

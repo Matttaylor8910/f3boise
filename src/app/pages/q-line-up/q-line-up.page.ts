@@ -124,7 +124,9 @@ export class QLineUpPage implements OnInit, OnDestroy {
   /** Index into `days` of the day a phone lists. */
   selectedDay = 0;
   /** The selected day's beatdowns, for the phone list. */
-  dayRows: Array<{row: AoRow, cell: Cell}> = [];
+  dayRows: Array<{row: AoRow, cell: Cell, day?: string}> = [];
+  /** Qs held by whoever the PAX filter names, over the week on show. */
+  matchCount = 0;
 
   /** Counts over the rows on show. */
   slotCount = 0;
@@ -199,6 +201,18 @@ export class QLineUpPage implements OnInit, OnDestroy {
     this.applyFilter();
   }
 
+  /** Whether the PAX filter is set to the viewer's own name. */
+  get showingMine(): boolean {
+    return !!this.myName && this.filterText.trim().toLowerCase() === this.myName;
+  }
+
+  /** One tap to the viewer's own Qs, and one back. */
+  toggleMine() {
+    this.filterText =
+        this.showingMine ? '' : this.utilService.normalizeName(this.myName);
+    this.applyFilter();
+  }
+
   clearFilterText() {
     this.filterText = '';
     this.applyFilter();
@@ -218,8 +232,8 @@ export class QLineUpPage implements OnInit, OnDestroy {
     return row.route;
   }
 
-  trackByDayRow(_index: number, item: {row: AoRow}) {
-    return item.row.route;
+  trackByDayRow(_index: number, item: {row: AoRow, cell: Cell}) {
+    return `${item.cell.date}|${item.row.route}`;
   }
 
   trackByDate(_index: number, item: {date: string}) {
@@ -432,10 +446,29 @@ export class QLineUpPage implements OnInit, OnDestroy {
 
   private buildDayRows() {
     const text = this.filterText.trim();
+    if (text) {
+      // A phone shows one day at a time, which hides a PAX's Qs behind six
+      // taps. With a name typed in, list the whole week's matches instead.
+      const found: Array<{row: AoRow, cell: Cell, day: string}> = [];
+      this.days.forEach((day, i) => {
+        for (const row of this.rows) {
+          const cell = row.cells[i];
+          if (cell?.state === 'taken' && !cell.dimmed) {
+            found.push({
+              row,
+              cell,
+              day: day.isToday ? 'Today' : moment(day.date).format('ddd, MMM D'),
+            });
+          }
+        }
+      });
+      this.dayRows = found;
+      this.matchCount = found.length;
+      return;
+    }
+    this.matchCount = 0;
     this.dayRows =
         this.rows.map(row => ({row, cell: row.cells[this.selectedDay]}))
-            .filter(
-                ({cell}) => cell && cell.state !== 'none' &&
-                    !(text && cell.dimmed));
+            .filter(({cell}) => cell && cell.state !== 'none');
   }
 }
