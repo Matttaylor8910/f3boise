@@ -1,7 +1,10 @@
 import {Component, OnInit} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import * as moment from 'moment';
+import {ModalController} from '@ionic/angular';
+import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
 import {BackblastService} from 'src/app/services/backblast.service';
+import {MilestoneService} from 'src/app/services/milestone.service';
 import {UtilService} from 'src/app/services/util.service';
 
 import {REGION} from '../../../../constants';
@@ -107,6 +110,8 @@ export class SummaryPage implements OnInit {
       public readonly utilService: UtilService,
       private readonly backblastService: BackblastService,
       private readonly route: ActivatedRoute,
+      private readonly milestoneService: MilestoneService,
+      private readonly modalController: ModalController,
   ) {
     this.region = this.route.snapshot.queryParamMap.get('region') as REGION;
     this.ao = this.route.snapshot.queryParamMap.get('ao') as string;
@@ -116,6 +121,34 @@ export class SummaryPage implements OnInit {
         this.route.snapshot.queryParamMap.get('endDate') ?? undefined;
     // Default to monthly tab
     this.selectedTab = this.isValidDateRange() ? 'range' : 'monthly';
+  }
+
+  /**
+   * Narrowed to a region or an AO, where a milestone counts posts there
+   * alone. The celebration sheet is about a PAX's posts everywhere, so it
+   * only opens from the all-of-Boise summary.
+   */
+  get scoped(): boolean {
+    return !!this.region || !!this.ao;
+  }
+
+  /** The celebration sheet for a PAX who crossed a century in this range. */
+  async openMilestone(name: string, milestone: number) {
+    if (this.scoped) return;
+    const hit = this.milestoneService.findHit(
+        name, milestone, await this.backblastService.getAllData());
+    if (!hit) return;
+    const modal = await this.modalController.create({
+      component: MilestoneModalComponent,
+      cssClass: 'milestone-modal',
+      componentProps: {
+        paxName: name,
+        milestone,
+        date: hit.date,
+        backblastId: hit.id,
+      },
+    });
+    await modal.present();
   }
 
   async ngOnInit() {

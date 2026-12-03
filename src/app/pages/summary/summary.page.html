@@ -255,13 +255,20 @@
     </div>
     <div class="group-body">
       <div class="items">
-        <div class="item" *ngFor="let group of s.milestonePax">
-          <span class="item-n">{{ group.milestone | number }}</span>
-          <div class="faces tight">
-            <ng-container *ngTemplateOutlet="faces; context: {names: group.pax}"></ng-container>
-          </div>
-          <span class="item-text">{{ group.paxNames }} hit {{ group.milestone | number }} beatdowns</span>
-        </div>
+        <!-- one row a PAX, each opening his celebration sheet -->
+        <ng-container *ngFor="let group of s.milestonePax">
+          <button
+            type="button"
+            class="item item-tap"
+            *ngFor="let name of group.pax"
+            [disabled]="scoped"
+            (click)="openMilestone(name, group.milestone)">
+            <span class="item-n">{{ group.milestone | number }}</span>
+            <app-pax-avatar [name]="name" [size]="32"></app-pax-avatar>
+            <span class="item-text">{{ utilService.normalizeName(name) }} hit {{ group.milestone | number }} beatdowns</span>
+            <ion-icon name="chevron-forward" aria-hidden="true" *ngIf="!scoped"></ion-icon>
+          </button>
+        </ng-container>
       </div>
     </div>
   </div>

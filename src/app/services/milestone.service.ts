@@ -39,6 +39,22 @@ export class MilestoneService {
   }
 
   /**
+   * The backblast where this PAX's post count reached the milestone, if the
+   * list reaches back that far.
+   */
+  findHit(name: string, milestone: number, allBds: Backblast[]):
+      Backblast|undefined {
+    const lower = name.toLowerCase();
+    let count = 0;
+    for (let i = allBds.length - 1; i >= 0; i--) {
+      const bb = allBds[i];
+      if (!bb.pax.some(pax => pax.toLowerCase() === lower)) continue;
+      if (++count === milestone) return bb;
+    }
+    return undefined;
+  }
+
+  /**
    * PAX exactly one post short of a century, by lowercase name, with the
    * milestone their next beatdown will be.
    */
