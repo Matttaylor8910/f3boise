@@ -5,42 +5,73 @@
 
 .tab-bar {
   display: flex;
-  background: var(--ion-card-background, var(--ion-background-color));
-  border-top: 1px solid rgba(var(--ion-color-medium-rgb), 0.3);
-  padding: 4px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-raised);
+  border-top: 1px solid var(--line-soft);
+  padding: 0 calc(4px + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      calc(4px + env(safe-area-inset-left, 0px));
   z-index: 5;
+}
 
-  .tab {
-    flex: 1;
-    min-width: 0;
-    min-height: 50px;
+.tab {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 0 5px;
+  background: none;
+  border: none;
+  font: 500 11px var(--ion-font-family);
+  color: var(--muted);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.15s;
+
+  // the icon sits in a pill that fills in for the current tab
+  .icon {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 2px;
-    padding: 4px 0;
-    background: none;
-    border: none;
-    font-family: inherit;
-    font-size: 11px;
+    width: 52px;
+    height: 28px;
+    border-radius: 14px;
+    font-size: 21px;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+  }
+
+  .label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+
+  &:active .icon {
+    transform: scale(0.94);
+    background: var(--surface-3);
+  }
+
+  &.active {
+    color: var(--text);
     font-weight: 600;
-    color: var(--ion-color-medium);
-    cursor: pointer;
 
-    ion-icon {
-      font-size: 24px;
+    .icon {
+      background: var(--accent-soft);
+      color: var(--accent-text);
     }
+  }
 
-    span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 100%;
-    }
+  &:focus-visible {
+    outline: none;
 
-    &.active {
-      color: var(--f3-red, #ee6059);
+    .icon {
+      box-shadow: 0 0 0 2px var(--accent);
     }
   }
 }
@@ -49,5 +80,12 @@
 @media (min-width: 1024px) {
   :host {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab,
+  .tab .icon {
+    transition: none;
   }
 }

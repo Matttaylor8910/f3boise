@@ -1,9 +1,9 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>{{ isEditMode ? 'Edit Challenge' : 'Create Challenge' }}</ion-title>
+    <ion-title>{{ isEditMode ? 'Edit challenge' : 'New challenge' }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="dismiss()">
-        <ion-icon slot="icon-only" name="close"></ion-icon>
+      <ion-button (click)="dismiss()" aria-label="Close">
+        <ion-icon slot="icon-only" name="close" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -14,11 +14,11 @@
     <p>{{ isEditMode ? 'Update the challenge details, metrics, and sorting.' : 'Set up a challenge with tracking metrics and leaderboard sorting.' }}</p>
 
     <ion-item>
-      <ion-label position="stacked">Challenge Name *</ion-label>
+      <ion-label position="stacked">Challenge name *</ion-label>
       <ion-input
         type="text"
         [(ngModel)]="name"
-        placeholder="e.g., Summer 2024 Challenge"
+        placeholder="e.g., Summer of Qs"
         [disabled]="isLoading">
       </ion-input>
     </ion-item>
@@ -36,7 +36,7 @@
 
     <div class="date-inputs">
       <ion-item>
-        <ion-label position="stacked">Start Date *</ion-label>
+        <ion-label position="stacked">Start date *</ion-label>
         <input
           type="date"
           [(ngModel)]="startDate"
@@ -46,7 +46,7 @@
       </ion-item>
 
       <ion-item>
-        <ion-label position="stacked">End Date *</ion-label>
+        <ion-label position="stacked">End date *</ion-label>
         <input
           type="date"
           [(ngModel)]="endDate"
@@ -72,7 +72,7 @@
     <div class="joining-section">
       <ion-item>
         <ion-label>
-          <h3>Require Joining</h3>
+          <h3>Require joining</h3>
           <p>When enabled, PAX must join to appear on the leaderboard. When disabled, all PAX with activity are automatically included.</p>
         </ion-label>
         <ion-toggle
@@ -83,7 +83,7 @@
     </div>
 
     <div class="metrics-section">
-      <h3>Metrics to Track</h3>
+      <h3>Metrics to track</h3>
       <p class="section-description">Select which metrics should be tracked in the leaderboard:</p>
 
       <ion-item class="metric-item">
@@ -180,7 +180,7 @@
     </div>
 
     <div class="metrics-section custom-metrics-section">
-      <h3>Custom Metrics</h3>
+      <h3>Custom metrics</h3>
       <p class="section-description">Track anything backblasts can't see: reps, miles, days done, a box to tick once. PAX check in on the challenge page to add their numbers, and you can check in for them.</p>
 
       <div class="custom-metric" *ngFor="let metric of customMetrics; let i = index; trackBy: trackByMetricId">
@@ -199,8 +199,9 @@
             color="danger"
             size="small"
             (click)="removeCustomMetric(i)"
+            aria-label="Remove this metric"
             [disabled]="isLoading">
-            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
+            <ion-icon slot="icon-only" name="trash-outline" aria-hidden="true"></ion-icon>
           </ion-button>
         </div>
         <div class="custom-metric-row">
@@ -232,7 +233,7 @@
     </div>
 
     <div class="sort-section" *ngIf="availableSortOptions.length > 1">
-      <h3>Sort Leaderboard By</h3>
+      <h3>Sort leaderboard by</h3>
       <p class="section-description">Choose which metric to use for sorting the leaderboard:</p>
 
       <ion-radio-group [(ngModel)]="sortBy">
@@ -246,10 +247,11 @@
 
     <ion-button
       expand="block"
+      class="submit"
       (click)="createChallenge()"
       [disabled]="isFormInvalid">
       <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
-      <span *ngIf="!isLoading">{{ isEditMode ? 'Update Challenge' : 'Create Challenge' }}</span>
+      <span *ngIf="!isLoading">{{ isEditMode ? 'Save changes' : 'Create challenge' }}</span>
     </ion-button>
   </div>
 </ion-content>

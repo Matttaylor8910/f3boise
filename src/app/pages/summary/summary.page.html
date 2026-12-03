@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -9,298 +9,289 @@
 </ion-header>
 
 <ion-content>
-  <!-- Tab bar -->
-  <div class="tab-bar">
-    <ion-segment [(ngModel)]="selectedTab" (ngModelChange)="onTabChange($event)">
-      <ion-segment-button value="monthly">
-        Monthly Breakdown
-      </ion-segment-button>
-      <ion-segment-button value="range">
-        Custom Range
-      </ion-segment-button>
-    </ion-segment>
-  </div>
-
-  <!-- Custom Range Controls and Card -->
-  <div [class.hidden]="selectedTab !== 'range'">
-    <div class="date-range-controls pretty-card">
-      <div class="date-inputs">
-        <div class="date-input-group">
-          <label for="startDate" class="date-label">Start Date</label>
-          <input id="startDate" type="date"
-                 [ngModel]="startDate"
-                 (ngModelChange)="startDate = $event; onDateChange()"
-                 [max]="endDate || undefined"
-                 class="pretty-date-input" />
-        </div>
-        <div class="date-input-group">
-          <label for="endDate" class="date-label">End Date</label>
-          <input id="endDate" type="date"
-                 [ngModel]="endDate"
-                 (ngModelChange)="endDate = $event; onDateChange()"
-                 [min]="startDate || undefined"
-                 class="pretty-date-input" />
-        </div>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">{{ scope }}</div>
+        <h1>Monthly summary</h1>
+        <p class="sub">
+          Who posted, who Q'd, who's new and who dropped off. Copy a month to share it in Slack.
+        </p>
       </div>
-    </div>
-    <div class="center-container" *ngIf="selectedTab === 'range' && !isValidDateRange()">
-      <ion-text color="danger">Please select a valid start and end date.</ion-text>
-    </div>
-    <div *ngIf="dateRangeStats">
-      <div class="card-grid wide">
-        <ion-card class="month-card">
-          <ion-card-header>
-            <ion-card-title class="space-between">
-              Summary from {{startDate | date:'MM/dd'}} to {{endDate | date:'MM/dd'}}
-              <ion-button fill="clear" (click)="copyDateRangeCard()">
-                Copy
-              </ion-button>
-            </ion-card-title>
-          </ion-card-header>
-          <ion-card-content>
-            <strong>{{ dateRangeStats.allPax.size }} Total PAX in range</strong> ({{ dateRangeStats.totalPosts }} posts, {{ dateRangeStats.totalBeatdowns }} beatdowns)
-            <div class="pax-avatars">
-              <a *ngFor="let name of dateRangeStats.allPax"
-                 [attr.data-tooltip]="utilService.normalizeName(name)"
-                 routerLink="/pax/{{name}}">
-                <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-              </a>
-            </div>
-            <strong>{{ dateRangeStats.qs.size }} Unique Qs in range</strong>
-            <div class="pax-avatars">
-              <a *ngFor="let name of dateRangeStats.qs"
-                 [attr.data-tooltip]="utilService.normalizeName(name)"
-                 routerLink="/pax/{{name}}">
-                <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-              </a>
-            </div>
-            <div class="space-between">
-              <strong>{{ dateRangeStats.fngs.size }} New FNGs in range</strong>
-              <a (click)="dateRangeStats.breakdownFngsByAo = !dateRangeStats.breakdownFngsByAo">Toggle by AO</a>
-            </div>
-            <ng-container *ngIf="dateRangeStats.breakdownFngsByAo; else aggregateFngsRange">
-              <ng-container *ngFor="let ao of dateRangeStats.fngsByAo">
-                <div>{{ ao.name }} ({{ ao.fngs.length }})</div>
-                <div class="pax-avatars">
-                  <a *ngFor="let name of ao.fngs"
-                     [attr.data-tooltip]="utilService.normalizeName(name)"
-                     routerLink="/pax/{{name}}">
-                    <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-                  </a>
-                </div>
-              </ng-container>
-            </ng-container>
-            <ng-template #aggregateFngsRange>
-              <div class="pax-avatars">
-                <a *ngFor="let name of dateRangeStats.fngs"
-                   [attr.data-tooltip]="utilService.normalizeName(name)"
-                   routerLink="/pax/{{name}}">
-                  <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-                </a>
-              </div>
-            </ng-template>
-            <strong *ngIf="dateRangeStats.returnedPax.size > 0">
-              {{ dateRangeStats.returnedPax.size }} Returned PAX in range
-            </strong>
-            <div class="pax-avatars">
-              <a *ngFor="let name of dateRangeStats.returnedPax"
-                 [attr.data-tooltip]="utilService.normalizeName(name)"
-                 routerLink="/pax/{{name}}">
-                <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-              </a>
-            </div>
-            <!-- Milestone Achievements -->
-            <ng-container *ngIf="dateRangeStats.milestonePax.length > 0">
-              <strong>{{ dateRangeStats.totalMilestonePax }} PAX hit milestones in range</strong>
-              <div class="milestone-groups">
-                <ng-container *ngFor="let group of dateRangeStats.milestonePax">
-                  <div class="milestone-group">
-                    <div class="pax-avatars">
-                      <a *ngFor="let name of group.pax"
-                         [attr.data-tooltip]="utilService.normalizeName(name)"
-                         routerLink="/pax/{{name}}">
-                        <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-                      </a>
-                    </div>
-                    <span>
-                      {{ group.paxNames }} hit
-                      <span class="milestone-label">{{ group.milestone }}</span>
-                      beatdowns
-                    </span>
-                  </div>
-                </ng-container>
-              </div>
-            </ng-container>
-            <!-- VQ Achievements -->
-            <ng-container *ngIf="dateRangeStats.vqs.length > 0">
-              <strong>{{ dateRangeStats.totalVQs }} VQs in range</strong>
-              <div class="vq-groups">
-                <ng-container *ngFor="let vq of dateRangeStats.vqs">
-                  <div class="vq-entry">
-                    <a [attr.data-tooltip]="vq.normalizedName" routerLink="/pax/{{vq.name}}">
-                      <app-pax-avatar [size]="30" [name]="vq.name"></app-pax-avatar>
-                    </a>
-                    <span class="vq-details">
-                      {{ vq.normalizedName }} at {{ vq.normalizedAo }}
-                    </span>
-                  </div>
-                </ng-container>
-              </div>
-            </ng-container>
-          </ion-card-content>
-        </ion-card>
+      <div class="seg" role="group" aria-label="Period">
+        <button
+          type="button"
+          [class.on]="selectedTab === 'monthly'"
+          [attr.aria-pressed]="selectedTab === 'monthly'"
+          (click)="onTabChange('monthly')">
+          By month
+        </button>
+        <button
+          type="button"
+          [class.on]="selectedTab === 'range'"
+          [attr.aria-pressed]="selectedTab === 'range'"
+          (click)="onTabChange('range')">
+          Custom range
+        </button>
       </div>
-    </div>
-  </div>
+    </header>
 
-  <!-- Monthly Cards -->
-  <div [class.hidden]="selectedTab !== 'monthly'">
-    <div class="center-container loading-fixed">
-      <h1>Loading...</h1>
-    </div>
-    <div class="card-grid wide">
-      <ion-card class="month-card" *ngFor="let month of visibleMonths; let i = index">
-        <ion-card-header>
-          <ion-card-title class="space-between">
-            {{ month.displayName }}
-            <ion-button fill="clear" (click)="copyMonthCard(i)">
-              Copy
-            </ion-button>
-          </ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <div class="space-between">
-            <span><strong>{{ month.allPax.size }} Total PAX this month</strong> ({{ month.totalPosts }} posts, {{ month.totalBeatdowns }} beatdowns)</span>
-            <a (click)="month.showAllPax = !month.showAllPax">{{ month.showAllPax ? 'Hide' : 'Show' }}</a>
-          </div>
-          <div class="pax-avatars" *ngIf="month.showAllPax">
-            <a
-              *ngFor="let name of month.allPax"
-              [attr.data-tooltip]="utilService.normalizeName(name)"
-              routerLink="/pax/{{name}}"
-            >
-              <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-            </a>
-          </div>
-          <strong>{{ month.qs.size }} Unique Qs this month</strong>
-          <div class="pax-avatars">
-            <a
-              *ngFor="let name of month.qs"
-              [attr.data-tooltip]="utilService.normalizeName(name)"
-              routerLink="/pax/{{name}}"
-            >
-              <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-            </a>
-          </div>
-          <div class="space-between">
-            <strong>{{ month.fngs.size }} New FNGs this month</strong>
-            <a (click)="month.breakdownFngsByAo = !month.breakdownFngsByAo">Toggle by AO</a>
-          </div>
-          <ng-container *ngIf="month.breakdownFngsByAo; else aggregateFngs">
-            <ng-container *ngFor="let ao of month.fngsByAo">
-              <div>{{ ao.name }} ({{ ao.fngs.length }})</div>
-              <div class="pax-avatars">
-                <a
-                  *ngFor="let name of ao.fngs"
-                  [attr.data-tooltip]="utilService.normalizeName(name)"
-                  routerLink="/pax/{{name}}"
-                >
-                  <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-                </a>
-              </div>
-            </ng-container>
-          </ng-container>
-          <ng-template #aggregateFngs>
-            <div class="pax-avatars">
-              <a
-                *ngFor="let name of month.fngs"
-                [attr.data-tooltip]="utilService.normalizeName(name)"
-                routerLink="/pax/{{name}}"
-              >
-                <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-              </a>
-            </div>
-          </ng-template>
-          <strong *ngIf="month.returnedPax.size > 0">
-            {{ month.returnedPax.size }} Returned PAX this month
-          </strong>
-          <div class="pax-avatars">
-            <a
-              *ngFor="let name of month.returnedPax"
-              [attr.data-tooltip]="utilService.normalizeName(name)"
-              routerLink="/pax/{{name}}"
-            >
-              <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-            </a>
-          </div>
-          <!-- don't show dropoff for the current month -->
-          <ng-container *ngIf="i > 0">
-            <strong *ngIf="month.missingPax.size > 0">
-              {{ month.missingPax.size }} PAX dropped off this month
-            </strong>
-            <div class="pax-avatars">
-              <a
-                *ngFor="let name of month.missingPax"
-                [attr.data-tooltip]="utilService.normalizeName(name)"
-                routerLink="/pax/{{name}}"
-              >
-                <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-              </a>
-            </div>
-          </ng-container>
+    <!-- Custom range -->
+    <ng-container *ngIf="selectedTab === 'range'">
+      <div class="panel range-bar">
+        <label class="date-field">
+          <span>From</span>
+          <input
+            id="startDate"
+            type="date"
+            [ngModel]="startDate"
+            (ngModelChange)="startDate = $event; onDateChange()"
+            [max]="endDate || undefined" />
+        </label>
+        <label class="date-field">
+          <span>To</span>
+          <input
+            id="endDate"
+            type="date"
+            [ngModel]="endDate"
+            (ngModelChange)="endDate = $event; onDateChange()"
+            [min]="startDate || undefined" />
+        </label>
+        <p class="range-note" *ngIf="!isValidDateRange()" role="status">
+          Pick a start date and a later end date to see that stretch.
+        </p>
+        <p class="range-note" *ngIf="isValidDateRange() && dateRangeStats">
+          Counts every backblast from the first date through the second.
+        </p>
+      </div>
 
-          <!-- Milestone Achievements -->
-          <ng-container *ngIf="month.milestonePax.length > 0">
-            <strong>{{ month.totalMilestonePax }} PAX hit milestones this month</strong>
-            <div class="milestone-groups">
-              <ng-container *ngFor="let group of month.milestonePax">
-                <div class="milestone-group">
-                  <div class="pax-avatars">
-                    <a
-                      *ngFor="let name of group.pax"
-                      [attr.data-tooltip]="utilService.normalizeName(name)"
-                      routerLink="/pax/{{name}}"
-                    >
-                      <app-pax-avatar [size]="30" [name]="name"></app-pax-avatar>
-                    </a>
-                  </div>
-                  <span>
-                    {{ group.paxNames }} hit
-                    <span class="milestone-label">{{ group.milestone }}</span>
-                    beatdowns
-                  </span>
-                </div>
-              </ng-container>
-            </div>
-          </ng-container>
+      <section class="panel month" *ngIf="dateRangeStats as range">
+        <div class="panel-head">
+          <div>
+            <h2>{{ startDate | date:'MMM d, y' }} to {{ endDate | date:'MMM d, y' }}</h2>
+            <p>{{ range.totalPosts | number }} posts &middot; {{ range.totalBeatdowns | number }} beatdowns</p>
+          </div>
+          <button type="button" class="copy" (click)="copyDateRangeCard()">
+            <ion-icon name="copy-outline" aria-hidden="true"></ion-icon> Copy
+          </button>
+        </div>
+        <ng-container *ngTemplateOutlet="body; context: {s: range, range: true, showMissing: false}"></ng-container>
+      </section>
 
-          <!-- VQ Achievements -->
-          <ng-container *ngIf="month.vqs.length > 0">
-            <strong>{{ month.totalVQs }} VQs this month</strong>
-            <div class="vq-groups">
-              <ng-container *ngFor="let vq of month.vqs">
-                <div class="vq-entry">
-                  <a
-                    [attr.data-tooltip]="utilService.normalizeName(vq.name)"
-                    routerLink="/pax/{{vq.name}}"
-                  >
-                    <app-pax-avatar [size]="30" [name]="vq.name"></app-pax-avatar>
-                  </a>
-                  <span class="vq-details">
-                    {{ utilService.normalizeName(vq.name) }} at {{ utilService.normalizeName(vq.ao) }}
-                  </span>
-                </div>
-              </ng-container>
-            </div>
-          </ng-container>
-        </ion-card-content>
-      </ion-card>
-    </div>
-    <div class="center-container show-more" *ngIf="hasMoreMonths">
-      <ion-button fill="outline" (click)="showMoreMonths()">
-        Show earlier months
-        <ion-icon name="chevron-down" slot="end"></ion-icon>
-      </ion-button>
+      <div class="panel loading" *ngIf="isValidDateRange() && !dateRangeStats">
+        <ion-spinner></ion-spinner>
+        <span>Adding it up...</span>
+      </div>
+    </ng-container>
+
+    <!-- Month by month; kept in the DOM so its avatars don't reload on a tab switch -->
+    <div class="months" [class.hidden]="selectedTab !== 'monthly'">
+      <div class="panel loading" *ngIf="!monthlyStats">
+        <ion-spinner></ion-spinner>
+        <span>Reading every backblast...</span>
+      </div>
+
+      <div class="panel empty-note" *ngIf="monthlyStats && monthlyStats.length === 0">
+        No backblasts on record here yet.
+      </div>
+
+      <section class="panel month" *ngFor="let month of visibleMonths; let i = index">
+        <div class="panel-head">
+          <div>
+            <h2>
+              {{ month.displayName }}
+              <span class="badge accent" *ngIf="i === 0">Month to date</span>
+            </h2>
+            <p>{{ month.totalPosts | number }} posts &middot; {{ month.totalBeatdowns | number }} beatdowns</p>
+          </div>
+          <button
+            type="button"
+            class="copy"
+            *ngIf="monthlyStats && i < monthlyStats.length - 1"
+            (click)="copyMonthCard(i)"
+            [attr.aria-label]="'Copy ' + month.displayName + ' summary'">
+            <ion-icon name="copy-outline" aria-hidden="true"></ion-icon> Copy
+          </button>
+        </div>
+        <ng-container *ngTemplateOutlet="body; context: {s: month, range: false, showMissing: i > 0}"></ng-container>
+      </section>
+
+      <div class="more" *ngIf="hasMoreMonths">
+        <button type="button" class="more-button" (click)="showMoreMonths()">
+          Show earlier months
+          <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
     </div>
   </div>
 </ion-content>
+
+<!-- One period's numbers, then the PAX behind each of them -->
+<ng-template #body let-s="s" let-range="range" let-showMissing="showMissing">
+  <div class="stats" [style.--n]="showMissing ? 7 : 6" [style.--half]="showMissing ? 4 : 3">
+    <div class="stat">
+      <span class="stat-n">{{ s.allPax.size | number }}</span>
+      <span class="stat-l">PAX</span>
+      <span class="stat-d" *ngIf="s.paxDelta !== undefined" [class.up]="s.paxDelta > 0">
+        {{ s.paxDelta > 0 ? '+' : '' }}{{ s.paxDelta }} vs {{ s.prevName }}
+      </span>
+    </div>
+    <div class="stat">
+      <span class="stat-n">{{ s.qs.size | number }}</span>
+      <span class="stat-l">Qs</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n">{{ s.fngs.size | number }}</span>
+      <span class="stat-l">FNGs</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n">{{ s.returnedPax.size | number }}</span>
+      <span class="stat-l">Returned</span>
+    </div>
+    <div class="stat" *ngIf="showMissing">
+      <span class="stat-n">{{ s.missingPax.size | number }}</span>
+      <span class="stat-l">Dropped off</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n">{{ s.totalMilestonePax | number }}</span>
+      <span class="stat-l">Milestones</span>
+    </div>
+    <div class="stat">
+      <span class="stat-n">{{ s.totalVQs | number }}</span>
+      <span class="stat-l">VQs</span>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="group-label">
+      <h3>All PAX</h3>
+      <p>Posted at least once</p>
+    </div>
+    <div class="group-body">
+      <!-- the full wall is hundreds of avatars, so a month folds it away -->
+      <ng-container *ngIf="range || s.showAllPax; else folded">
+        <div class="faces">
+          <ng-container *ngTemplateOutlet="faces; context: {names: s.allPax}"></ng-container>
+        </div>
+        <button type="button" class="text-button" *ngIf="!range" (click)="s.showAllPax = false">Hide</button>
+      </ng-container>
+      <ng-template #folded>
+        <button type="button" class="text-button" [disabled]="s.allPax.size === 0" (click)="s.showAllPax = true">
+          Show all {{ s.allPax.size | number }}
+        </button>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="group" *ngIf="s.qs.size > 0">
+    <div class="group-label">
+      <h3>Qs</h3>
+      <p>Led at least one beatdown</p>
+    </div>
+    <div class="group-body">
+      <div class="faces">
+        <ng-container *ngTemplateOutlet="faces; context: {names: s.qs}"></ng-container>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" *ngIf="s.fngs.size > 0">
+    <div class="group-label">
+      <h3>FNGs</h3>
+      <p>First post ever</p>
+      <button
+        type="button"
+        class="text-button"
+        [attr.aria-pressed]="s.breakdownFngsByAo"
+        (click)="s.breakdownFngsByAo = !s.breakdownFngsByAo">
+        {{ s.breakdownFngsByAo ? 'Show together' : 'Split by AO' }}
+      </button>
+    </div>
+    <div class="group-body">
+      <div class="by-ao" *ngIf="s.breakdownFngsByAo; else allFngs">
+        <div class="by-ao-row" *ngFor="let ao of s.fngsByAo">
+          <span class="by-ao-name">{{ utilService.normalizeName(ao.name) }} <span class="by-ao-n">{{ ao.fngs.length }}</span></span>
+          <div class="faces">
+            <ng-container *ngTemplateOutlet="faces; context: {names: ao.fngs}"></ng-container>
+          </div>
+        </div>
+      </div>
+      <ng-template #allFngs>
+        <div class="faces">
+          <ng-container *ngTemplateOutlet="faces; context: {names: s.fngs}"></ng-container>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <div class="group" *ngIf="s.returnedPax.size > 0">
+    <div class="group-label">
+      <h3>Returned</h3>
+      <p>{{ range ? 'Back in this stretch' : 'Back after a month away' }}</p>
+    </div>
+    <div class="group-body">
+      <div class="faces">
+        <ng-container *ngTemplateOutlet="faces; context: {names: s.returnedPax}"></ng-container>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" *ngIf="showMissing && s.missingPax.size > 0">
+    <div class="group-label">
+      <h3>Dropped off</h3>
+      <p>Posted the month before, not this one</p>
+    </div>
+    <div class="group-body">
+      <div class="faces">
+        <ng-container *ngTemplateOutlet="faces; context: {names: s.missingPax}"></ng-container>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" *ngIf="s.milestonePax.length > 0">
+    <div class="group-label">
+      <h3>Milestones</h3>
+      <p>Crossed another 100 beatdowns</p>
+    </div>
+    <div class="group-body">
+      <div class="items">
+        <div class="item" *ngFor="let group of s.milestonePax">
+          <span class="item-n">{{ group.milestone | number }}</span>
+          <div class="faces tight">
+            <ng-container *ngTemplateOutlet="faces; context: {names: group.pax}"></ng-container>
+          </div>
+          <span class="item-text">{{ group.paxNames }} hit {{ group.milestone | number }} beatdowns</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="group" *ngIf="s.vqs.length > 0">
+    <div class="group-label">
+      <h3>VQs</h3>
+      <p>Stepped up to lead</p>
+    </div>
+    <div class="group-body">
+      <div class="items">
+        <div class="item" *ngFor="let vq of s.vqs">
+          <div class="faces tight">
+            <ng-container *ngTemplateOutlet="faces; context: {names: [vq.name]}"></ng-container>
+          </div>
+          <span class="item-text">
+            {{ utilService.normalizeName(vq.name) }} at {{ utilService.normalizeName(vq.ao) }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #faces let-names="names">
+  <a
+    *ngFor="let name of names"
+    [attr.data-tooltip]="utilService.normalizeName(name)"
+    [attr.aria-label]="utilService.normalizeName(name)"
+    routerLink="/pax/{{ name }}">
+    <app-pax-avatar [size]="32" [name]="name"></app-pax-avatar>
+  </a>
+</ng-template>

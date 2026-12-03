@@ -1,137 +1,123 @@
-$tier-healthy: #22c55e;
-$tier-watch: #f59e0b;
-$tier-risk: #ef4444;
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
 
 .q-depth-chart {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 16px;
-  padding: 8px 4px 4px;
+  gap: 14px;
 }
 
+// Rows line up with the day-of-week grid beside them: same height, same gap
 .rows {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 4px;
 }
 
-.row {
+.q-row {
   display: grid;
-  grid-template-columns: 110px 1fr 56px;
+  grid-template-columns: minmax(72px, 132px) minmax(40px, 1fr) 44px 58px;
   align-items: center;
   gap: 12px;
+  height: 36px;
   font-size: 13px;
+}
 
-  .ao-name {
-    color: var(--ion-color-step-700, #555);
-    font-weight: 500;
-    text-align: right;
-    line-height: 1.2;
-    word-break: break-word;
-    hyphens: auto;
+.ao-name {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 
-    a {
-      color: inherit;
-      font-weight: inherit;
-      text-decoration: none;
-
-      &:hover {
-        text-decoration: underline;
-      }
-    }
+  &:hover {
+    color: var(--accent-text);
   }
 
-  .track {
-    position: relative;
-    height: 14px;
-    background: var(--ion-color-step-100, rgba(150, 150, 150, 0.18));
-    border-radius: 7px;
-
-    &[data-tooltip]:hover::after {
-      content: attr(data-tooltip);
-      position: absolute;
-      bottom: calc(100% + 6px);
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 6px 10px;
-      background: var(--ion-color-dark, #1f2933);
-      color: #fff;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 500;
-      line-height: 1.35;
-      white-space: pre-line;
-      text-align: center;
-      max-width: 320px;
-      width: max-content;
-      z-index: 1000;
-      pointer-events: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-    }
-  }
-
-  .bar {
-    height: 100%;
-    border-radius: 7px;
-    transition: width 350ms ease-out;
-    min-width: 4px;
-  }
-
-  .value {
-    font-variant-numeric: tabular-nums;
-    font-size: 12px;
-    color: var(--ion-color-step-650, #666);
-    text-align: left;
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
-.bar.tier-healthy { background: $tier-healthy; }
-.bar.tier-watch { background: $tier-watch; }
-.bar.tier-risk { background: $tier-risk; }
+.track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.bar {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 5px;
+  transition: width 350ms ease-out;
+}
+
+.value {
+  font: 700 18px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  text-align: right;
+}
+
+.count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tier-healthy { background: var(--green); }
+.tier-watch { background: var(--gold); }
+.tier-risk { background: var(--f3-red); }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 6px 16px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
   font-size: 12px;
-  color: var(--ion-color-step-650, #666);
-  padding-top: 6px;
-  border-top: 1px solid var(--ion-color-step-100, rgba(150, 150, 150, 0.18));
-  margin-top: 4px;
+  color: var(--muted);
 
   .legend-item {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    white-space: nowrap;
+  }
+
+  .legend-note {
+    margin-left: auto;
+    color: var(--dim);
+    white-space: nowrap;
   }
 
   .dot {
-    width: 10px;
-    height: 10px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    display: inline-block;
-
-    &.tier-healthy { background: $tier-healthy; }
-    &.tier-watch { background: $tier-watch; }
-    &.tier-risk { background: $tier-risk; }
   }
 }
 
 .q-depth-empty {
-  padding: 24px 8px;
+  padding: 20px 0;
+  font-size: 14px;
+  color: var(--muted);
   text-align: center;
-  color: var(--ion-color-step-600, #777);
-  font-size: 13px;
 }
 
 @media (max-width: 600px) {
-  .row {
-    grid-template-columns: 84px 1fr 52px;
+  .q-row {
+    grid-template-columns: minmax(64px, 96px) minmax(32px, 1fr) 40px 50px;
     gap: 8px;
-    font-size: 12px;
-
-    .ao-name {
-      font-size: 12px;
-    }
   }
 }

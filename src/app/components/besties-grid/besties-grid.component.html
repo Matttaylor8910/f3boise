@@ -2,10 +2,10 @@
   <ion-toolbar>
     <ion-title>{{ utilService.normalizeName(paxName) }}'s Top {{ besties.length }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="clear" (click)="navigateToWeb()" title="See the bestie web">
+      <ion-button fill="clear" (click)="navigateToWeb()" title="See the bestie web" aria-label="See the bestie web">
         <ion-icon name="git-network-outline" slot="icon-only"></ion-icon>
       </ion-button>
-      <ion-button fill="clear" (click)="close()">
+      <ion-button fill="clear" (click)="close()" aria-label="Close">
         <ion-icon name="close" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -13,30 +13,29 @@
 </ion-header>
 
 <ion-content class="besties-grid-content">
+  <p class="lede">The PAX {{ utilService.normalizeName(paxName) }} has posted with most. Pick one for his profile, or VS for the head to head.</p>
 
-  <div class="besties-grid">
-    <div
-      class="bestie-card"
-      *ngFor="let bestie of besties; let i = index"
-      (click)="navigateToPax(bestie.name)"
-    >
-      <div class="bestie-rank">{{ i + 1 }}</div>
-      <div
+  <!-- ranked down the first column, then the second -->
+  <ol class="besties-grid" [style.--rows]="rows">
+    <li class="bestie-card" *ngFor="let bestie of besties; let i = index" [class.top]="i === 0">
+      <button type="button" class="bestie-main" (click)="navigateToPax(bestie.name)">
+        <span class="bestie-rank">{{ i + 1 }}</span>
+        <app-pax-avatar [name]="bestie.name" [size]="48" class="bestie-avatar"></app-pax-avatar>
+        <span class="bestie-info">
+          <span class="bestie-name">{{ utilService.normalizeName(bestie.name) }}</span>
+          <span class="bestie-bar" aria-hidden="true"><i [style.width.%]="share(bestie)"></i></span>
+        </span>
+        <span class="bestie-count">
+          {{ bestie.count }}
+          <small>{{ bestie.count === 1 ? 'BD' : 'BDs' }}</small>
+        </span>
+      </button>
+      <button
+        type="button"
         class="bestie-vs"
         title="Head to Head breakdown"
-        (click)="navigateToVs(bestie.name); $event.stopPropagation()"
-      >VS</div>
-      <div class="bestie-image-container">
-        <app-pax-avatar
-        [name]="bestie.name"
-        [size]="100"
-        class="bestie-avatar">
-      </app-pax-avatar>
-      </div>
-      <div class="bestie-info">
-        <div class="bestie-name">{{ utilService.normalizeName(bestie.name) }}</div>
-        <div class="bestie-count">{{ bestie.count }} {{ bestie.count === 1 ? 'BD' : 'BDs' }}</div>
-      </div>
-    </div>
-  </div>
+        [attr.aria-label]="'Head to head with ' + utilService.normalizeName(bestie.name)"
+        (click)="navigateToVs(bestie.name)">VS</button>
+    </li>
+  </ol>
 </ion-content>

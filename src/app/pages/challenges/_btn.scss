@@ -1,0 +1,68 @@
+// Plain buttons for hand-built screens: a quiet outline, an accent primary,
+// and a square icon-only one. Shared by the pages that @use this file.
+@mixin btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--ion-font-family);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  ion-icon {
+    flex: none;
+    font-size: 18px;
+  }
+
+  ion-spinner {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    color: currentColor;
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+}
+
+@mixin btn-primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+
+  &:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+  }
+}
+
+@mixin btn-icon {
+  width: 40px;
+  padding: 0;
+}
+
+@mixin btn-danger {
+  color: var(--ion-color-danger);
+
+  &:hover {
+    border-color: var(--ion-color-danger);
+  }
+}

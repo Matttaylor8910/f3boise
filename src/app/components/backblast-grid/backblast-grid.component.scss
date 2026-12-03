@@ -1,73 +1,41 @@
-.backblasts-container {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  padding: 20px;
-  max-width: 1800px;
-  margin: auto;
-
-  app-backblast-card {
-    margin-bottom: 20px
-  }
+// A full-width list of backblast rows in one panel. No outer padding or
+// max-width of its own: the page's `.page` container sets those.
+:host {
+  display: block;
+  min-width: 0;
 }
 
-@media (max-width: 930px) {
-  .backblasts-container {
-    min-width: 100%;
-  }
+.bb-list-title {
+  min-width: 0;
 }
 
-.day-pills {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 16px 0;
-}
-
-.day-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 14px;
-  border: 1.5px solid var(--ion-color-step-200, #e0e0e0);
-  border-radius: 16px;
-  background: transparent;
-  color: var(--ion-color-step-650, #666);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease,
-    background-color 0.15s ease;
-
-  &:hover {
-    border-color: #428cff;
-    color: #428cff;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #428cff;
-    outline-offset: 2px;
-  }
-
-  &.active {
-    border-color: #ee6059;
-    background: rgba(238, 96, 89, 0.12);
-    color: #ee6059;
-    font-weight: 600;
-  }
-}
-
-.day-pill-count {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.7;
-}
-
-.day-pills-note {
+.bb-list-n {
   margin-left: 4px;
-  font-size: 13px;
-  color: var(--ion-color-step-600, #777);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+}
+
+// without a head, the first row sits against the panel's own edge
+.bb-rows.headless app-backblast-card:first-child ::ng-deep .row {
+  border-top: 0;
+}
+
+@media (max-width: 640px) {
+  // seven days plus "All" fit a phone as one swipeable line
+  .seg {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    button {
+      height: 36px;
+      padding: 0 12px;
+    }
+  }
 }

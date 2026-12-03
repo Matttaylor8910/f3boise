@@ -5,7 +5,8 @@
 .lede {
   margin: 0 0 16px;
   font-size: 14px;
-  color: var(--ion-color-medium-shade);
+  line-height: 1.5;
+  color: var(--muted);
   max-width: 52rem;
 }
 
@@ -21,13 +22,17 @@
   flex: 1 1 280px;
   padding: 0;
   --box-shadow: none;
-  --background: rgba(var(--ion-color-medium-rgb), 0.12);
+  --background: var(--surface);
   --border-radius: 12px;
 }
 
 .filters {
-  display: flex;
-  gap: 6px;
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
 }
 
 .filter {
@@ -36,10 +41,10 @@
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border-radius: 18px;
-  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.35);
+  border-radius: 9px;
+  border: 0;
   background: transparent;
-  color: var(--ion-color-medium-shade);
+  color: var(--muted);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -50,10 +55,15 @@
     opacity: 0.75;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
   &.on {
-    border-color: var(--ion-color-primary);
-    background: var(--ion-color-primary);
-    color: var(--ion-color-primary-contrast);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   }
 }
 
@@ -64,19 +74,24 @@
   gap: 12px;
   padding: 32px 12px;
   text-align: center;
-  color: var(--ion-color-medium);
+  color: var(--muted);
 
   &.state--error {
     color: var(--ion-color-danger);
   }
 }
 
+// one surface; two columns of PAX once there's room for both
 .pax-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr));
+  gap: 0 32px;
   list-style: none;
   margin: 0;
-  padding: 0;
-  border-radius: 12px;
-  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.25);
+  padding: 4px 20px;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--line);
+  background: var(--surface);
   overflow: hidden;
 }
 
@@ -84,13 +99,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   min-height: 60px;
-  padding: 8px 14px;
-  border-bottom: 1px solid rgba(var(--ion-color-medium-rgb), 0.18);
-
-  &:last-child {
-    border-bottom: 0;
-  }
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-soft);
 
   app-pax-avatar {
     flex: none;
@@ -117,7 +129,7 @@
   }
 
   .email {
-    color: var(--ion-color-medium);
+    color: var(--muted);
   }
 
   .problem {
@@ -135,9 +147,9 @@
   min-height: 36px;
   padding: 0 12px;
   border-radius: 18px;
-  border: 1px dashed rgba(var(--ion-color-medium-rgb), 0.7);
+  border: 1px dashed var(--line-3);
   background: transparent;
-  color: var(--ion-color-medium-shade);
+  color: var(--text-2);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -146,9 +158,9 @@
   transition: border-color 0.15s, color 0.15s, background 0.15s;
 
   &.set {
-    border: 1px solid rgba(var(--ion-color-medium-rgb), 0.3);
-    background: rgba(var(--ion-color-medium-rgb), 0.08);
-    color: var(--ion-text-color);
+    border: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--text);
   }
 
   &.mini--error {
@@ -168,7 +180,7 @@
 
   ion-icon {
     font-size: 16px;
-    color: var(--ion-color-success);
+    color: var(--green);
   }
 
   ion-spinner {
@@ -183,15 +195,15 @@
 
 button.mini:hover,
 button.mini:focus-visible {
-  border-color: var(--ion-color-primary);
-  color: var(--ion-color-primary);
+  border-color: var(--accent);
+  color: var(--accent-text);
 }
 
 .more {
   margin: 14px 4px 0;
   font-size: 13px;
   text-align: center;
-  color: var(--ion-color-medium);
+  color: var(--muted);
 }
 
 // ── Dialog ────────────────────────────────────────────────────────────────
@@ -210,12 +222,13 @@ button.mini:focus-visible {
   padding: 14px;
   margin-bottom: 24px;
   border-radius: 14px;
-  background: rgba(var(--ion-color-primary-rgb), 0.08);
+  border: 1px solid var(--accent-line);
+  background: var(--surface-featured);
 
   h2 {
     margin: 0;
-    font-size: 20px;
-    font-weight: 800;
+    font: 700 24px/1.05 var(--font-cond);
+    text-transform: uppercase;
   }
 
   p {

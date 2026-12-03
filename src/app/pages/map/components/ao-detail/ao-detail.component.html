@@ -1,83 +1,86 @@
 <div class="ao-detail">
 
-  <div class="ao-detail-header">
-    <button class="back-button" type="button" (click)="back.emit()">← Back</button>
-  </div>
+  <!-- Upcoming closures -->
+  <ul class="closures" *ngIf="closures.length > 0">
+    <li *ngFor="let c of closures">
+      <ion-icon name="close-circle" aria-hidden="true"></ion-icon>
+      <span class="closure-date">{{ c.displayDate }}</span>
+      <span class="closure-reason">{{ c.text || 'AO closed' }}</span>
+    </li>
+  </ul>
 
-  <!-- Upcoming closure banner -->
-  <div class="ao-closures" *ngIf="closures.length > 0">
-    <div class="ao-closure-item" *ngFor="let c of closures">
-      <span class="closure-square" aria-hidden="true"></span>
-      <div class="closure-text">
-        <span class="closure-date">{{ c.displayDate }}</span>
-        <span class="closure-reason">{{ c.text || 'AO Closed' }}</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="ao-location-block">
-    <ion-icon name="location-outline" class="ao-location-pin" aria-hidden="true"></ion-icon>
-    <div class="ao-location-block-text">
+  <section class="where">
+    <ion-icon name="location-outline" class="where-pin" aria-hidden="true"></ion-icon>
+    <div class="where-text">
       <button
         *ngIf="canEditLocation"
         type="button"
-        class="ao-location-name-btn"
+        class="where-name editable"
         (click)="editLocation.emit()"
         title="Edit location name and address">
         {{ locationLabel }}
+        <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
       </button>
-      <span
-        *ngIf="!canEditLocation"
-        class="ao-location-name-text">
-        {{ locationLabel }}
-      </span>
-      <p class="ao-location-address" *ngIf="ao.address">{{ ao.address }}</p>
+      <span *ngIf="!canEditLocation" class="where-name">{{ locationLabel }}</span>
+      <p class="where-address" *ngIf="ao.address">{{ ao.address }}</p>
     </div>
+    <a
+      class="directions"
+      *ngIf="directionsUrl"
+      [href]="directionsUrl"
+      target="_blank"
+      rel="noopener">
+      <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+      Directions
+    </a>
+  </section>
+
+  <div class="types" *ngIf="ao.eventTypes.length">
+    <span class="badge" *ngFor="let type of ao.eventTypes">{{ type }}</span>
   </div>
 
-  <div class="ao-meta" *ngIf="ao.eventTypes.length">
-    <ion-icon name="barbell-outline"></ion-icon>
-    <span>{{ ao.eventTypes.join(' · ') }}</span>
-  </div>
-
-  <div class="days-section">
-    <h4>Schedule</h4>
-    <div class="day-list">
-      <div
-        class="day-item"
-        *ngFor="let day of ao.days"
-        [class.filled]="day.event"
-        [class.empty]="!day.event"
-        [class.day-item--readonly]="!canEditSchedule"
-        (click)="editDay.emit(day)">
-        <div class="day-item-content">
-          <div class="day-label">{{ day.dayName }}</div>
-          <div class="day-content" *ngIf="day.event">
-            <span class="ao-name">{{ day.event.name }}</span>
-            <span class="time-range">
-              {{ formatTime(day.event.startTime) }} – {{ formatTime(day.event.endTime) }}
-            </span>
-            <span class="day-event-type-line" *ngIf="dayEventTypeLine(day.event!)">
-              {{ dayEventTypeLine(day.event!) }}
-            </span>
-          </div>
-          <div class="day-content no-workout" *ngIf="!day.event">No workout scheduled</div>
+  <section>
+    <h3 class="eyebrow">Weekly schedule</h3>
+    <div class="days">
+      <ng-container *ngFor="let day of ao.days">
+        <!-- someone who can edit sees every day, to add to the empty ones -->
+        <button
+          type="button"
+          class="day"
+          *ngIf="canEditSchedule"
+          [class.empty]="!day.event"
+          (click)="editDay.emit(day)">
+          <ng-container *ngTemplateOutlet="dayBody; context: {day: day}"></ng-container>
+          <span class="day-act">{{ day.event ? 'Edit' : 'Add' }}</span>
+        </button>
+        <div class="day" *ngIf="!canEditSchedule && day.event">
+          <ng-container *ngTemplateOutlet="dayBody; context: {day: day}"></ng-container>
         </div>
-        <span class="day-item-action" *ngIf="canEditSchedule">{{ day.event ? 'Edit' : 'Add' }}</span>
-      </div>
+      </ng-container>
+      <p class="quiet" *ngIf="!canEditSchedule && !hasWorkouts">No workouts on the schedule yet.</p>
     </div>
-  </div>
+  </section>
 
-  <div class="description">
-    <h4>AO description</h4>
-    <ng-container *ngIf="about; else aoAboutEmpty">
-      <p>{{ about }}</p>
-    </ng-container>
+  <section>
+    <h3 class="eyebrow">About this AO</h3>
+    <p class="about" *ngIf="about; else aoAboutEmpty">{{ about }}</p>
     <ng-template #aoAboutEmpty>
-      <p class="description-empty">
-        No AO description yet — use the AO title above to add one.
+      <p class="quiet">
+        No description yet<ng-container *ngIf="canEditLocation">. Use the AO's name above to add one</ng-container>.
       </p>
     </ng-template>
-  </div>
+  </section>
 
 </div>
+
+<ng-template #dayBody let-day="day">
+  <span class="day-name">{{ day.dayName | slice:0:3 }}</span>
+  <span class="day-main" *ngIf="day.event">
+    <span class="day-title">{{ day.event.name }}</span>
+    <span class="day-type" *ngIf="dayEventTypeLine(day.event)">{{ dayEventTypeLine(day.event) }}</span>
+  </span>
+  <span class="day-main none" *ngIf="!day.event">No workout</span>
+  <span class="day-time" *ngIf="day.event">
+    {{ formatTime(day.event.startTime) }}<span class="to"> &ndash; {{ formatTime(day.event.endTime) }}</span>
+  </span>
+</ng-template>

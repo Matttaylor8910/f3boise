@@ -6,7 +6,7 @@
     </div>
     <ion-buttons slot="end">
       <ion-button (click)="close()" aria-label="Close">
-        <ion-icon slot="icon-only" name="close"></ion-icon>
+        <ion-icon slot="icon-only" name="close" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -44,7 +44,7 @@
         </div>
 
         <div class="fng-row" *ngIf="bd.fngs.length > 0">
-          <ion-icon name="sparkles"></ion-icon>
+          <ion-icon name="sparkles" aria-hidden="true"></ion-icon>
           <span>
             {{ bd.fngs.length === 1 ? 'FNG' : 'FNGs' }}:
             <ng-container *ngFor="let fng of bd.fngs; let last = last">{{ utilService.normalizeName(fng) }}<ng-container *ngIf="!last">, </ng-container></ng-container>
@@ -66,7 +66,7 @@
 
         <button type="button" class="read-link" (click)="open('/backblasts/' + bd.id)">
           Read the backblast
-          <ion-icon name="arrow-forward"></ion-icon>
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
         </button>
       </div>
     </div>
@@ -74,7 +74,7 @@
 
   <ng-template #empty>
     <div class="empty">
-      <ion-icon name="moon-outline"></ion-icon>
+      <ion-icon name="moon-outline" aria-hidden="true"></ion-icon>
       <h2>{{ featured ? featured + ' sat this one out' : 'Nobody posted' }}</h2>
       <p>{{ featured ? 'No posts from ' + featured + ' on this day.' : 'No beatdowns were logged on this day.' }}</p>
     </div>

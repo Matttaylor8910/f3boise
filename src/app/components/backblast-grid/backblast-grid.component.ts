@@ -20,10 +20,10 @@ export class BackblastGridComponent implements OnChanges {
   @Input() title = 'Recent Backblasts';
   @Input() count?: number|null;
   @Input() backblasts?: Backblast[];
-  /** Show day-of-week pills that narrow the cards down to a single day. */
+  /** Show a day-of-week control that narrows the rows down to a single day. */
   @Input() dayFilter = false;
   /**
-   * Max cards to render. Applied after the day filter, so picking a day digs
+   * Max rows to render. Applied after the day filter, so picking a day digs
    * past the most recent few and into the rest of `backblasts`.
    */
   @Input() limit?: number;
@@ -68,6 +68,11 @@ export class BackblastGridComponent implements OnChanges {
     // tapping the active day again clears it
     this.selectedDay = day === this.selectedDay ? null : day;
     this.applyFilter();
+  }
+
+  /** The day filter only earns its place when there's a choice to make. */
+  get showDays(): boolean {
+    return this.dayFilter && this.dayPills.length > 1;
   }
 
   trackByBackblast(_index: number, backblast: Backblast) {

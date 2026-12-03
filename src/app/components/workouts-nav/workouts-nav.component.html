@@ -1,11 +1,11 @@
-<nav class="workouts-nav" aria-label="Workouts">
+<nav class="seg" aria-label="Workouts">
   <button
     type="button"
-    class="view"
     *ngFor="let view of views"
-    [class.selected]="view.route === current"
+    [class.on]="view.route === current"
     [attr.aria-current]="view.route === current ? 'page' : null"
     (click)="go(view.route)">
+    <ion-icon [name]="view.icon" aria-hidden="true"></ion-icon>
     {{ view.label }}
   </button>
 </nav>

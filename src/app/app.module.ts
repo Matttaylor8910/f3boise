@@ -4,7 +4,7 @@ import {ScreenTrackingService, UserTrackingService} from '@angular/fire/analytic
 import {AngularFireModule} from '@angular/fire/compat';
 import {AngularFireAnalyticsModule} from '@angular/fire/compat/analytics';
 import {AngularFireAuthModule} from '@angular/fire/compat/auth';
-import {AngularFirestoreModule} from '@angular/fire/compat/firestore';
+import {AngularFirestoreModule, USE_EMULATOR as USE_FIRESTORE_EMULATOR} from '@angular/fire/compat/firestore';
 import {AngularFireFunctionsModule} from '@angular/fire/compat/functions';
 import {BrowserModule} from '@angular/platform-browser';
 import {RouteReuseStrategy} from '@angular/router';
@@ -15,6 +15,22 @@ import {environment} from 'src/environments/environment';
 import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
 import {ComponentsModule} from './components/components.module';
+
+/**
+ * Local development only: run `localStorage.setItem('firestoreEmulator',
+ * '1')` in the console to read and write the Firestore emulator
+ * (localhost:8080) instead of production. Ignored anywhere but localhost.
+ */
+function firestoreEmulator(): [string, number]|undefined {
+  try {
+    const local = ['localhost', '127.0.0.1'].includes(location.hostname);
+    return local && localStorage.getItem('firestoreEmulator') ?
+        ['localhost', 8080] :
+        undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 @NgModule({
   declarations: [AppComponent],
@@ -45,6 +61,7 @@ import {ComponentsModule} from './components/components.module';
     ScreenTrackingService,
     UserTrackingService,
     {provide: RouteReuseStrategy, useClass: IonicRouteStrategy},
+    {provide: USE_FIRESTORE_EMULATOR, useFactory: firestoreEmulator},
   ],
   bootstrap: [AppComponent],
 })

@@ -1,233 +1,255 @@
-<ion-header>
+<ion-header class="wide-hide">
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/"></ion-back-button>
     </ion-buttons>
     <ion-title>Admin</ion-title>
-    <ion-buttons slot="end">
-      <ion-button
-        *ngIf="capabilities.canEditArbitraryRoles || capabilities.assignableAoqRegionIds.size > 0"
-        (click)="openAddUserModal()">
-        <ion-icon name="person-add-outline" slot="start"></ion-icon>
-        Add User
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-  <ion-toolbar>
-    <ion-segment [(ngModel)]="activeTab" mode="md">
-      <ion-segment-button value="users">
-        <ion-label>Users</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="org-chart">
-        <ion-label>Org Chart</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="phones" *ngIf="canManagePhones">
-        <ion-label>Phones</ion-label>
-      </ion-segment-button>
-    </ion-segment>
   </ion-toolbar>
 </ion-header>
 
-<ion-content class="ion-padding">
+<ion-content>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <a class="crumb" routerLink="/">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>Back to the app
+        </a>
+        <h1>Admin</h1>
+        <p class="sub">Who can change what: admins, Nantans and AOQs, and the PAX who sign in by text.</p>
+      </div>
+      <div class="actions">
+        <div class="seg" role="tablist" aria-label="Admin sections">
+          <button type="button" role="tab" [class.on]="activeTab === 'users'" [attr.aria-selected]="activeTab === 'users'" (click)="activeTab = 'users'">
+            Users <span class="n" *ngIf="!loading && !error">{{ profileRows.length }}</span>
+          </button>
+          <button type="button" role="tab" [class.on]="activeTab === 'org-chart'" [attr.aria-selected]="activeTab === 'org-chart'" (click)="activeTab = 'org-chart'">
+            Org chart
+          </button>
+          <button type="button" role="tab" *ngIf="canManagePhones" [class.on]="activeTab === 'phones'" [attr.aria-selected]="activeTab === 'phones'" (click)="activeTab = 'phones'">
+            Phones
+          </button>
+        </div>
+        <button
+          type="button"
+          class="btn primary"
+          *ngIf="capabilities.canEditArbitraryRoles || capabilities.assignableAoqRegionIds.size > 0"
+          (click)="openAddUserModal()">
+          <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>Add user
+        </button>
+      </div>
+    </header>
 
-  <!-- ── Users tab ───────────────────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'users'">
+    <!-- ── Users tab ───────────────────────────────────────────────────── -->
+    <ng-container *ngIf="activeTab === 'users'">
 
-    <div *ngIf="loading" class="state state--pad">
-      <ion-spinner name="crescent"></ion-spinner>
-      <p>Loading profiles…</p>
-    </div>
+      <div *ngIf="loading" class="panel state state--pad">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Loading profiles…</p>
+      </div>
 
-    <div *ngIf="!loading && error" class="state state--pad state--error">
-      <ion-icon name="warning-outline"></ion-icon>
-      <p>{{ error }}</p>
-      <p class="hint">
-        Deploy Firestore security rules allowing authenticated admins to write
-        <code>userProfiles</code> (see repo <code>firestore.rules</code>).
-      </p>
-    </div>
+      <div *ngIf="!loading && error" class="panel state state--pad state--error">
+        <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+        <p>{{ error }}</p>
+        <p class="hint">
+          Deploy Firestore security rules allowing authenticated admins to write
+          <code>userProfiles</code> (see repo <code>firestore.rules</code>).
+        </p>
+      </div>
 
-    <ng-container *ngIf="!loading && !error">
-      <p class="lede">
-        Signed-in members are listed below. Pending role assignments (not yet signed in)
-        appear at the end with &ldquo;Pending&rdquo; in Last seen.
-      </p>
+      <section class="panel" *ngIf="!loading && !error">
+        <div class="panel-head">
+          <div>
+            <h2>Users</h2>
+            <p class="lede">
+              Signed-in members are listed below. Pending role assignments (not yet signed in)
+              appear at the end with &ldquo;Pending&rdquo; in Last seen.
+            </p>
+          </div>
+        </div>
 
-      <div class="table-wrap">
-        <table class="user-table">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Roles</th>
-              <th>Last seen</th>
-              <th class="col-actions">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let row of profileRows; trackBy: trackProfileRow">
-              <td>
-                <div class="user-cell">
-                  <img *ngIf="row.avatarUrl" class="user-avatar" [src]="row.avatarUrl" [alt]="row.displayName">
-                  <div *ngIf="!row.avatarUrl" class="user-avatar user-avatar--initials">
-                    {{ row.initialsChar }}
+        <div class="table-wrap">
+          <table class="user-table">
+            <thead>
+              <tr>
+                <th scope="col">Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Roles</th>
+                <th scope="col">Last seen</th>
+                <th scope="col" class="col-actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of profileRows; trackBy: trackProfileRow">
+                <td>
+                  <div class="user-cell">
+                    <img *ngIf="row.avatarUrl" class="user-avatar" [src]="row.avatarUrl" [alt]="row.displayName">
+                    <div *ngIf="!row.avatarUrl" class="user-avatar user-avatar--initials">
+                      {{ row.initialsChar }}
+                    </div>
+                    <span class="user-name">{{ row.displayName }}</span>
+                    <span *ngIf="row.isPending" class="badge gold">Pending</span>
                   </div>
-                  <span class="user-name">{{ row.displayName }}</span>
-                  <ion-badge *ngIf="row.isPending" color="warning" class="user-row-pending-badge">Pending</ion-badge>
-                </div>
-              </td>
-              <td class="email-cell">{{ row.profile?.email || row.pendingAssignment?.email || '—' }}</td>
-              <td>{{ row.rolesLabel }}</td>
-              <td class="muted">{{ row.lastSeenFormatted }}</td>
-              <td class="col-actions">
-                <ion-button
-                  *ngIf="capabilities.canEditArbitraryRoles || capabilities.assignableAoqRegionIds.size > 0"
-                  size="small"
-                  fill="outline"
-                  (click)="openUserTableRoleEditor(row)">
-                  Edit roles
-                </ion-button>
-              </td>
-            </tr>
-            <tr *ngIf="profileRows.length === 0">
-              <td colspan="5" class="empty-row">No users yet — sign in once, or add a pending assignment.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+                </td>
+                <td class="email-cell">{{ row.profile?.email || row.pendingAssignment?.email || '—' }}</td>
+                <td class="roles-cell">{{ row.rolesLabel }}</td>
+                <td class="muted">{{ row.lastSeenFormatted }}</td>
+                <td class="col-actions">
+                  <button
+                    type="button"
+                    class="btn small"
+                    *ngIf="capabilities.canEditArbitraryRoles || capabilities.assignableAoqRegionIds.size > 0"
+                    (click)="openUserTableRoleEditor(row)">
+                    Edit roles
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="profileRows.length === 0">
+                <td colspan="5" class="empty-row">No users yet — sign in once, or add a pending assignment.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </ng-container>
-  </ng-container>
 
-  <!-- ── Phones tab ──────────────────────────────────────────────────── -->
-  <app-admin-pax-phones *ngIf="activeTab === 'phones' && canManagePhones"></app-admin-pax-phones>
+    <!-- ── Phones tab ──────────────────────────────────────────────────── -->
+    <app-admin-pax-phones *ngIf="activeTab === 'phones' && canManagePhones"></app-admin-pax-phones>
 
-  <!-- ── Org chart tab ───────────────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'org-chart'">
+    <!-- ── Org chart tab ───────────────────────────────────────────────── -->
+    <ng-container *ngIf="activeTab === 'org-chart'">
 
-    <div *ngIf="loading" class="state state--pad">
-      <ion-spinner name="crescent"></ion-spinner>
-      <p>Loading…</p>
-    </div>
-
-    <ng-container *ngIf="!loading">
-
-      <!-- Admins section -->
-      <div class="org-section" *ngIf="orgChartVm.admins.length > 0">
-        <div class="org-section-header">
-          <ion-icon name="shield-checkmark-outline" class="org-section-icon org-section-icon--admin"></ion-icon>
-          <h3 class="org-section-title">Admins</h3>
-        </div>
-        <div class="org-person-list">
-          <div class="org-person-card" *ngFor="let a of orgChartVm.admins; trackBy: trackPersonVm">
-            <img *ngIf="a.avatarUrl" class="org-avatar" [src]="a.avatarUrl" [alt]="a.displayName">
-            <div *ngIf="!a.avatarUrl" class="org-avatar org-avatar--initials">{{ a.initialsChar }}</div>
-            <div class="org-person-info">
-              <span class="org-person-name">{{ a.displayName }}</span>
-              <span class="org-person-email">{{ a.profile!.email }}</span>
-            </div>
-            <ion-button
-              *ngIf="capabilities.canEditArbitraryRoles"
-              fill="clear"
-              size="small"
-              class="org-edit-btn"
-              (click)="openRoleDialog(a.profile!)">
-              <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
-            </ion-button>
-          </div>
-        </div>
+      <div *ngIf="loading" class="panel state state--pad">
+        <ion-spinner name="crescent"></ion-spinner>
+        <p>Loading…</p>
       </div>
 
-      <!-- Per-region sections -->
-      <div
-        class="org-region-section"
-        *ngFor="let region of orgChartVm.regions; trackBy: trackRegionSection">
+      <ng-container *ngIf="!loading">
 
-        <div class="org-region-header">
-          <span class="org-region-name">{{ region.regionName }}</span>
-        </div>
-
-        <!-- Nantan row(s) -->
-        <div class="org-role-block">
-          <span class="org-role-label org-role-label--nantan">Nantan</span>
-          <div class="org-role-holders" *ngIf="region.nantanProfiles.length > 0">
-            <div
-              class="org-person-card org-person-card--sm"
-              *ngFor="let n of region.nantanProfiles; trackBy: trackPersonVm">
-              <img *ngIf="n.avatarUrl" class="org-avatar org-avatar--sm" [src]="n.avatarUrl" [alt]="n.displayName">
-              <div *ngIf="!n.avatarUrl" class="org-avatar org-avatar--sm org-avatar--initials">{{ n.initialsChar }}</div>
-              <span class="org-person-name">{{ n.displayName }}</span>
-              <ion-icon
-                *ngIf="n.isPending"
-                name="time-outline"
-                class="org-pending-icon"
-                title="Pending — applies on first sign-in">
-              </ion-icon>
-              <ion-button
-                *ngIf="capabilities.canEditArbitraryRoles"
-                fill="clear"
-                size="small"
-                class="org-edit-btn"
-                (click)="openPersonRoleDialog(n)">
-                <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
-              </ion-button>
+        <!-- Admins section -->
+        <section class="panel org-section" *ngIf="orgChartVm.admins.length > 0">
+          <div class="panel-head">
+            <div class="org-section-header">
+              <ion-icon name="shield-checkmark-outline" class="org-section-icon org-section-icon--admin" aria-hidden="true"></ion-icon>
+              <h2>Admins</h2>
             </div>
+            <p>Full access across every region</p>
           </div>
-          <ng-container *ngIf="region.nantanProfiles.length === 0">
-            <span class="org-unassigned" *ngIf="!capabilities.canEditArbitraryRoles">Unassigned</span>
-            <button *ngIf="capabilities.canEditArbitraryRoles" class="org-assign-btn" type="button"
-                    (click)="openAssignNantanModal(region)">
-              <ion-icon name="person-add-outline"></ion-icon>
-              Assign Nantan
-            </button>
-          </ng-container>
-        </div>
-
-        <!-- AO rows -->
-        <div class="org-ao-list">
-          <div
-            class="org-ao-row"
-            *ngFor="let ao of region.aos; trackBy: trackOrgChartAo">
-            <span class="org-ao-name">{{ ao.ao.name }}</span>
-
-            <!-- AOQ assigned (real profile or pending) -->
-            <ng-container *ngIf="ao.aoqProfile || ao.aoqIsPending">
-              <div class="org-person-card org-person-card--sm org-person-card--inline">
-                <img *ngIf="ao.aoqAvatarUrl" class="org-avatar org-avatar--sm" [src]="ao.aoqAvatarUrl" [alt]="ao.aoqDisplayName">
-                <div *ngIf="!ao.aoqAvatarUrl" class="org-avatar org-avatar--sm org-avatar--initials">{{ ao.aoqInitialsChar }}</div>
-                <span class="org-person-name">{{ ao.aoqDisplayName }}</span>
-                <ion-icon
-                  *ngIf="ao.aoqIsPending"
-                  name="time-outline"
-                  class="org-pending-icon"
-                  title="Pending — applies on first sign-in">
-                </ion-icon>
-                <ion-button
-                  *ngIf="ao.canAssignAoq"
-                  fill="clear"
-                  size="small"
-                  class="org-edit-btn"
-                  (click)="ao.aoqProfile ? openRoleDialog(ao.aoqProfile) : openRoleDialogForEmail(ao.aoqPendingAssignment!.email, ao.aoqDisplayName)">
-                  <ion-icon name="pencil-outline" slot="icon-only"></ion-icon>
-                </ion-button>
+          <div class="org-person-list">
+            <div class="org-person-card" *ngFor="let a of orgChartVm.admins; trackBy: trackPersonVm">
+              <img *ngIf="a.avatarUrl" class="org-avatar" [src]="a.avatarUrl" [alt]="a.displayName">
+              <div *ngIf="!a.avatarUrl" class="org-avatar org-avatar--initials">{{ a.initialsChar }}</div>
+              <div class="org-person-info">
+                <span class="org-person-name">{{ a.displayName }}</span>
+                <span class="org-person-email">{{ a.profile!.email }}</span>
               </div>
-            </ng-container>
-
-            <!-- AOQ unassigned -->
-            <ng-container *ngIf="!ao.aoqProfile && !ao.aoqIsPending">
-              <span class="org-unassigned" *ngIf="!ao.canAssignAoq">No AOQ</span>
-              <button *ngIf="ao.canAssignAoq" class="org-assign-btn" (click)="openAssignAoqModal(ao)">
-                <ion-icon name="person-add-outline"></ion-icon>
-                Assign AOQ
+              <button
+                type="button"
+                class="org-edit-btn"
+                *ngIf="capabilities.canEditArbitraryRoles"
+                [attr.aria-label]="'Edit roles for ' + a.displayName"
+                (click)="openRoleDialog(a.profile!)">
+                <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
               </button>
-            </ng-container>
+            </div>
           </div>
-        </div>
+        </section>
 
-      </div>
+        <!-- Per-region sections -->
+        <section
+          class="panel org-region-section"
+          *ngFor="let region of orgChartVm.regions; trackBy: trackRegionSection">
 
+          <div class="panel-head org-region-header">
+            <div>
+              <h2 class="org-region-name">{{ region.regionName }}</h2>
+              <p>{{ region.aos.length }} {{ region.aos.length === 1 ? 'AO' : 'AOs' }}</p>
+            </div>
+
+            <!-- Nantan(s) -->
+            <div class="org-role-block">
+              <span class="badge org-role-label--nantan">Nantan</span>
+              <div class="org-role-holders" *ngIf="region.nantanProfiles.length > 0">
+                <div
+                  class="org-person-card org-person-card--sm"
+                  *ngFor="let n of region.nantanProfiles; trackBy: trackPersonVm">
+                  <img *ngIf="n.avatarUrl" class="org-avatar org-avatar--sm" [src]="n.avatarUrl" [alt]="n.displayName">
+                  <div *ngIf="!n.avatarUrl" class="org-avatar org-avatar--sm org-avatar--initials">{{ n.initialsChar }}</div>
+                  <span class="org-person-name">{{ n.displayName }}</span>
+                  <ion-icon
+                    *ngIf="n.isPending"
+                    name="time-outline"
+                    class="org-pending-icon"
+                    title="Pending — applies on first sign-in"
+                    aria-label="Pending, applies on first sign-in">
+                  </ion-icon>
+                  <button
+                    type="button"
+                    class="org-edit-btn"
+                    *ngIf="capabilities.canEditArbitraryRoles"
+                    [attr.aria-label]="'Edit roles for ' + n.displayName"
+                    (click)="openPersonRoleDialog(n)">
+                    <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                </div>
+              </div>
+              <ng-container *ngIf="region.nantanProfiles.length === 0">
+                <span class="org-unassigned" *ngIf="!capabilities.canEditArbitraryRoles">Unassigned</span>
+                <button *ngIf="capabilities.canEditArbitraryRoles" class="org-assign-btn" type="button"
+                        (click)="openAssignNantanModal(region)">
+                  <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+                  Assign Nantan
+                </button>
+              </ng-container>
+            </div>
+          </div>
+
+          <!-- AO rows, in as many columns as fit -->
+          <div class="org-ao-list">
+            <div
+              class="org-ao-row"
+              *ngFor="let ao of region.aos; trackBy: trackOrgChartAo">
+              <span class="org-ao-name">{{ ao.ao.name }}</span>
+
+              <!-- AOQ assigned (real profile or pending) -->
+              <ng-container *ngIf="ao.aoqProfile || ao.aoqIsPending">
+                <div class="org-person-card org-person-card--sm org-person-card--inline">
+                  <img *ngIf="ao.aoqAvatarUrl" class="org-avatar org-avatar--sm" [src]="ao.aoqAvatarUrl" [alt]="ao.aoqDisplayName">
+                  <div *ngIf="!ao.aoqAvatarUrl" class="org-avatar org-avatar--sm org-avatar--initials">{{ ao.aoqInitialsChar }}</div>
+                  <span class="org-person-name">{{ ao.aoqDisplayName }}</span>
+                  <ion-icon
+                    *ngIf="ao.aoqIsPending"
+                    name="time-outline"
+                    class="org-pending-icon"
+                    title="Pending — applies on first sign-in"
+                    aria-label="Pending, applies on first sign-in">
+                  </ion-icon>
+                  <button
+                    type="button"
+                    class="org-edit-btn"
+                    *ngIf="ao.canAssignAoq"
+                    [attr.aria-label]="'Edit roles for ' + ao.aoqDisplayName"
+                    (click)="ao.aoqProfile ? openRoleDialog(ao.aoqProfile) : openRoleDialogForEmail(ao.aoqPendingAssignment!.email, ao.aoqDisplayName)">
+                    <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                </div>
+              </ng-container>
+
+              <!-- AOQ unassigned -->
+              <ng-container *ngIf="!ao.aoqProfile && !ao.aoqIsPending">
+                <span class="org-unassigned" *ngIf="!ao.canAssignAoq">No AOQ</span>
+                <button *ngIf="ao.canAssignAoq" type="button" class="org-assign-btn" (click)="openAssignAoqModal(ao)">
+                  <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+                  Assign AOQ
+                </button>
+              </ng-container>
+            </div>
+          </div>
+
+        </section>
+
+      </ng-container>
     </ng-container>
-  </ng-container>
-
+  </div>
 </ion-content>
 
 <!-- ══ Add User search modal ═════════════════════════════════════════════ -->
@@ -276,8 +298,8 @@
             <span class="pick-item-name">{{ r.displayName }}</span>
             <span class="pick-item-sub">{{ r.email || '(no email)' }}</span>
           </div>
-          <ion-badge *ngIf="r.profile" color="success" class="profile-badge">Profile</ion-badge>
-          <ion-badge *ngIf="!r.profile" color="medium" class="profile-badge">Pax only</ion-badge>
+          <span *ngIf="r.profile" class="badge green profile-badge">Profile</span>
+          <span *ngIf="!r.profile" class="badge profile-badge">PAX only</span>
           <ion-icon name="chevron-forward-outline" class="pick-item-arrow"></ion-icon>
         </button>
       </div>
@@ -320,7 +342,7 @@
         <div class="modal-sub-text">
           <strong>{{ modalDisplayName }}</strong>
           <span class="muted" *ngIf="selected">{{ selected.email }}</span>
-          <ion-badge color="warning" class="pending-badge" *ngIf="modalIsPending">Pending — applies on sign-in</ion-badge>
+          <span class="badge gold pending-badge" *ngIf="modalIsPending">Pending — applies on sign-in</span>
         </div>
       </div>
     </ion-header>

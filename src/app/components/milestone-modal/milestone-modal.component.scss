@@ -1,0 +1,323 @@
+// A celebration, so it keeps its own night-and-gold look in either theme.
+:host {
+  --ms-gold: #e3bb62;
+  --ms-gold-deep: #c99a3c;
+  --ms-ink: #17130a;
+  --ms-text: #f3efe6;
+  --ms-muted: #b9b09c;
+  --ms-line: rgba(227, 187, 98, 0.22);
+  --ms-tile: rgba(8, 9, 12, 0.55);
+
+  display: block;
+  height: 100%;
+  color: var(--ms-text);
+  background:
+      radial-gradient(120% 60% at 50% 22%, rgba(120, 92, 30, 0.55), transparent 70%),
+      linear-gradient(180deg, #1c170c 0%, #0d0f14 62%, #0b0d12 100%);
+}
+
+.ms {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 100%;
+  padding: 26px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+// thin rays fanning out from behind the medal
+.ms-rays {
+  position: absolute;
+  top: 178px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+
+  span {
+    position: absolute;
+    top: 0;
+    left: -420px;
+    width: 840px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(227, 187, 98, 0.16) 30%, rgba(227, 187, 98, 0.16) 70%, transparent);
+  }
+}
+
+.ms-close {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--ms-text);
+  font-size: 22px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+
+.ms-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ms-eyebrow {
+  margin-top: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ms-gold);
+}
+
+.ms-medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 216px;
+  height: 216px;
+  margin: 26px 0 28px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #f0d48c, var(--ms-gold) 45%, var(--ms-gold-deep));
+  box-shadow:
+      0 0 0 12px rgba(227, 187, 98, 0.14),
+      0 0 0 26px rgba(227, 187, 98, 0.07),
+      0 24px 60px rgba(0, 0, 0, 0.5);
+  color: var(--ms-ink);
+  animation: ms-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.ms-num {
+  font: 700 92px/0.9 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.ms-unit {
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+}
+
+.ms-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ms-text);
+  font: 700 52px/1 var(--font-cond);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ms-gold);
+  }
+}
+
+.ms-headline {
+  max-width: 320px;
+  margin: 10px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--ms-muted);
+}
+
+.ms-title {
+  display: block;
+}
+
+.ms-circle {
+  position: relative;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--ms-line);
+  border-radius: 18px;
+  background: var(--ms-tile);
+}
+
+.ms-circle-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: var(--ms-muted);
+}
+
+.ms-faces {
+  display: flex;
+  align-items: center;
+  padding-left: 6px;
+
+  app-pax-avatar {
+    flex: none;
+    margin-left: -6px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #14120d;
+
+    &.star {
+      box-shadow: 0 0 0 2px var(--ms-gold);
+      z-index: 1;
+    }
+  }
+}
+
+.ms-more {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ms-muted);
+}
+
+.ms-facts {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ms-fact {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  background: var(--ms-tile);
+  text-align: center;
+
+  .v {
+    font: 700 26px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--ms-text);
+  }
+
+  .l {
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--ms-muted);
+  }
+}
+
+.ms-actions {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.ms-primary {
+  flex: 1;
+  height: 54px;
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ecca7a, var(--ms-gold));
+  color: var(--ms-ink);
+  font: 700 16px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.06);
+  }
+}
+
+.ms-share {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border: 1px solid var(--ms-line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ms-gold);
+  font-size: 20px;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(227, 187, 98, 0.1);
+  }
+}
+
+.ms-close,
+.ms-name,
+.ms-primary,
+.ms-share {
+  &:focus-visible {
+    outline: 2px solid var(--ms-gold);
+    outline-offset: 2px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes ms-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-medal {
+    animation: none;
+  }
+}
+
+@media (max-height: 720px) {
+  .ms-medal {
+    width: 168px;
+    height: 168px;
+    margin: 18px 0 20px;
+  }
+
+  .ms-num {
+    font-size: 72px;
+  }
+
+  .ms-rays {
+    top: 150px;
+  }
+
+  .ms-name {
+    font-size: 44px;
+  }
+}
+
+// Ten faces and the "+N" have to fit a phone's width
+@media (max-width: 420px) {
+  .ms-faces {
+    padding-left: 12px;
+
+    app-pax-avatar {
+      margin-left: -12px;
+    }
+  }
+}

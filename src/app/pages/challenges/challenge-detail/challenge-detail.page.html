@@ -1,288 +1,314 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/challenges"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ challenge?.name || 'Challenge' }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button
-        *ngIf="challenge && isOwner()"
-        fill="clear"
-        (click)="editChallenge()">
-        <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-      </ion-button>
-      <ion-button
-        *ngIf="challenge && isOwner()"
-        fill="clear"
-        color="danger"
-        (click)="deleteChallenge()"
-        [disabled]="isDeleting">
-        <ion-spinner *ngIf="isDeleting" name="crescent"></ion-spinner>
-        <ion-icon *ngIf="!isDeleting" slot="icon-only" name="trash-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
+    <ion-title>Challenge</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="challenge-detail-container" *ngIf="challenge">
-    <!-- Challenge Details -->
-    <ion-card class="details-card">
-      <ion-card-header>
-        <div class="badge-row">
-          <span class="status-pill" *ngIf="timeline as t" [ngClass]="t.state">
-            <span class="status-dot"></span>{{ t.label }}
+  <div class="page" *ngIf="challenge">
+    <header class="page-head">
+      <div class="head-main">
+        <a class="crumb" routerLink="/challenges">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>All challenges
+        </a>
+        <h1>{{ challenge.name }}</h1>
+        <p class="sub head-meta">
+          <span class="badge" *ngIf="timeline as t" [ngClass]="t.state">
+            <span class="dot" aria-hidden="true"></span>{{ t.label }}
           </span>
-          <span class="meta-pill" *ngIf="challenge.isPrivate">
-            <ion-icon name="lock-closed-outline"></ion-icon>Private
+          <span class="badge" *ngIf="challenge.isPrivate">
+            <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>Private
           </span>
-          <span class="meta-pill" *ngIf="joinRequired && participants.length > 0">
-            <ion-icon name="people-outline"></ion-icon>{{ participants.length }} joined
+          <span>{{ getDateRange() }}</span>
+          <span *ngIf="joinRequired && participants.length > 0">
+            &middot; <strong>{{ participants.length }}</strong> joined
           </span>
+        </p>
+      </div>
+      <div class="actions">
+        <!-- Join the challenge -->
+        <button
+          type="button"
+          class="btn primary"
+          *ngIf="!isParticipant && challenge.requireJoining !== false"
+          (click)="joinChallenge()"
+          [disabled]="isLoading || isJoining">
+          <ion-spinner *ngIf="isJoining" name="crescent"></ion-spinner>
+          <ion-icon *ngIf="!isJoining" name="person-add-outline" aria-hidden="true"></ion-icon>
+          <span *ngIf="!isJoining">{{ !user ? 'Sign in to join' : unverified ? 'Confirm email to join' : 'Join challenge' }}</span>
+          <span *ngIf="isJoining">Joining...</span>
+        </button>
+        <!-- Post a check-in for the custom metrics -->
+        <button type="button" class="btn primary" *ngIf="canLogProgress()" (click)="openLogModal()">
+          <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
+        </button>
+        <ng-container *ngIf="isOwner()">
+          <button type="button" class="btn icon" (click)="editChallenge()" aria-label="Edit challenge" title="Edit challenge">
+            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+          </button>
+          <button
+            type="button"
+            class="btn icon danger"
+            (click)="deleteChallenge()"
+            [disabled]="isDeleting"
+            aria-label="Delete challenge"
+            title="Delete challenge">
+            <ion-spinner *ngIf="isDeleting" name="crescent"></ion-spinner>
+            <ion-icon *ngIf="!isDeleting" name="trash-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </ng-container>
+      </div>
+    </header>
+
+    <!-- Where it stands -->
+    <section class="kpis" [class.odd]="kpiCount % 2 === 1" aria-label="Challenge summary">
+      <div class="kpi featured" *ngIf="timeline as t">
+        <span class="eyebrow accent">{{ t.state === 'active' ? 'Timeline' : t.label }}</span>
+        <span class="n">{{ t.big }} <small *ngIf="t.small">{{ t.small }}</small></span>
+        <span class="bar" [ngClass]="t.state" role="img" [attr.aria-label]="t.percent + '% of the way through'">
+          <span [style.width.%]="t.percent"></span>
+        </span>
+        <span class="s">{{ t.remaining || t.detail }}</span>
+      </div>
+      <div class="kpi">
+        <span class="eyebrow">On the board</span>
+        <span class="n">{{ leaderboard.length }} <small>PAX</small></span>
+        <span class="s" *ngIf="joinRequired">PAX who joined the challenge</span>
+        <span class="s" *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</span>
+      </div>
+      <div class="kpi" *ngIf="hasGoals && leaderboard.length > 0">
+        <span class="eyebrow">Goals met</span>
+        <span class="n">{{ finished }} <small>of {{ leaderboard.length }}</small></span>
+        <span class="s">PAX who have hit every goal</span>
+      </div>
+      <div class="kpi" *ngIf="!hasGoals && leaderboard.length > 0">
+        <span class="eyebrow">Out front</span>
+        <span class="n">{{ leaderScore }}</span>
+        <span class="s lead"><span class="cap">{{ leaderboard[0].paxName || leaderboard[0].userId }}</span> &middot; {{ getSortByLabel() }}</span>
+      </div>
+      <div class="kpi mine" *ngIf="myRank > 0">
+        <span class="eyebrow">Your spot</span>
+        <span class="n">#{{ myRank }} <small>of {{ leaderboard.length }}</small></span>
+        <span class="s" *ngIf="hasGoals">{{ myPercent }}% of the goals covered</span>
+        <span class="s" *ngIf="!hasGoals">{{ myScore }} &middot; {{ getSortByLabel() }}</span>
+      </div>
+    </section>
+
+    <!-- What it is and how it's scored -->
+    <section class="panel about" [class.no-text]="!challenge.description">
+      <div class="about-text" *ngIf="challenge.description">
+        <div class="eyebrow">The challenge</div>
+        <p class="description">{{ challenge.description }}</p>
+      </div>
+      <dl class="facts">
+        <div class="fact">
+          <dt>Tracking</dt>
+          <dd class="metric-chips">
+            <span class="metric-chip" *ngFor="let col of columns; trackBy: trackByColumn">
+              {{ col.label }}
+              <span class="metric-goal" *ngIf="hasGoal(col.key) && !isDoneMetric(col.key)">Goal {{ getGoal(col.key) }}</span>
+            </span>
+          </dd>
         </div>
-        <ion-card-title>{{ challenge.name }}</ion-card-title>
-        <ion-card-subtitle>{{ getDateRange() }}</ion-card-subtitle>
-      </ion-card-header>
-      <ion-card-content>
-        <div class="timeline" *ngIf="timeline as t">
-          <div class="timeline-bar">
-            <div class="timeline-fill" [ngClass]="t.state" [style.width.%]="t.percent"></div>
+        <div class="fact" *ngIf="columns.length > 1">
+          <dt>Ranked by</dt>
+          <dd>{{ getSortByLabel() }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Who's in</dt>
+          <dd *ngIf="joinRequired">PAX who join the challenge</dd>
+          <dd *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="board-grid" [class.with-feed]="hasCheckIns">
+      <!-- Leaderboard -->
+      <section class="panel board">
+        <div class="panel-head">
+          <div>
+            <h2>Leaderboard</h2>
+            <p *ngIf="leaderboard.length > 0">
+              {{ leaderboard.length }} PAX<ng-container *ngIf="columns.length > 1 || hasGoals"> &middot; ranked by {{ rankedBy }}</ng-container>
+            </p>
           </div>
-          <div class="timeline-labels">
-            <span>{{ t.detail }}</span>
-            <span *ngIf="t.remaining">{{ t.remaining }}</span>
-          </div>
+          <button type="button" class="btn small" *ngIf="isOwner() && joinRequired" (click)="openAddParticipantModal()">
+            <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>Add PAX
+          </button>
         </div>
 
-        <p class="description" *ngIf="challenge.description">{{ challenge.description }}</p>
+        <div class="board-loading" *ngIf="isLoading && leaderboard.length === 0">
+          <ion-spinner name="crescent"></ion-spinner>
+        </div>
 
-        <div class="challenge-details">
-          <div class="detail-item">
-            <span class="detail-label">Tracking</span>
-            <div class="metric-chips">
-              <span class="metric-chip" *ngFor="let col of columns; trackBy: trackByColumn">
-                {{ col.label }}
-                <span class="metric-goal" *ngIf="hasGoal(col.key) && !isDoneMetric(col.key)">Goal {{ getGoal(col.key) }}</span>
-              </span>
+        <div *ngIf="!isLoading && leaderboard.length === 0" class="empty-note">
+          <ng-container *ngIf="joinRequired">
+            <strong>Nobody has joined yet.</strong> Be the first on the board.
+          </ng-container>
+          <ng-container *ngIf="!joinRequired">
+            <strong>No one is on the board yet.</strong> PAX show up here automatically as soon as they post.
+          </ng-container>
+        </div>
+
+        <div *ngIf="leaderboard.length > 0" class="leaderboard-table">
+          <table>
+            <thead>
+              <tr>
+                <th class="rank-column" scope="col"><span class="sr-only">Rank</span>#</th>
+                <th class="name-column" scope="col">PAX</th>
+                <th *ngIf="hasGoals" class="overall-column" scope="col">Progress</th>
+                <th *ngFor="let col of columns; trackBy: trackByColumn" class="metric-column" scope="col">
+                  {{ col.label }}
+                  <span class="goal-hint" *ngIf="hasGoal(col.key) && !isDoneMetric(col.key)">of {{ getGoal(col.key) }}</span>
+                </th>
+                <th *ngIf="joinRequired ? (isOwner() || (user && isParticipant)) : (isOwner() && hasCustomMetrics())" class="actions-column">
+                  <span class="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let entry of leaderboard; let i = index; trackBy: trackByLeaderboardEntry"
+                  [class.current-user]="isCurrentUser(entry) || isMe(entry)">
+                <td class="rank">
+                  <span class="rank-badge" [ngClass]="'rank-' + ranks[i]">{{ ranks[i] }}</span>
+                </td>
+                <td class="name">
+                  <div class="pax-cell">
+                    <ng-container *ngIf="entry.paxName; else userIdDisplay">
+                      <app-pax-avatar [name]="entry.paxName" [size]="32" [clickable]="true"></app-pax-avatar>
+                      <app-pax-name [name]="entry.paxName"></app-pax-name>
+                    </ng-container>
+                    <ng-template #userIdDisplay>
+                      <span class="pax-id">{{ entry.userId }}</span>
+                    </ng-template>
+                    <span class="badge accent" *ngIf="isCurrentUser(entry) || isMe(entry)">You</span>
+                  </div>
+                </td>
+                <td *ngIf="hasGoals" class="overall">
+                  <div class="overall-cell" [class.done]="percents[i] >= 100">
+                    <span class="bar"><span [style.width.%]="percents[i]"></span></span>
+                    <span class="pct">{{ percents[i] }}%</span>
+                  </div>
+                </td>
+                <td *ngFor="let col of columns; trackBy: trackByColumn" class="metric">
+                  <!-- A ring only means something when there's a goal to fill it -->
+                  <div class="progress-cell" *ngIf="hasGoal(col.key); else plainValue">
+                    <svg class="circular-progress" width="40" height="40" viewBox="0 0 48 48" [class.goal-met]="hasMetGoal(entry, col.key)" aria-hidden="true">
+                      <circle class="progress-ring-background" cx="24" cy="24" r="20" fill="none" stroke-width="4"/>
+                      <circle
+                        class="progress-ring"
+                        [class.goal-met-stroke]="hasMetGoal(entry, col.key)"
+                        cx="24"
+                        cy="24"
+                        r="20"
+                        fill="none"
+                        stroke-width="4"
+                        [attr.stroke-dasharray]="getStrokeDashArray(20)"
+                        [attr.stroke-dashoffset]="getStrokeDashOffset(entry, col.key, 20)"
+                        transform="rotate(-90 24 24)"/>
+                    </svg>
+                    <span class="progress-value" [class.long-value]="formatValue(entry, col.key).length > 4" [class.goal-met-text]="hasMetGoal(entry, col.key)">{{ formatValue(entry, col.key) }}</span>
+                  </div>
+                  <ng-template #plainValue>
+                    <span class="plain-value" [class.zero]="getValue(entry, col.key) === 0">{{ formatValue(entry, col.key) }}</span>
+                  </ng-template>
+                </td>
+                <td *ngIf="joinRequired ? (isOwner() || (user && isParticipant)) : (isOwner() && hasCustomMetrics())" class="actions">
+                  <button
+                    type="button"
+                    class="row-btn"
+                    *ngIf="isOwner() && hasCustomMetrics()"
+                    title="Check in for this PAX"
+                    aria-label="Check in for this PAX"
+                    (click)="openLogModal(entry)">
+                    <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                  <button
+                    type="button"
+                    class="row-btn"
+                    *ngIf="joinRequired && (isOwner() || isCurrentUser(entry))"
+                    [title]="isCurrentUser(entry) ? 'Leave the challenge' : 'Remove from challenge'"
+                    [attr.aria-label]="isCurrentUser(entry) ? 'Leave the challenge' : 'Remove from challenge'"
+                    (click)="removeParticipant(entry.userId)"
+                    [disabled]="removingParticipant === entry.userId">
+                    <ion-spinner *ngIf="removingParticipant === entry.userId" name="crescent"></ion-spinner>
+                    <ion-icon *ngIf="removingParticipant !== entry.userId" name="close-circle-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Recent check-ins -->
+      <section class="panel feed" *ngIf="hasCheckIns">
+        <div class="feed-inner">
+          <div class="panel-head">
+            <div>
+              <h2>{{ checkInsMine ? 'Your check-ins' : 'Recent check-ins' }}</h2>
+              <p>{{ checkInsMatching }} logged</p>
+            </div>
+            <div class="seg" role="group" aria-label="Whose check-ins" *ngIf="canFilterMine">
+              <button type="button" [class.on]="!checkInsMine" [attr.aria-pressed]="!checkInsMine" (click)="setCheckInsMine(false)">Everyone</button>
+              <button type="button" [class.on]="checkInsMine" [attr.aria-pressed]="checkInsMine" (click)="setCheckInsMine(true)">Just me</button>
             </div>
           </div>
-          <div class="detail-item" *ngIf="columns.length > 1">
-            <span class="detail-label">Ranked by</span>
-            <span class="detail-value">{{ getSortByLabel() }}</span>
+          <p class="empty-note" *ngIf="checkIns.length === 0">
+            Nothing checked in under your name yet.
+          </p>
+          <div class="feed-list" *ngIf="checkIns.length > 0">
+            <div class="row check-in" *ngFor="let checkIn of checkIns; trackBy: trackByCheckIn">
+              <app-pax-avatar *ngIf="checkIn.paxName" [name]="checkIn.paxName" [size]="32" [clickable]="true"></app-pax-avatar>
+              <div class="row-main">
+                <div class="t"><strong>{{ checkIn.paxName || checkIn.userId }}</strong> <span>{{ checkIn.summary }}</span></div>
+                <p *ngIf="checkIn.note" class="check-in-note">{{ checkIn.note }}</p>
+                <div class="d">{{ checkIn.dateLabel }}</div>
+              </div>
+              <div class="check-in-actions" *ngIf="canManageCheckIn(checkIn)">
+                <button type="button" class="row-btn" title="Edit this check-in" aria-label="Edit this check-in" (click)="editCheckIn(checkIn)">
+                  <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+                </button>
+                <button
+                  type="button"
+                  class="row-btn"
+                  title="Remove this check-in"
+                  aria-label="Remove this check-in"
+                  (click)="deleteCheckIn(checkIn)"
+                  [disabled]="deletingCheckIn === checkIn.id">
+                  <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                </button>
+              </div>
+            </div>
           </div>
-          <div class="detail-item">
-            <span class="detail-label">Who's in</span>
-            <span class="detail-value" *ngIf="joinRequired">PAX who join the challenge</span>
-            <span class="detail-value" *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</span>
+          <div class="panel-foot" *ngIf="hiddenCheckIns > 0 || showAllCheckIns">
+            <button type="button" class="link-btn" (click)="toggleAllCheckIns()">
+              <ng-container *ngIf="!showAllCheckIns">Show all {{ checkInsMatching }} check-ins</ng-container>
+              <ng-container *ngIf="showAllCheckIns">Show fewer</ng-container>
+            </button>
           </div>
         </div>
-      </ion-card-content>
-    </ion-card>
-
-    <!-- Join Challenge CTA -->
-    <div class="join-section" *ngIf="!isParticipant && challenge?.requireJoining !== false">
-      <ion-button
-        expand="block"
-        (click)="joinChallenge()"
-        [disabled]="isLoading || isJoining">
-        <ion-spinner *ngIf="isJoining" name="crescent"></ion-spinner>
-        <ion-icon *ngIf="!isJoining" slot="start" name="person-add-outline"></ion-icon>
-        <span *ngIf="!isJoining">{{ !user ? 'Sign in to Join Challenge' : unverified ? 'Confirm Email to Join' : 'Join Challenge' }}</span>
-        <span *ngIf="isJoining">Joining...</span>
-      </ion-button>
-    </div>
-
-    <!-- Post a check-in for the custom metrics -->
-    <div class="join-section" *ngIf="canLogProgress()">
-      <ion-button expand="block" (click)="openLogModal()">
-        <ion-icon slot="start" name="add-circle-outline"></ion-icon>
-        Check In
-      </ion-button>
-    </div>
-
-    <!-- Leaderboard -->
-    <div class="leaderboard-section">
-      <div class="leaderboard-header">
-        <div class="leaderboard-title">
-          <h2>Leaderboard</h2>
-          <span class="leaderboard-count" *ngIf="!isLoading && leaderboard.length > 0">{{ leaderboard.length }} PAX</span>
-        </div>
-        <ion-button
-          *ngIf="isOwner() && joinRequired"
-          fill="clear"
-          size="small"
-          (click)="openAddParticipantModal()">
-          <ion-icon slot="start" name="person-add-outline"></ion-icon>
-          Add PAX
-        </ion-button>
-      </div>
-      <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
-
-      <div *ngIf="!isLoading && leaderboard.length === 0" class="empty-leaderboard">
-        <ion-icon name="trophy-outline"></ion-icon>
-        <ng-container *ngIf="joinRequired">
-          <h3>No participants yet</h3>
-          <p>Be the first to join!</p>
-        </ng-container>
-        <ng-container *ngIf="!joinRequired">
-          <h3>No one is on the board yet</h3>
-          <p>PAX show up here automatically as soon as they post.</p>
-        </ng-container>
-      </div>
-
-      <div *ngIf="!isLoading && leaderboard.length > 0" class="leaderboard-table">
-        <table>
-          <thead>
-            <tr>
-              <th class="rank-column">Rank</th>
-              <th>PAX</th>
-              <th *ngFor="let col of columns; trackBy: trackByColumn" class="metric-column">
-                {{ col.label }}
-                <span class="goal-hint" *ngIf="hasGoal(col.key) && !isDoneMetric(col.key)">of {{ getGoal(col.key) }}</span>
-              </th>
-              <th *ngIf="joinRequired ? (isOwner() || (user && isParticipant)) : (isOwner() && hasCustomMetrics())" class="actions-column"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let entry of leaderboard; let i = index; trackBy: trackByLeaderboardEntry"
-                [class.current-user]="isCurrentUser(entry)">
-              <td class="rank">
-                <span class="rank-badge" [ngClass]="'rank-' + ranks[i]">{{ ranks[i] }}</span>
-              </td>
-              <td class="name">
-                <div class="pax-cell">
-                  <ng-container *ngIf="entry.paxName; else userIdDisplay">
-                    <app-pax-avatar [name]="entry.paxName" [size]="36" [clickable]="true"></app-pax-avatar>
-                    <app-pax-name [name]="entry.paxName"></app-pax-name>
-                  </ng-container>
-                  <ng-template #userIdDisplay>
-                    <span>{{ entry.userId }}</span>
-                  </ng-template>
-                  <span class="you-tag" *ngIf="isCurrentUser(entry)">You</span>
-                </div>
-              </td>
-              <td *ngFor="let col of columns; trackBy: trackByColumn" class="metric">
-                <!-- A ring only means something when there's a goal to fill it -->
-                <div class="progress-cell" *ngIf="hasGoal(col.key); else plainValue">
-                  <svg class="circular-progress" width="44" height="44" viewBox="0 0 48 48" [class.goal-met]="hasMetGoal(entry, col.key)">
-                    <circle class="progress-ring-background" cx="24" cy="24" r="20" fill="none" stroke-width="4"/>
-                    <circle
-                      class="progress-ring"
-                      [class.goal-met-stroke]="hasMetGoal(entry, col.key)"
-                      cx="24"
-                      cy="24"
-                      r="20"
-                      fill="none"
-                      stroke-width="4"
-                      [attr.stroke-dasharray]="getStrokeDashArray(20)"
-                      [attr.stroke-dashoffset]="getStrokeDashOffset(entry, col.key, 20)"
-                      transform="rotate(-90 24 24)"/>
-                  </svg>
-                  <span class="progress-value" [class.long-value]="formatValue(entry, col.key).length > 4" [class.goal-met-text]="hasMetGoal(entry, col.key)">{{ formatValue(entry, col.key) }}</span>
-                </div>
-                <ng-template #plainValue>
-                  <span class="plain-value" [class.zero]="getValue(entry, col.key) === 0">{{ formatValue(entry, col.key) }}</span>
-                </ng-template>
-              </td>
-              <td *ngIf="joinRequired ? (isOwner() || isCurrentUser(entry)) : (isOwner() && hasCustomMetrics())" class="actions">
-                <ion-button
-                  *ngIf="isOwner() && hasCustomMetrics()"
-                  fill="clear"
-                  size="small"
-                  title="Check in for this PAX"
-                  (click)="openLogModal(entry)">
-                  <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-                </ion-button>
-                <ion-button
-                  *ngIf="joinRequired"
-                  fill="clear"
-                  size="small"
-                  color="medium"
-                  title="Remove from challenge"
-                  (click)="removeParticipant(entry.userId)"
-                  [disabled]="removingParticipant === entry.userId">
-                  <ion-spinner *ngIf="removingParticipant === entry.userId" name="crescent"></ion-spinner>
-                  <ion-icon *ngIf="removingParticipant !== entry.userId" slot="icon-only" name="close-circle-outline"></ion-icon>
-                </ion-button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      </section>
     </div>
   </div>
 
-  <!-- Recent check-ins -->
-  <div class="challenge-detail-container check-ins-section" *ngIf="challenge && hasCheckIns">
-    <div class="check-ins-header">
-      <h2>{{ checkInsMine ? 'Your Check-ins' : 'Recent Check-ins' }}</h2>
-      <ion-segment
-        *ngIf="canFilterMine"
-        class="check-ins-filter"
-        mode="ios"
-        [value]="checkInsMine ? 'mine' : 'all'"
-        (ionChange)="setCheckInsMine($any($event).detail.value === 'mine')">
-        <ion-segment-button value="all">
-          <ion-label>Everyone</ion-label>
-        </ion-segment-button>
-        <ion-segment-button value="mine">
-          <ion-label>Just me</ion-label>
-        </ion-segment-button>
-      </ion-segment>
-    </div>
-    <p class="check-ins-empty" *ngIf="checkIns.length === 0">
-      Nothing checked in under your name yet.
-    </p>
-    <ion-list class="check-ins-list" *ngIf="checkIns.length > 0">
-      <ion-item *ngFor="let checkIn of checkIns; trackBy: trackByCheckIn" lines="full">
-        <app-pax-avatar *ngIf="checkIn.paxName" slot="start" [name]="checkIn.paxName" [size]="32" [clickable]="true"></app-pax-avatar>
-        <ion-label class="ion-text-wrap">
-          <h3><strong>{{ checkIn.paxName || checkIn.userId }}</strong> · {{ checkIn.summary }}</h3>
-          <p *ngIf="checkIn.note" class="check-in-note">{{ checkIn.note }}</p>
-          <p>{{ checkIn.dateLabel }}</p>
-        </ion-label>
-        <ion-button
-          *ngIf="canManageCheckIn(checkIn)"
-          slot="end"
-          fill="clear"
-          size="small"
-          color="medium"
-          title="Edit this check-in"
-          (click)="editCheckIn(checkIn)">
-          <ion-icon slot="icon-only" name="create-outline"></ion-icon>
-        </ion-button>
-        <ion-button
-          *ngIf="canManageCheckIn(checkIn)"
-          slot="end"
-          fill="clear"
-          size="small"
-          color="medium"
-          title="Remove this check-in"
-          (click)="deleteCheckIn(checkIn)"
-          [disabled]="deletingCheckIn === checkIn.id">
-          <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
-        </ion-button>
-      </ion-item>
-    </ion-list>
-    <div class="check-ins-footer" *ngIf="hiddenCheckIns > 0 || showAllCheckIns">
-      <ion-button fill="clear" size="small" (click)="toggleAllCheckIns()">
-        <ng-container *ngIf="!showAllCheckIns">Show all {{ checkInsMatching }} check-ins</ng-container>
-        <ng-container *ngIf="showAllCheckIns">Show fewer</ng-container>
-      </ion-button>
+  <div class="page" *ngIf="challengeLoading">
+    <div class="spinner-container">
+      <h2>Loading challenge...</h2>
+      <ion-spinner name="crescent"></ion-spinner>
     </div>
   </div>
 
-  <div *ngIf="challengeLoading" class="loading-state">
-    <ion-spinner name="crescent"></ion-spinner>
-    <p>Loading challenge...</p>
-  </div>
-
-  <div *ngIf="!challengeLoading && !challenge" class="error-state">
-    <ion-icon name="alert-circle-outline"></ion-icon>
-    <h3>Challenge not found</h3>
-    <ion-button (click)="goBack()">
-      Back to Challenges
-    </ion-button>
+  <div class="page" *ngIf="!challengeLoading && !challenge">
+    <div class="panel missing">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      <h2>Challenge not found</h2>
+      <p>It may have been deleted, or the link is off.</p>
+      <button type="button" class="btn primary" (click)="goBack()">Back to challenges</button>
+    </div>
   </div>
 </ion-content>

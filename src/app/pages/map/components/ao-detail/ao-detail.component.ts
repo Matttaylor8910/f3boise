@@ -42,6 +42,22 @@ export class MapAoDetailComponent {
   /** User clicked a day row to add/edit a workout. */
   @Output() editDay = new EventEmitter<AoDay>();
 
+  /** Whether any day of the week has a workout. */
+  get hasWorkouts(): boolean {
+    return this.ao.days.some(day => !!day.event);
+  }
+
+  /** Maps link that routes to the pin, or to the address without one. */
+  get directionsUrl(): string|null {
+    const pos = this.ao.position;
+    const destination =
+        pos ? `${pos.lat},${pos.lng}` : this.ao.address?.trim();
+    return destination ?
+        'https://www.google.com/maps/dir/?api=1&destination=' +
+            encodeURIComponent(destination) :
+        null;
+  }
+
   /**
    * Convert F3 API HHMM (or HH:MM with stray :SS) into 12-hour display.
    */

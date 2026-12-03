@@ -1,44 +1,81 @@
-// hero stats build on the global .stat-tile-row, narrower with smaller
-// values since one tile holds a PAX name
-.stat-tile-row {
-  grid-template-columns: repeat(4, 1fr);
-  max-width: 1100px;
+@use '../challenges/btn' as *;
 
-  .stat-tile {
-    padding: 14px 8px;
-
-    .stat-value {
-      font-size: 1.6rem;
-    }
-  }
+.btn {
+  @include btn;
+  height: 38px;
 }
 
-.controls {
-  max-width: 1100px;
-  margin: 8px auto 0;
-  padding: 0 12px;
+.search-wrap {
+  position: relative;
+  width: 300px;
+  max-width: 100%;
+}
+
+.search {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px 16px;
+  align-items: center;
 
-  .search-wrap {
-    position: relative;
-    flex: 1 1 280px;
-    min-width: 0;
+  > ion-icon {
+    position: absolute;
+    left: 12px;
+    font-size: 17px;
+    color: var(--muted);
+    pointer-events: none;
+  }
 
-    ion-searchbar {
-      padding: 0;
+  input {
+    width: 100%;
+    height: 42px;
+    padding: 0 40px 0 38px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: 500 15px var(--ion-font-family);
+    outline: none;
+    appearance: none;
+
+    &::placeholder {
+      color: var(--dim);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    &:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
   }
 
-  .segment-stack {
-    flex: 0 1 420px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 6px;
-    min-width: 0;
+  .clear {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+
+    ion-icon {
+      font-size: 18px;
+    }
+
+    &:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
   }
 }
 
@@ -47,11 +84,12 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 100%;
+  top: calc(100% + 6px);
   z-index: 20;
-  background: var(--ion-card-background, var(--ion-background-color));
+  border: 1px solid var(--line);
   border-radius: 12px;
-  box-shadow: rgba(0, 0, 0, 0.18) 0px 6px 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
   overflow: hidden;
 
   .search-result {
@@ -59,16 +97,19 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    padding: 8px 12px;
-    border: none;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 0;
     background: transparent;
-    color: var(--ion-text-color);
+    color: var(--text);
     font: inherit;
     text-align: left;
     cursor: pointer;
 
-    &:hover {
-      background: rgba(var(--ion-color-primary-rgb), 0.1);
+    &:hover,
+    &:focus-visible {
+      background: var(--surface-sunken);
+      outline: none;
     }
 
     .result-name {
@@ -77,33 +118,53 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .result-posts {
-      color: var(--ion-color-medium);
-      font-size: 0.8rem;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
     }
+  }
+
+  &.empty-search {
+    padding: 12px;
+    font-size: 14px;
+    color: var(--muted);
   }
 }
 
-.empty-search {
-  color: var(--ion-color-medium);
-  font-size: 0.85rem;
-  padding: 4px 12px;
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+
+  .filter {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .eyebrow {
+    flex: none;
+    font-size: 11px;
+  }
 }
 
-// the canvas card
+// The web on the left, what it says on the right, the same height
+.web-layout {
+  --web-h: max(460px, calc(100vh - 300px));
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 24px;
+  height: var(--web-h);
+}
+
 .web-card {
   position: relative;
-  max-width: 1100px;
-  height: 68vh;
-  min-height: 380px;
-  margin: 12px auto;
-  border-radius: 12px;
-  background: var(--ion-card-background, var(--ion-background-color));
-  box-shadow: rgba(0, 0, 0, 0.12) 0px 4px 16px;
-  overflow: hidden;
 
   canvas {
     display: block;
@@ -120,11 +181,42 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: var(--ion-color-medium);
+  color: var(--muted);
 
   h2 {
     margin: 0;
-    font-size: 1.1rem;
+    font: 600 20px var(--font-cond);
+  }
+}
+
+.fit-button {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 16px;
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 }
 
@@ -132,42 +224,161 @@
   position: absolute;
   left: 12px;
   right: 12px;
-  bottom: 10px;
+  bottom: 12px;
   text-align: center;
-  font-size: 0.78rem;
-  color: var(--ion-color-medium);
+  font-size: 13px;
+  color: var(--muted);
   pointer-events: none;
+}
+
+.web-side {
+  overflow-y: auto;
+}
+
+// with a HIM picked, his details take the side panel over
+.has-selection .overview {
+  display: none;
+}
+
+.web-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--line-soft);
+
+  .web-stat {
+    min-width: 0;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line-soft);
+
+    &:nth-child(odd) {
+      border-right: 1px solid var(--line-soft);
+    }
+
+    // the last one holds a PAX name, so it gets the full row
+    &:last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
+
+    &:nth-last-child(2):nth-child(odd) {
+      grid-column: 1 / -1;
+      border-right: 0;
+    }
+  }
+
+  .stat-value {
+    font: 700 34px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .stat-label {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+}
+
+.overview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+// how to read the web
+.legend {
+  margin-top: auto;
+  border-top: 1px solid var(--line-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 20px 20px;
+  font-size: 14px;
+  color: var(--text-2);
+
+  .eyebrow {
+    margin: 0 0 2px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .legend-arrow {
+    width: 20px;
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+    color: var(--muted);
+
+    &.mutual {
+      color: var(--accent);
+      font-weight: 700;
+    }
+  }
+
+  .legend-circle {
+    width: 14px;
+    height: 14px;
+    margin: 0 3px;
+    border-radius: 50%;
+    background: var(--dim);
+  }
 }
 
 // details for the tapped HIM
 .selection-panel {
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  width: 340px;
-  max-width: calc(100% - 24px);
-  max-height: calc(100% - 24px);
-  overflow-y: auto;
-  padding: 14px 14px 10px;
-  border-radius: 12px;
-  background: var(--ion-card-background, var(--ion-background-color));
-  box-shadow: rgba(0, 0, 0, 0.22) 0px 6px 24px;
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
   animation: panel-in 0.18s ease;
 
   .close-button {
     position: absolute;
-    top: 4px;
-    right: 4px;
-    margin: 0;
-    --padding-start: 4px;
-    --padding-end: 4px;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+
+    ion-icon {
+      font-size: 20px;
+    }
+
+    &:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
   }
 
   .selection-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding-right: 28px;
+    gap: 14px;
+    padding-right: 32px;
+
+    app-pax-avatar {
+      flex: none;
+    }
 
     .selection-text {
       min-width: 0;
@@ -177,20 +388,29 @@
         align-items: center;
         gap: 8px;
         margin: 0;
-        font-size: 1.1rem;
-        font-weight: 700;
+        font: 700 30px/1 var(--font-cond);
+        letter-spacing: 0.01em;
+        text-transform: uppercase;
+      }
+
+      .selection-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       p {
-        margin: 2px 0 0;
-        color: var(--ion-color-medium);
-        font-size: 0.82rem;
+        margin: 6px 0 0;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
       }
     }
   }
 
   .web-dot {
-    flex-shrink: 0;
+    flex: none;
     width: 12px;
     height: 12px;
     border-radius: 50%;
@@ -198,33 +418,60 @@
 
   .bestie-line {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
-    margin-top: 12px;
-    font-size: 0.92rem;
+    gap: 12px;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--accent-line);
+    border-radius: 12px;
+    background: var(--surface-featured);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 
-    .arrow {
-      color: var(--ion-color-primary);
-      font-size: 18px;
+    &:hover {
+      border-color: var(--accent);
     }
 
-    a {
-      color: var(--ion-color-primary);
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    app-pax-avatar {
+      flex: none;
+    }
+
+    .bestie-text {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+    }
+
+    .bestie-name {
+      font-size: 16px;
       font-weight: 600;
-      cursor: pointer;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bestie-count {
+      font-size: 13px;
+      color: var(--muted);
     }
 
     .mutual-badge {
       display: inline-flex;
+      flex: none;
       align-items: center;
-      gap: 3px;
-      padding: 1px 8px;
-      border-radius: 10px;
-      background: rgba(var(--ion-color-primary-rgb), 0.12);
-      color: var(--ion-color-primary);
-      font-size: 0.75rem;
-      font-weight: 600;
+      gap: 4px;
 
       ion-icon {
         font-size: 12px;
@@ -232,58 +479,71 @@
     }
   }
 
-  .admirers-title {
-    margin: 12px 0 6px;
-    color: var(--ion-color-medium);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+  .admirers {
+    min-height: 0;
+
+    .eyebrow {
+      margin: 0 0 8px;
+    }
+  }
+
+  .nobody {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
   }
 
   .admirer-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-    max-height: 120px;
-    overflow-y: auto;
   }
 
   .admirer-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 3px 8px 3px 10px;
-    border: none;
-    border-radius: 14px;
-    background: rgba(var(--ion-color-medium-rgb), 0.12);
-    color: var(--ion-text-color);
-    font: inherit;
-    font-size: 0.82rem;
+    min-height: 32px;
+    padding: 3px 6px 3px 12px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text);
+    font: 500 13px var(--ion-font-family);
     cursor: pointer;
 
     &:hover {
-      background: rgba(var(--ion-color-primary-rgb), 0.14);
-      color: var(--ion-color-primary);
+      border-color: var(--line-hover);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
     }
 
     .admirer-count {
-      padding: 0 6px;
-      border-radius: 8px;
-      background: rgba(var(--ion-color-primary-rgb), 0.15);
-      color: var(--ion-color-primary);
-      font-size: 0.72rem;
+      min-width: 22px;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: var(--surface-3);
+      color: var(--text-2);
+      font-size: 12px;
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: center;
     }
   }
 
   .selection-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin-top: 10px;
+    gap: 8px;
+    margin-top: auto;
 
-    ion-button {
-      margin: 0;
+    .btn {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 }
@@ -299,64 +559,136 @@
   }
 }
 
-// legend under the web
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px 18px;
-  max-width: 1100px;
-  margin: 0 auto 24px;
-  padding: 0 12px;
-  color: var(--ion-color-medium);
-  font-size: 0.8rem;
-
-  .legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+// Not wide enough for two columns: the numbers go under the web, and a
+// tapped HIM's details float over the bottom of it.
+@media (max-width: 1179px) {
+  .web-layout {
+    --web-h: max(400px, 64vh);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: var(--web-h) auto;
+    height: auto;
+    gap: 16px;
   }
 
-  .legend-arrow {
-    font-size: 1.1rem;
-    line-height: 1;
+  .web-side {
+    overflow: visible;
+  }
 
-    &.mutual {
-      color: var(--ion-color-primary);
-      font-weight: 700;
+  .has-selection .overview {
+    display: block;
+  }
+
+  .selection-panel {
+    position: absolute;
+    left: 12px;
+    bottom: calc(100% - var(--web-h) + 12px);
+    z-index: 2;
+    width: 360px;
+    max-width: calc(100% - 24px);
+    max-height: calc(var(--web-h) - 24px);
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    overflow-y: auto;
+
+    .admirer-chips {
+      max-height: 110px;
+      overflow-y: auto;
     }
   }
 
-  .legend-circle {
-    width: 14px;
-    height: 14px;
-    border-radius: 50%;
-    background: var(--ion-color-medium);
+  .web-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .web-stat {
+      grid-column: auto !important;
+      border-right: 1px solid var(--line-soft);
+
+      &:last-child {
+        border-right: 0;
+      }
+    }
   }
 
+  .legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+
+    .eyebrow {
+      flex-basis: 100%;
+    }
+  }
 }
 
-@media (max-width: 700px) {
-  .stat-tile-row {
-    grid-template-columns: repeat(2, 1fr);
+@media (max-width: 767px) {
+  .page-head .actions,
+  .search-wrap {
+    width: 100%;
+  }
 
-    .stat-tile .stat-value {
-      font-size: 1.2rem;
+  .search input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .filters {
+    gap: 10px;
+
+    .filter {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .seg {
+      display: flex;
+      width: 100%;
+
+      button {
+        flex: 1;
+        justify-content: center;
+        padding: 0 6px;
+        height: 38px;
+      }
     }
   }
 
-  .web-card {
-    height: 62vh;
-    margin: 12px 8px;
-    border-radius: 10px;
+  .web-layout {
+    --web-h: max(380px, 60vh);
   }
 
   .selection-panel {
     left: 8px;
     right: 8px;
-    bottom: 8px;
+    bottom: calc(100% - var(--web-h) + 8px);
     width: auto;
     max-width: none;
-    max-height: 60%;
+    max-height: calc(var(--web-h) * 0.7);
+  }
+
+  .web-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .web-stat {
+      padding: 12px 16px;
+
+      &:nth-child(even) {
+        border-right: 0;
+      }
+    }
+
+    .stat-value {
+      font-size: 28px;
+    }
+  }
+
+  .legend {
+    flex-direction: column;
+    padding: 16px;
   }
 }

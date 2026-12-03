@@ -39,6 +39,11 @@ interface MonthlyStats {
   // The total number of posts for the month
   totalBeatdowns: number;
 
+  // PAX count against the month before; unset for the month in progress
+  paxDelta?: number;
+  // "Oct", the month the delta is measured against
+  prevName?: string;
+
   // PAX that hit milestones this month, grouped by milestone
   milestonePax: {milestone: number, pax: string[], paxNames: string}[];
 
@@ -257,6 +262,13 @@ export class SummaryPage implements OnInit {
     });
 
     this.monthlyStats = Array.from(monthlyStats.values()).reverse();
+    // a month still in progress would always look like a drop, so it's skipped
+    this.monthlyStats.forEach((month, i) => {
+      const prev = this.monthlyStats![i + 1];
+      if (i === 0 || !prev) return;
+      month.paxDelta = month.allPax.size - prev.allPax.size;
+      month.prevName = prev.displayName.slice(0, 3);
+    });
     this.visibleMonths = this.monthlyStats.slice(0, INITIAL_MONTHS);
   }
 
@@ -481,6 +493,13 @@ export class SummaryPage implements OnInit {
                   await this.backblastService.getAllData();
   }
 
+  /** Whose numbers these are, for the page heading. */
+  get scope(): string {
+    if (this.region) return `${this.utilService.normalizeName(this.region)} region`;
+    if (this.ao) return this.utilService.normalizeName(this.ao);
+    return 'All of Boise';
+  }
+
   get title(): string {
     let scope = 'Region';
     if (this.ao) scope = this.utilService.normalizeName(this.ao);
@@ -496,6 +515,8 @@ export class SummaryPage implements OnInit {
   copyMonthCard(index: number) {
     const thisMonth = this.monthlyStats![index];
     const prevMonth = this.monthlyStats![index + 1];
+    // the very first month has nothing to compare against
+    if (!prevMonth) return;
     const [thisName] = thisMonth.displayName.split(' ');
     const [prevName] = prevMonth.displayName.split(' ');
 

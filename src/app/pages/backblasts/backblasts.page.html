@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -9,86 +9,167 @@
 </ion-header>
 
 <ion-content>
-  <!-- Filter Rules Section -->
-  <div class="filter-section">
-    <div *ngFor="let rule of filterState.rules; let i = index" class="filter-rule">
-      <!-- Field Dropdown -->
-      <ion-select
-        [ngModel]="rule.field"
-        (ngModelChange)="onFieldChange(rule, $event)"
-        interface="popover">
-        <ion-select-option *ngFor="let field of fields" [value]="field.value">
-          {{ field.label }}
-        </ion-select-option>
-      </ion-select>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">The record</div>
+        <h1>Backblasts</h1>
+        <p class="sub" *ngIf="allBackblasts; else countingSub">
+          <strong>{{ allBackblasts.length | number }}</strong> beatdowns written up
+          across <strong>{{ aoCount }}</strong> AOs<ng-container *ngIf="since">, going back to {{ since }}</ng-container>
+        </p>
+        <ng-template #countingSub>
+          <p class="sub">Loading the record&hellip;</p>
+        </ng-template>
+      </div>
+    </header>
 
-      <!-- Operator Dropdown -->
-      <ion-select
-        [ngModel]="rule.operator"
-        (ngModelChange)="onOperatorChange(rule, $event)"
-        interface="popover">
-        <ion-select-option *ngFor="let operator of fieldConfig(rule).operators" [value]="operator">
-          {{ operator }}
-        </ion-select-option>
-      </ion-select>
+    <!-- Filter bar: type to narrow, pick a name to pin it as a token -->
+    <section class="filters" aria-label="Filter backblasts">
+      <div class="search">
+        <ion-icon name="search" class="search-icon" aria-hidden="true"></ion-icon>
+        <input
+          #search
+          type="text"
+          class="search-input"
+          placeholder="Search PAX, Q, AO or title"
+          aria-label="Search backblasts by PAX, Q, AO or title"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-controls="bb-suggestions"
+          [attr.aria-expanded]="suggestions.length > 0"
+          [attr.aria-activedescendant]="suggestions.length ? 'bb-suggestion-' + activeSuggestion : null"
+          [value]="query"
+          (input)="onQueryInput($event)"
+          (keydown)="onQueryKeydown($event)"
+          (focus)="onQueryFocus()"
+          (blur)="hideSuggestions()"
+        />
+        <button
+          type="button"
+          class="search-clear"
+          *ngIf="query"
+          aria-label="Clear search text"
+          (mousedown)="$event.preventDefault()"
+          (click)="query = ''; search.value = ''; suggestions = []; applyFilter()">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
 
-      <!-- Value Input with typeahead -->
-      <div class="value-wrap" *ngIf="rule.field !== 'date'; else dateInput">
-        <ion-input
-          [value]="rule.value"
-          [placeholder]="fieldConfig(rule).placeholder"
-          (ionInput)="onValueInput(rule, $event)"
-          (ionBlur)="hideSuggestions(rule)"
-        ></ion-input>
-
-        <div class="suggestions" *ngIf="rule.suggestions.length > 0">
-          <button
-            type="button"
+        <div class="suggestions" id="bb-suggestions" role="listbox" *ngIf="suggestions.length > 0">
+          <div
             class="suggestion"
-            *ngFor="let name of rule.suggestions"
-            (mousedown)="selectSuggestion(rule, name)">
-            <app-pax-avatar *ngIf="rule.field !== 'ao'" [name]="name" [size]="28"></app-pax-avatar>
-            <span>{{ utilService.normalizeName(name) }}</span>
-          </button>
+            role="option"
+            *ngFor="let suggestion of suggestions; let i = index"
+            [id]="'bb-suggestion-' + i"
+            [class.active]="i === activeSuggestion"
+            [attr.aria-selected]="i === activeSuggestion"
+            (mouseenter)="activeSuggestion = i"
+            (mousedown)="pickSuggestion(suggestion, false, $event)">
+            <app-pax-avatar *ngIf="suggestion.field === 'pax'" [name]="suggestion.name" [size]="28"></app-pax-avatar>
+            <span class="ao-mark" *ngIf="suggestion.field === 'ao'" aria-hidden="true">
+              <ion-icon name="location"></ion-icon>
+            </span>
+            <span class="suggestion-name">
+              {{ suggestion.field === 'ao' ? suggestion.name : utilService.normalizeName(suggestion.name) }}
+            </span>
+            <span class="suggestion-kind">{{ suggestion.field === 'ao' ? 'AO' : 'PAX' }}</span>
+            <button
+              type="button"
+              class="as-q"
+              tabindex="-1"
+              *ngIf="suggestion.hasQd"
+              (mousedown)="pickSuggestion(suggestion, true, $event)">
+              As Q
+            </button>
+          </div>
         </div>
       </div>
-      <ng-template #dateInput>
-        <ion-input
-          class="date-input"
-          type="date"
-          [ngModel]="rule.value"
-          (ngModelChange)="onDateChange(rule, $event)"
-        ></ion-input>
-      </ng-template>
 
-      <!-- Remove Filter Button -->
-      <ion-button fill="clear" color="medium" (click)="removeFilterRule(i)">
-        <ion-icon name="close-circle-outline" slot="icon-only"></ion-icon>
-      </ion-button>
-    </div>
+      <button type="button" class="add-date" aria-label="Add a date filter" (click)="addDateRule()">
+        <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+        <span>Date</span>
+      </button>
 
-    <div class="filter-actions">
-      <ion-button fill="outline" size="small" (click)="addFilterRule()">
-        <ion-icon name="add-outline" slot="start"></ion-icon>
-        Add Filter
-      </ion-button>
-    </div>
-  </div>
+      <div class="tokens" *ngIf="filterState.rules.length > 0">
+        <div class="token" *ngFor="let rule of filterState.rules; let i = index" [class.open]="openMenu === i">
+          <button
+            type="button"
+            class="token-how"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="openMenu === i"
+            [attr.aria-label]="'Change filter: ' + ruleLabel(rule)"
+            (click)="toggleMenu(i, $event)">
+            {{ ruleLabel(rule) }}
+            <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+          </button>
 
-  <!-- Backblast Grid -->
-  <app-backblast-grid
-    [title]="'Backblasts'"
-    [count]="filteredBackblasts?.length"
-    [backblasts]="backblasts"
-  ></app-backblast-grid>
+          <span class="token-value" *ngIf="rule.field !== 'date'">
+            <app-pax-avatar *ngIf="rule.field !== 'ao'" [name]="rule.value" [size]="20"></app-pax-avatar>
+            <span>{{ rule.field === 'ao' ? rule.value : utilService.normalizeName(rule.value) }}</span>
+          </span>
+          <input
+            *ngIf="rule.field === 'date'"
+            class="token-date"
+            type="date"
+            aria-label="Date"
+            [ngModel]="rule.value"
+            (ngModelChange)="onDateChange(rule, $event)"
+          />
 
-  <div class="center-container">
-    <h2 *ngIf="filteredBackblasts?.length && loading && !backblasts?.length">
-      Loading...
-    </h2>
-    <h2 *ngIf="filteredBackblasts?.length === 0">
-      No backblasts to show for the selected filters
-    </h2>
+          <button
+            type="button"
+            class="token-x"
+            [attr.aria-label]="'Remove filter: ' + ruleLabel(rule) + ' ' + rule.value"
+            (click)="removeFilterRule(i, $event)">
+            <ion-icon name="close" aria-hidden="true"></ion-icon>
+          </button>
+
+          <div class="token-menu" role="menu" *ngIf="openMenu === i">
+            <button
+              type="button"
+              role="menuitemradio"
+              *ngFor="let option of ruleOptions(rule)"
+              [class.on]="option.field === rule.field && option.operator === rule.operator"
+              [attr.aria-checked]="option.field === rule.field && option.operator === rule.operator"
+              (click)="chooseOption(rule, option); $event.stopPropagation()">
+              {{ option.label }}
+              <ion-icon name="checkmark" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" class="clear-all" (click)="clearFilters()">Clear all</button>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <app-backblast-grid
+      [title]="hasFilters ? 'Matching backblasts' : 'Latest backblasts'"
+      [count]="filteredBackblasts?.length"
+      [backblasts]="backblasts"
+    ></app-backblast-grid>
+
+    <section class="panel" *ngIf="allBackblasts && filteredBackblasts?.length === 0">
+      <div class="empty-note">
+        <p>No backblasts match these filters.</p>
+        <button type="button" class="clear-all" (click)="clearFilters()">Clear filters</button>
+      </div>
+    </section>
+
+    <!-- placeholder rows while the record loads -->
+    <section class="panel skeleton" *ngIf="!allBackblasts" aria-busy="true" aria-label="Loading backblasts">
+      <div class="row" *ngFor="let n of skeletonRows">
+        <span class="sk sk-date"></span>
+        <span class="row-main">
+          <span class="sk sk-title"></span>
+          <span class="sk sk-sub"></span>
+        </span>
+        <span class="sk sk-end"></span>
+      </div>
+    </section>
   </div>
 
   <ion-infinite-scroll

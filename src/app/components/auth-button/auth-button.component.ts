@@ -4,6 +4,7 @@ import {ModalController, PopoverController} from '@ionic/angular';
 import {Subscription} from 'rxjs';
 import {AuthService} from 'src/app/services/auth.service';
 import {CurrentPax, CurrentPaxService} from 'src/app/services/current-pax.service';
+import {SidebarService} from 'src/app/services/sidebar.service';
 import {UtilService} from 'src/app/services/util.service';
 
 // Use any for User type - will be properly typed at runtime
@@ -29,6 +30,7 @@ export class AuthButtonComponent implements OnInit, OnDestroy {
       private readonly modalController: ModalController,
       private readonly popoverController: PopoverController,
       private readonly router: Router,
+      private readonly sidebarService: SidebarService,
   ) {}
 
   ngOnInit() {
@@ -63,16 +65,43 @@ export class AuthButtonComponent implements OnInit, OnDestroy {
       componentProps: {
         pax: this.current?.pax,
         user: this.user,
+        displayName: this.displayName,
+        photoURL: this.photoURL,
         chosenOnly: !this.user && this.current?.source === 'chosen',
       },
       cssClass: 'user-menu-popover',
       event,
-      translucent: true,
+      // the footer sits at the bottom of the window: open upwards
+      side: 'top',
+      alignment: 'end',
     });
     await popover.present();
   }
 
+  /** Signed in, but the confirmation link was never clicked. */
+  get unverified(): boolean {
+    return !!this.user && !this.user.emailVerified;
+  }
+
+  /** The PAX page behind the name, when there is a PAX to show. */
+  get profileUrl(): string|null {
+    const name = this.current?.pax.name;
+    return name ? `/pax/${name}` : null;
+  }
+
+  /** The small line under the name: what kind of sign-in this is. */
+  get statusLine(): string {
+    if (!this.user) return 'On this device only';
+    if (this.unverified) return 'Confirm your email';
+    if (!this.current) return this.user.email || 'Signed in';
+    return 'View your profile';
+  }
+
   goToPaxPage(event: Event) {
+    const mouse = event as MouseEvent;
+    // let Cmd/Ctrl-click open a new tab the way a link should
+    if (mouse.metaKey || mouse.ctrlKey || mouse.shiftKey) return;
+    event.preventDefault();
     event.stopPropagation();
     const name = this.current?.pax.name;
     if (name) {
@@ -80,6 +109,8 @@ export class AuthButtonComponent implements OnInit, OnDestroy {
         replaceUrl: true,  // Replace current history state instead of pushing
       };
       this.router.navigateByUrl(`/pax/${name}`, navigationExtras);
+      // on a phone this lives in the drawer: get it out of the way
+      if (window.innerWidth < 1024) this.sidebarService.close();
     }
   }
 

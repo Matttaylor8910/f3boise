@@ -3,7 +3,7 @@ import {ModalController, PopoverController} from '@ionic/angular';
 
 import {HcPopoverComponent} from '../hc-popover/hc-popover.component';
 
-/** Faces shown before the rest collapse into a "+N" bubble. */
+/** Faces shown, unless told otherwise, before the rest collapse into "+N". */
 const MAX_AVATARS = 4;
 /** Past this many names the list opens as a sheet, which always fits. */
 const POPOVER_MAX = 8;
@@ -22,6 +22,8 @@ export class HcListComponent implements OnChanges {
   @Input() names: string[] = [];
   /** The Q, who counts as committed whether or not they HC'd. */
   @Input() q?: string|null;
+  /** Faces shown before the rest collapse into a "+N" bubble. */
+  @Input() max = MAX_AVATARS;
 
   /** The Q (first) and the HCs, deduped. */
   committed: string[] = [];
@@ -38,7 +40,7 @@ export class HcListComponent implements OnChanges {
     const hcs = this.names.filter(
         name => !q || name.toLowerCase() !== q.toLowerCase());
     this.committed = q ? [q, ...hcs] : hcs;
-    this.avatars = this.committed.slice(0, MAX_AVATARS);
+    this.avatars = this.committed.slice(0, this.max);
     this.overflow = this.committed.length - this.avatars.length;
   }
 

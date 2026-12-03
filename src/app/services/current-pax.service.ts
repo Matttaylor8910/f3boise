@@ -36,8 +36,12 @@ const CHOSEN_PAX_KEY = 'chosenPaxName';
 
 /** How far back to look when deciding which AOs are "yours". */
 export const MY_AOS_DAYS = 90;
-/** How many AOs to pin as "yours". */
-export const MY_AOS_LIMIT = 3;
+/** Posts in that window that make an AO one of yours: about once a month. */
+export const MY_AOS_MIN_POSTS = 3;
+/** Always pin at least this many, however thin the posting. */
+export const MY_AOS_MIN = 3;
+/** And never more than this, so the sidebar list stays short. */
+export const MY_AOS_LIMIT = 6;
 
 /**
  * Resolves who is using the app to their PAX record and derives the AOs they
@@ -115,16 +119,22 @@ export class CurrentPaxService {
   }
 
   /**
-   * The AOs this PAX has posted at most in the last MY_AOS_DAYS days. Falls
-   * back to their all-time favorites when they haven't posted recently, so a
-   * returning PAX still gets a useful list.
+   * The AOs this PAX is a regular at: everywhere they've posted about monthly
+   * or more over the last MY_AOS_DAYS days, most-posted first. A PAX who
+   * splits a morning between two AOs gets both. Falls back to their all-time
+   * favorites when they haven't posted recently, so a returning PAX still
+   * gets a useful list.
    */
-  async getMyAos(paxName: string, limit = MY_AOS_LIMIT): Promise<MyAo[]> {
+  async getMyAos(paxName: string): Promise<MyAo[]> {
     const bds = await this.backblastService.getBackblastsForPax(paxName);
     const recent = this.countAos(
         bds, bd => moment().diff(moment(bd.date), 'days') <= MY_AOS_DAYS);
-    const source = recent.length > 0 ? recent : this.countAos(bds, () => true);
-    return source.slice(0, limit);
+    if (recent.length === 0) {
+      return this.countAos(bds, () => true).slice(0, MY_AOS_MIN);
+    }
+    const regulars = recent.filter(ao => ao.posts >= MY_AOS_MIN_POSTS).length;
+    const count = Math.min(Math.max(regulars, MY_AOS_MIN), MY_AOS_LIMIT);
+    return recent.slice(0, count);
   }
 
   private countAos(bds: Backblast[], include: (bd: Backblast) => boolean):

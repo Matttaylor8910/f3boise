@@ -12,7 +12,7 @@ import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
 import {AoPaxStats, Backblast, BBType} from 'types';
 
-import {canonicalAoName, REGION_AGNOSTIC_AOS} from '../../../../constants';
+import {canonicalAoName, CANYON_AOS, CITY_OF_TREES_AOS, HIGH_DESERT_AOS, REGION, REGION_AGNOSTIC_AOS, SETTLERS_AOS} from '../../../../constants';
 
 /** A reference to a single beatdown, for "first BD" / "record" style rows. */
 interface BdRef {
@@ -43,7 +43,23 @@ interface PopularAo {
   route: string;  // lowercased route segment for /ao/:name
   bds: number;
   avgAttendance: number;
+  share: number;  // bds relative to the busiest AO, 0..1, for the bar
 }
+
+/** A link in the trail above the headline. */
+interface Crumb {
+  label: string;
+  link: string;
+}
+
+type QTab = 'top'|'bottom'|'none';
+
+const REGION_SETS: Array<[REGION, Set<string>]> = [
+  [REGION.CITY_OF_TREES, CITY_OF_TREES_AOS],
+  [REGION.HIGH_DESERT, HIGH_DESERT_AOS],
+  [REGION.SETTLERS, SETTLERS_AOS],
+  [REGION.CANYON, CANYON_AOS],
+];
 
 const LIMIT = 10;
 /**
@@ -79,6 +95,20 @@ export class AoPage {
   displayName: string;
   limit = LIMIT;
 
+  // page head: the big name, the trail back up, and what kind of page this is
+  headline = '';
+  crumbs: Crumb[] = [];
+  scopeLabel = '';
+  rangeLabel = 'All time';
+
+  // which of the three Q lists the Q board is showing
+  qTab: QTab = 'top';
+  readonly qTabs: Array<{key: QTab; label: string}> = [
+    {key: 'top', label: 'Top'},
+    {key: 'bottom', label: 'Bottom'},
+    {key: 'none', label: 'Never'},
+  ];
+
   selectedRange: DateRange = {startDate: null, endDate: null};
 
   aoStats?: AoStats;
@@ -102,9 +132,7 @@ export class AoPage {
   qListMinBds = ALL_TIME_MIN_BDS_FOR_Q_LISTS;
 
   showMoreLeaderboard = false;
-  showMoreTop = false;
-  showMoreBottom = false;
-  showMoreNoQs = false;
+  showMoreQs = false;
   bbType: BBType;
 
   // Toggle states for leaderboard views
@@ -148,6 +176,65 @@ export class AoPage {
     this.all = this.name === 'all';
     this.isRegion = window.location.href.includes('/region/');
     this.multiAo = this.all || this.isRegion;
+    this.buildHead();
+  }
+
+  /** Headline, breadcrumb trail and scope tag for the page head. */
+  private buildHead() {
+    const dd = this.bbType === BBType.DOUBLEDOWN;
+    this.crumbs = [{label: 'Stats', link: '/stats'}];
+    if (this.all) {
+      this.headline = dd ? 'All double downs' : 'All of Boise';
+      this.scopeLabel = dd ? 'Double downs' : 'Every AO';
+      return;
+    }
+    this.headline = this.displayName;
+    if (this.isRegion) {
+      this.scopeLabel = 'Region';
+      return;
+    }
+    const region = REGION_SETS.find(([, aos]) => aos.has(this.name));
+    if (region && !REGION_AGNOSTIC_AOS.has(this.name)) {
+      this.crumbs.push({
+        label: this.utilService.normalizeName(region[0]),
+        link: `/region/${region[0]}`,
+      });
+    }
+    this.scopeLabel = dd ? 'Double downs' : 'AO';
+  }
+
+  /** The picked range in words, for the line under the headline. */
+  private describeRange(range: DateRange): string {
+    if (!range.startDate && !range.endDate) return 'All time';
+    const start = range.startDate ? moment(range.startDate) : null;
+    const end = range.endDate ? moment(range.endDate) : null;
+    if (start && end) {
+      const sameYear = start.year() === end.year();
+      return `${start.format(sameYear ? 'MMM D' : 'MMM D, YYYY')} \u2013 ${
+          end.format('MMM D, YYYY')}`;
+    }
+    return start ? `Since ${start.format('MMM D, YYYY')}` :
+                   `Through ${end!.format('MMM D, YYYY')}`;
+  }
+
+  /** Leaderboard rows are real links; this only carries the BD/DD choice over. */
+  rememberBbType() {
+    localStorage.setItem('BBTYPE', this.bbType);
+  }
+
+  setQTab(tab: QTab) {
+    this.qTab = tab;
+    this.showMoreQs = false;
+  }
+
+  /** The list behind the picked Q board tab. */
+  get qList(): AoPaxStats[] {
+    return this.qTab === 'top' ? this.topQs :
+        this.qTab === 'bottom' ? this.bottomQs : this.noQs;
+  }
+
+  trackByName(_: number, pax: AoPaxStats) {
+    return pax.name;
   }
 
   get kotterRoute(): string {
@@ -199,12 +286,8 @@ export class AoPage {
 
   onDateRangeChange(range: DateRange) {
     this.selectedRange = range;
+    this.rangeLabel = this.describeRange(range);
     this.calculateStats(range);
-  }
-
-  goToPaxPage(name: string) {
-    localStorage.setItem('BBTYPE', this.bbType);
-    this.router.navigateByUrl(`/pax/${name}`);
   }
 
   async calculateStats(range: DateRange) {
@@ -293,6 +376,7 @@ export class AoPage {
         bds: 0,
         posts: 0,
         avgAttendance: 0,
+        share: 0,
       };
       aoEntry.bds++;
       aoEntry.posts += backblast.pax.length;
@@ -356,8 +440,13 @@ export class AoPage {
     aoStats.topDuo = this.topDuos[0];
 
     // AOs ranked by total BDs (only rendered when this page spans > 1 AO)
+    const mostBds = Math.max(...Array.from(aoTotals.values(), ao => ao.bds));
     this.popularAos = Array.from(aoTotals.values())
-                          .map(ao => ({...ao, avgAttendance: ao.posts / ao.bds}))
+                          .map(ao => ({
+                                 ...ao,
+                                 avgAttendance: ao.posts / ao.bds,
+                                 share: ao.bds / mostBds,
+                               }))
                           .sort((a, b) => b.bds - a.bds);
 
     // spin off some other stats
@@ -630,9 +719,7 @@ export class AoPage {
     this.popularAos = [];
 
     this.showMoreLeaderboard = false;
-    this.showMoreTop = false;
-    this.showMoreBottom = false;
-    this.showMoreNoQs = false;
+    this.showMoreQs = false;
     this.showMorePopularAos = false;
 
     // Reset toggle states

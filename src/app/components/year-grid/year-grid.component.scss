@@ -1,175 +1,228 @@
-.chart-container {
-  overflow: hidden;
+// The attendance heatmap. No surface of its own: it is made to sit in a
+// `.panel`, under a `.panel-head` or as the panel's only child.
+:host {
+  display: block;
+  min-width: 0;
+  padding: 0 20px 20px;
+}
+
+:host(:first-child) {
+  padding-top: 20px;
+}
+
+.yg {
+  position: relative;
   display: flex;
   flex-direction: column;
-  position: relative;
-  padding: 20px 0;
+  gap: 14px;
+  min-width: 0;
+}
 
-  .year-options {
-    display: flex;
-    justify-content: center;
-  }
+.yg-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
 
-  .year-container {
+// a long run of years scrolls sideways rather than stacking
+.yg-years {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
     display: none;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    max-width: 1300px;
-    padding: 0 16px;
-    margin: auto;
-
-    ion-button {
-      border-bottom: 2px solid transparent;
-
-      &.active {
-        border-bottom: 2px solid var(--ion-color-primary);
-      }
-    }
-
-    .right-buttons {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
   }
-  .grid-container {
-    overflow: auto;
-    padding: 10px 0;
-    max-width: 100%;
 
-    .row {
+  button {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.yg-summary {
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+// only the weeks scroll when the card is too narrow, never the page
+.yg-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hover) transparent;
+}
+
+.yg-grid {
+  display: grid;
+  grid-template-columns: 30px repeat(var(--cols, 53), minmax(15px, 1fr));
+  grid-template-rows: 16px;
+  gap: 3px;
+  // as wide as its weeks, so the sticky weekday names have room to travel
+  width: max-content;
+  min-width: 100%;
+}
+
+.yg-month {
+  grid-row: 1;
+  width: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+// weekday names stay put while the weeks slide under them
+.yg-day {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  // its grid area is the whole row, which is what lets it stick all the way
+  grid-column: 1 / -1;
+  justify-self: start;
+  width: 30px;
+  display: flex;
+  align-items: center;
+  margin: -1.5px 0;
+  background: var(--yg-surface, var(--surface));
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dim);
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 1;
+  min-width: 0;
+  border-radius: 4px;
+  background: var(--surface-3);
+  font: 800 10px/1 var(--ion-font-family);
+  cursor: pointer;
+  user-select: none;
+
+  // a hairline so black AOs show in the dark and pale ones in the light
+  &.on {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
+  }
+
+  &:hover,
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+
+  &.l1 { background: color-mix(in srgb, var(--accent) 22%, var(--surface-3)); }
+  &.l2 { background: color-mix(in srgb, var(--accent) 42%, var(--surface-3)); }
+  &.l3 { background: color-mix(in srgb, var(--accent) 62%, var(--surface-3)); }
+  &.l4 { background: color-mix(in srgb, var(--accent) 82%, var(--surface-3)); }
+  &.l5 { background: var(--accent); }
+}
+
+.heat .cell.on {
+  box-shadow: none;
+}
+
+.yg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12px;
+  color: var(--text-2);
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  i {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 24%, transparent);
+  }
+
+  .n {
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+  }
+
+  .q {
+    color: var(--muted);
+
+    i {
       display: inline-flex;
-      padding: 0 20px;
-
-      .cell-container {
-        position: relative;
-        margin: 1px 2px;
-
-        .cell {
-          display: flex;
-          justify-content: center;
-          align-items: center;
-          min-width: 20px;
-          min-height: 20px;
-          font-size: 16px;
-          font-weight: bold;
-          border: 1px solid #333;
-          color: #fff;
-          text-shadow: 1px 0 0 #000, 0 -1px 0 #000, 0 1px 0 #000, -1px 0 0 #000;
-          position: relative;
-
-          span {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-          }
-
-          &:not(.hidden):hover {
-            cursor: pointer;
-            opacity: .8;
-          }
-
-          &.hidden {
-            opacity: 0;
-          }
-        }
-
-        &:hover .popover {
-          display: initial;
-          white-space: nowrap;
-        }
-
-        .popover {
-          position: absolute;
-          display: none;
-          bottom: 30px;
-          left: 50%;
-          transform: translateX(-50%);
-          padding: 4px 8px;
-          background: #555;
-          color: #fff;
-          z-index: 1;
-
-          &.top {
-            bottom: -40px;
-          }
-          &.first {
-            transform: translateX(-25%);
-          }
-          &.last {
-            transform: translateX(-75%);
-          }
-        }
-      }
-    }
-  }
-  .legend-container {
-    display: flex;
-    justify-content: center;
-    font-size: 14px;
-    flex-wrap: wrap;
-
-    .legend-item {
-      display: flex;
       align-items: center;
-      margin: 4px 8px;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      background: var(--surface-3);
+      font: 800 9px/1 var(--ion-font-family);
+      color: var(--text);
+    }
+  }
 
-      .color-box {
-        width: 14px;
-        height: 14px;
-        margin-right: 5px;
-      }
+  &.scale {
+    gap: 4px;
+    color: var(--muted);
+
+    .cell {
+      width: 13px;
+      height: 13px;
+      cursor: default;
+      outline: 0;
     }
 
-    &.hide-legend .legend-item {
-      display: none;
+    span:first-child {
+      margin-right: 4px;
+    }
+
+    span:last-child {
+      margin-left: 4px;
     }
   }
 }
 
-@media (prefers-color-scheme: light) {
-  .chart-container {
-    .grid-container {
-      .row {
-        .cell-container {
-          .cell {
-            border: 1px solid #ddd;
-          }
-          .popover {
-            background: #999;
-          }
-        }
-      }
-    }
+.yg-tip {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -100%);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+
+  &.below {
+    transform: translate(-50%, 0);
   }
 }
 
-@media (min-width: 1560px) {
-  .grid-container {
-    position: absolute;
-    top: 65px;
-    left: 50%;
-    transform: translateX(-50%);
+@media (max-width: 767px) {
+  :host {
+    padding: 0 16px 16px;
   }
-  .legend-container {
-    margin-top: 220px;
+
+  :host(:first-child) {
+    padding-top: 16px;
   }
-}
 
-@media (min-width: 700px) {
-  .chart-container {
-    align-items: center;
-
-    // show the year container for bigger displays
-    .year-container {
-      display: flex;
-      margin: 0;
-    }
-    // and hide the mobile year options
-    .year-options {
-      display: none;
-    }
+  .yg-grid {
+    grid-template-columns: 30px repeat(var(--cols, 53), 17px);
   }
 }

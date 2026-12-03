@@ -331,17 +331,17 @@ export class BestieWebPage implements OnInit, OnDestroy {
     ];
   }
 
-  /** Pulls the Ionic theme colours so the canvas matches light and dark. */
+  /** Pulls the app's theme colours so the canvas matches light and dark. */
   private readTheme(): WebTheme {
     const style = getComputedStyle(document.body);
     const read = (name: string, fallback: string) =>
         style.getPropertyValue(name).trim() || fallback;
     return {
-      text: read('--ion-text-color', '#000000'),
-      muted: read('--ion-color-medium', '#92949c'),
-      background: read(
-          '--ion-card-background', read('--ion-background-color', '#ffffff')),
-      primary: read('--ion-color-primary', '#3880ff'),
+      text: read('--text', read('--ion-text-color', '#000000')),
+      muted: read('--muted', read('--ion-color-medium', '#92949c')),
+      // the panel the canvas sits on
+      background: read('--surface', read('--ion-background-color', '#ffffff')),
+      primary: read('--accent', read('--ion-color-primary', '#3880ff')),
     };
   }
 }

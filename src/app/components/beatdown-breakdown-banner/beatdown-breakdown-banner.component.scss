@@ -1,88 +1,107 @@
 .banner-toolbar {
-  --background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --color: white;
+  --background: var(--surface-featured);
+  --color: var(--text);
   --min-height: auto;
   --padding-top: 0;
   --padding-bottom: 0;
   --padding-start: 0;
   --padding-end: 0;
+  --border-width: 0;
+  // pages hide their toolbar on a wide screen; this one still has news
+  display: block;
+  border-bottom: 1px solid var(--accent-line);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 32px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font-family: var(--ion-font-family);
+  text-align: left;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
 
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  }
-
-  &:active {
-    transform: translateY(0);
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
 }
 
-.banner-content {
+.banner-icon {
+  flex: none;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  padding: 0.75rem 1rem;
-  gap: 1rem;
-  max-width: 1200px;
-  margin: 0 auto;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-size: 18px;
 }
 
 .banner-text {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  flex: 1;
+  gap: 1px;
+}
+
+.banner-title,
+.banner-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .banner-title {
+  font-size: 14px;
   font-weight: 600;
-  font-size: 0.95rem;
   line-height: 1.3;
 }
 
 .banner-subtitle {
-  font-size: 0.85rem;
-  opacity: 0.9;
-  line-height: 1.2;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--muted);
 }
 
-.banner-button {
-  --color: white;
-  --background: rgba(255, 255, 255, 0.2);
-  --background-hover: rgba(255, 255, 255, 0.3);
-  margin: 0;
+.banner-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 13px;
   font-weight: 600;
-  text-transform: none;
   white-space: nowrap;
-  flex-shrink: 0;
+  transition: background-color 0.15s;
 
   ion-icon {
-    margin-left: 0.25rem;
+    font-size: 15px;
   }
 }
 
-// Mobile styles
-@media (max-width: 768px) {
-  .banner-content {
-    padding: 0.625rem 0.875rem;
-    gap: 0.75rem;
-  }
+.banner:hover .banner-cta {
+  background: var(--accent-hover);
+}
 
-  .banner-title {
-    font-size: 0.875rem;
+@media (max-width: 767px) {
+  .banner {
+    gap: 10px;
+    padding: 8px 14px;
   }
 
   .banner-subtitle {
-    font-size: 0.8rem;
-  }
-
-  .banner-button {
-    font-size: 0.875rem;
-    padding: 0.5rem 0.75rem;
+    display: none;
   }
 }
-

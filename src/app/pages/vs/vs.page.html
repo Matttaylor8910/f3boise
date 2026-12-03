@@ -1,206 +1,251 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button></ion-back-button>
       <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
     </ion-buttons>
-    <ion-title>{{ pageTitle }}</ion-title>
+    <ion-title>Head to Head</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <ng-container *ngIf="allBds; else loading">
+  <div class="page" *ngIf="allBds; else loading">
+    <header class="page-head">
+      <div class="head-main">
+        <div class="eyebrow accent">Head to head</div>
+        <h1>{{ headline }}</h1>
+        <p class="sub" *ngIf="!stats && !samePaxSelected">
+          Pick any two PAX to see how often they post together, who Qs for whom and where.
+        </p>
+        <p class="sub" *ngIf="samePaxSelected">
+          {{ utilService.normalizeName(name1!) }} is his own bestie, but pick two different HIMs.
+        </p>
+        <p class="sub" *ngIf="stats && stats.together > 0">
+          <strong>{{ stats.together | number }}</strong> {{ stats.together === 1 ? 'beatdown' : 'beatdowns' }} together
+          <ng-container *ngIf="stats.first"> &middot; first on {{ stats.first.relativeDate }}</ng-container>
+        </p>
+        <p class="sub" *ngIf="stats && stats.together === 0">
+          Never posted together&hellip; yet.
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" (click)="feelingLucky()">
+          <ion-icon name="dice-outline" aria-hidden="true"></ion-icon>
+          Feeling lucky
+        </button>
+      </div>
+    </header>
 
-    <!-- pax pickers -->
-    <div class="picker-row">
+    <!-- the matchup: one HIM in each corner -->
+    <section class="panel matchup" aria-label="Pick two PAX">
       <ng-container *ngFor="let slot of slots; let i = index">
-        <div class="picker">
-          <!-- selected pax chip -->
-          <div class="selected-pax" *ngIf="slot.selected; else searcher">
-            <app-pax-avatar [name]="slot.selected" [size]="72"></app-pax-avatar>
-            <a class="selected-name" routerLink="/pax/{{ slot.selected }}">
-              {{ utilService.normalizeName(slot.selected) }}
-            </a>
-            <ion-button fill="clear" size="small" color="medium" (click)="clear(slot)">
-              <ion-icon name="close-circle-outline" slot="icon-only"></ion-icon>
-            </ion-button>
-          </div>
+        <div class="corner" [class.right]="i === 1">
+          <!-- picked -->
+          <ng-container *ngIf="slot.selected; else searcher">
+            <app-pax-avatar class="corner-avatar" [name]="slot.selected" [size]="88"></app-pax-avatar>
+            <div class="corner-main">
+              <a class="corner-name" routerLink="/pax/{{ slot.selected.toLowerCase() }}">
+                {{ utilService.normalizeName(slot.selected) }}
+              </a>
+              <div class="corner-sub" *ngIf="stats">
+                {{ (i === 0 ? stats.totalA : stats.totalB) | number }} posts
+              </div>
+              <button type="button" class="swap" (click)="clear(slot)">
+                <ion-icon name="swap-horizontal" aria-hidden="true"></ion-icon>
+                Change<span class="sr-only"> {{ utilService.normalizeName(slot.selected) }}</span>
+              </button>
+            </div>
+          </ng-container>
 
-          <!-- searcher with suggestions -->
+          <!-- still to pick: a search with suggestions -->
           <ng-template #searcher>
-            <ion-searchbar
-              mode="ios"
-              [value]="slot.search"
-              (ionInput)="onSearchInput(slot, $event)"
-              placeholder="Pick a HIM"
-              debounce="0">
-            </ion-searchbar>
-            <ion-list class="suggestions" *ngIf="slot.suggestions.length > 0">
-              <ion-item
-                *ngFor="let name of slot.suggestions"
-                button
-                (click)="select(slot, name)">
-                <app-pax-avatar slot="start" [name]="name"></app-pax-avatar>
-                <ion-label>{{ utilService.normalizeName(name) }}</ion-label>
-              </ion-item>
-            </ion-list>
+            <div class="pick">
+              <label class="k" [attr.for]="'vs-pick-' + i">{{ i === 0 ? 'First HIM' : 'Second HIM' }}</label>
+              <div class="pick-field">
+                <ion-icon name="search" aria-hidden="true"></ion-icon>
+                <input
+                  type="search"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  placeholder="Search by F3 name"
+                  [id]="'vs-pick-' + i"
+                  [value]="slot.search"
+                  (input)="onSearchInput(slot, $event)"
+                  (keydown.enter)="slot.suggestions[0] && select(slot, slot.suggestions[0])">
+              </div>
+              <div class="suggestions" *ngIf="slot.suggestions.length > 0">
+                <button type="button" *ngFor="let name of slot.suggestions" (click)="select(slot, name)">
+                  <app-pax-avatar [name]="name" [size]="28"></app-pax-avatar>
+                  <span>{{ utilService.normalizeName(name) }}</span>
+                </button>
+              </div>
+              <div class="suggestions none" *ngIf="slot.search.trim() && slot.suggestions.length === 0">
+                No PAX by that name
+              </div>
+            </div>
           </ng-template>
         </div>
 
-        <!-- the vs badge goes between the two pickers -->
-        <div class="vs-badge" *ngIf="i === 0">VS</div>
+        <!-- between the corners: the count once there is one -->
+        <div class="middle" *ngIf="i === 0">
+          <ng-container *ngIf="stats && stats.together > 0; else vsMark">
+            <div class="together">{{ stats.together | number }}</div>
+            <div class="k">{{ stats.together === 1 ? 'BD' : 'BDs' }} together</div>
+          </ng-container>
+          <ng-template #vsMark><div class="vs-mark" aria-hidden="true">VS</div></ng-template>
+        </div>
       </ng-container>
-    </div>
+    </section>
 
-    <div class="lucky-row" *ngIf="!bothSelected">
-      <ion-button fill="outline" (click)="feelingLucky()">
-        <ion-icon name="dice-outline" slot="start"></ion-icon>
-        Feeling lucky
-      </ion-button>
+    <!-- nothing to show yet -->
+    <div class="panel empty-note" *ngIf="!bothSelected">
+      Pick two HIMs above, or roll the dice for a pair who have posted together.
     </div>
-
-    <!-- same pax picked twice -->
-    <h2 class="center-container" *ngIf="samePaxSelected">
-      {{ utilService.normalizeName(name1!) }} is his own bestie, but pick two different HIMs
-    </h2>
 
     <ng-container *ngIf="stats">
-      <!-- hero -->
-      <div class="hero">
-        <h1 *ngIf="stats.together > 0">
-          {{ stats.together }} {{ stats.together === 1 ? 'beatdown' : 'beatdowns' }} together
-        </h1>
-        <h1 *ngIf="stats.together === 0">
-          Never posted together&hellip; yet
-        </h1>
-        <p *ngIf="stats.together === 0">
-          Someone's got some EH'ing to do. Q up a beatdown and make it happen.
-        </p>
+      <div class="panel empty-note" *ngIf="stats.together === 0">
+        <strong>Never posted together&hellip; yet.</strong>
+        Someone's got some EH'ing to do. Q up a beatdown and make it happen.
       </div>
 
-      <div class="card-grid" *ngIf="stats.together > 0">
-        <!-- shared stats -->
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title>Together</ion-card-title>
-            </ion-card-header>
-            <ion-list class="stats-list">
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>BDs Together</h2>
-                </ion-label>
-                <span slot="end">{{ stats.together }}</span>
-              </ion-item>
-              <ion-item *ngIf="stats.favoriteAo">
-                <ion-label class="ion-text-wrap">
-                  <h2>Favorite AO Together</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ stats.favoriteAo.count }} at <a routerLink="/ao/{{ stats.favoriteAo.route }}">{{ stats.favoriteAo.name }}</a>
-                </span>
-              </ion-item>
-              <ion-item *ngIf="stats.first">
-                <ion-label class="ion-text-wrap">
-                  <h2>First BD Together</h2>
-                </ion-label>
-                <span slot="end">
-                  <a routerLink="/backblasts/{{ stats.first.backblastId }}">{{ stats.first.relativeDate }}</a>
-                  at <a routerLink="/ao/{{ stats.first.aoRoute }}">{{ stats.first.ao }}</a>
-                </span>
-              </ion-item>
-              <ion-item *ngIf="stats.last">
-                <ion-label class="ion-text-wrap">
-                  <h2>Most Recent BD Together</h2>
-                </ion-label>
-                <span slot="end">
-                  <a routerLink="/backblasts/{{ stats.last.backblastId }}">{{ stats.last.relativeDate }}</a>
-                  at <a routerLink="/ao/{{ stats.last.aoRoute }}">{{ stats.last.ao }}</a>
-                </span>
-              </ion-item>
-            </ion-list>
-          </ion-card>
-        </div>
+      <ng-container *ngIf="stats.together > 0">
+        <section class="kpis" aria-label="Headline numbers">
+          <div class="kpi featured">
+            <div class="eyebrow accent">BDs together</div>
+            <div class="n">{{ stats.together | number }}</div>
+            <div class="s" *ngIf="stats.favoriteAo">
+              {{ stats.favoriteAo.count }} at <a routerLink="/ao/{{ stats.favoriteAo.route }}">{{ stats.favoriteAo.name }}</a>
+            </div>
+          </div>
+          <div class="kpi">
+            <div class="eyebrow">Share of {{ utilService.normalizeName(name1!) }}'s BDs</div>
+            <div class="n">{{ stats.pctA | percent }}</div>
+            <div class="meter" aria-hidden="true"><span [style.width.%]="stats.pctA * 100"></span></div>
+            <div class="s">{{ stats.together | number }} of {{ stats.totalA | number }} posts</div>
+          </div>
+          <div class="kpi">
+            <div class="eyebrow">Share of {{ utilService.normalizeName(name2!) }}'s BDs</div>
+            <div class="n">{{ stats.pctB | percent }}</div>
+            <div class="meter" aria-hidden="true"><span [style.width.%]="stats.pctB * 100"></span></div>
+            <div class="s">{{ stats.together | number }} of {{ stats.totalB | number }} posts</div>
+          </div>
+          <div class="kpi">
+            <div class="eyebrow">Q'd for each other</div>
+            <div class="n">{{ stats.aQedB + stats.bQedA | number }}</div>
+            <div class="s">of their {{ stats.together | number }} together</div>
+          </div>
+        </section>
 
-        <!-- head to head -->
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title>Head to Head</ion-card-title>
-            </ion-card-header>
-            <ion-list class="stats-list">
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Share of {{ utilService.normalizeName(name1!) }}'s BDs</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ stats.pctA | percent }} <strong>(of {{ stats.totalA }})</strong>
-                </span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Share of {{ utilService.normalizeName(name2!) }}'s BDs</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ stats.pctB | percent }} <strong>(of {{ stats.totalB }})</strong>
-                </span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>{{ utilService.normalizeName(name1!) }} Q'd for {{ utilService.normalizeName(name2!) }}</h2>
-                </ion-label>
-                <span slot="end">{{ stats.aQedB }} {{ stats.aQedB === 1 ? 'time' : 'times' }}</span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>{{ utilService.normalizeName(name2!) }} Q'd for {{ utilService.normalizeName(name1!) }}</h2>
-                </ion-label>
-                <span slot="end">{{ stats.bQedA }} {{ stats.bQedA === 1 ? 'time' : 'times' }}</span>
-              </ion-item>
-              <ion-item *ngIf="stats.rankBForA">
-                <ion-label class="ion-text-wrap">
-                  <h2>Bestie Rank</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ utilService.normalizeName(name2!) }} is {{ utilService.normalizeName(name1!) }}'s #{{ stats.rankBForA }} bestie
-                </span>
-              </ion-item>
-              <ion-item *ngIf="stats.rankAForB">
-                <ion-label class="ion-text-wrap">
-                  <h2>Bestie Rank</h2>
-                </ion-label>
-                <span slot="end">
+        <div class="split">
+          <!-- side by side, one column each -->
+          <section class="panel half">
+            <div class="panel-head">
+              <div>
+                <h2>Head to head</h2>
+                <p>{{ utilService.normalizeName(name1!) }} on the left, {{ utilService.normalizeName(name2!) }} on the right</p>
+              </div>
+            </div>
+            <div class="duel">
+              <div class="v" [class.lead]="stats.totalA > stats.totalB">{{ stats.totalA | number }}</div>
+              <div class="what">Total posts</div>
+              <div class="v" [class.lead]="stats.totalB > stats.totalA">{{ stats.totalB | number }}</div>
+            </div>
+            <div class="duel">
+              <div class="v" [class.lead]="stats.aQedB > stats.bQedA">
+                {{ stats.aQedB }} <small>{{ stats.aQedB === 1 ? 'time' : 'times' }}</small>
+              </div>
+              <div class="what">Q'd for the other</div>
+              <div class="v" [class.lead]="stats.bQedA > stats.aQedB">
+                {{ stats.bQedA }} <small>{{ stats.bQedA === 1 ? 'time' : 'times' }}</small>
+              </div>
+            </div>
+            <div class="duel">
+              <div class="v">{{ stats.pctA | percent }}</div>
+              <div class="what">Share of his BDs</div>
+              <div class="v">{{ stats.pctB | percent }}</div>
+            </div>
+          </section>
+
+          <!-- what they've done as a pair -->
+          <section class="panel half pair">
+            <div class="panel-head">
+              <div>
+                <h2>Together</h2>
+                <p>Where and when they've shared the gloom</p>
+              </div>
+            </div>
+            <div class="row" *ngIf="stats.favoriteAo">
+              <span class="row-icon" aria-hidden="true"><ion-icon name="location-outline"></ion-icon></span>
+              <div class="row-main">
+                <div class="k">Favorite AO together</div>
+                <div class="t"><a routerLink="/ao/{{ stats.favoriteAo.route }}">{{ stats.favoriteAo.name }}</a></div>
+              </div>
+              <div class="row-end">{{ stats.favoriteAo.count }} {{ stats.favoriteAo.count === 1 ? 'BD' : 'BDs' }}</div>
+            </div>
+            <div class="row" *ngIf="stats.first">
+              <span class="row-icon" aria-hidden="true"><ion-icon name="flag-outline"></ion-icon></span>
+              <div class="row-main">
+                <div class="k">First BD together</div>
+                <div class="t"><a routerLink="/backblasts/{{ stats.first.backblastId }}">{{ stats.first.relativeDate }}</a></div>
+              </div>
+              <div class="row-end">at <a routerLink="/ao/{{ stats.first.aoRoute }}">{{ stats.first.ao }}</a></div>
+            </div>
+            <div class="row" *ngIf="stats.last">
+              <span class="row-icon" aria-hidden="true"><ion-icon name="time-outline"></ion-icon></span>
+              <div class="row-main">
+                <div class="k">Most recent BD together</div>
+                <div class="t"><a routerLink="/backblasts/{{ stats.last.backblastId }}">{{ stats.last.relativeDate }}</a></div>
+              </div>
+              <div class="row-end">at <a routerLink="/ao/{{ stats.last.aoRoute }}">{{ stats.last.ao }}</a></div>
+            </div>
+            <div class="row">
+              <span class="row-icon" aria-hidden="true"><ion-icon name="people-outline"></ion-icon></span>
+              <div class="row-main">
+                <div class="k">Bestie rank</div>
+                <div class="t wrap">
+                  <ng-container *ngIf="stats.rankBForA">
+                    {{ utilService.normalizeName(name2!) }} is {{ utilService.normalizeName(name1!) }}'s #{{ stats.rankBForA }} bestie
+                  </ng-container>
+                </div>
+                <div class="d wrap" *ngIf="stats.rankAForB">
                   {{ utilService.normalizeName(name1!) }} is {{ utilService.normalizeName(name2!) }}'s #{{ stats.rankAForB }} bestie
-                </span>
-              </ion-item>
-            </ion-list>
-          </ion-card>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
-      </div>
 
-      <!-- year grid of their shared beatdowns -->
-      <app-year-grid
-        [bds]="sharedBds"
-        *ngIf="sharedBds && sharedBds.length > 0">
-      </app-year-grid>
+        <!-- year grid of their shared beatdowns -->
+        <section class="panel" *ngIf="sharedBds && sharedBds.length > 0">
+          <div class="panel-head">
+            <div>
+              <h2>Days together</h2>
+              <p>Every beatdown they both posted at. Brighter days drew more PAX.</p>
+            </div>
+          </div>
+          <app-year-grid [bds]="sharedBds"></app-year-grid>
+        </section>
 
-      <!-- recent shared backblasts -->
-      <app-backblast-grid
-        [title]="'BDs Together'"
-        [count]="sharedBds.length"
-        [backblasts]="recentShared"
-        *ngIf="sharedBds && sharedBds.length > 0">
-      </app-backblast-grid>
+        <!-- recent shared backblasts -->
+        <app-backblast-grid
+          [title]="'BDs Together'"
+          [count]="sharedBds.length"
+          [backblasts]="recentShared"
+          *ngIf="sharedBds && sharedBds.length > 0">
+        </app-backblast-grid>
+      </ng-container>
     </ng-container>
-
-  </ng-container>
+  </div>
 </ion-content>
 
 <!-- loading spinner -->
 <ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
-    <ion-spinner></ion-spinner>
+  <div class="page">
+    <div class="spinner-container">
+      <h2>Loading...</h2>
+      <ion-spinner></ion-spinner>
+    </div>
   </div>
 </ng-template>

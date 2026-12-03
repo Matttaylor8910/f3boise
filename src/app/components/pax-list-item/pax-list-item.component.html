@@ -1,17 +1,17 @@
-<ion-item
+<a
+  class="row pax-row"
   *ngIf="index < limit || showMore"
   [class.hide-sm]="index >= smallLimit && !showMore"
+  routerLink="/pax/{{ pax.name }}"
 >
-  <app-pax-avatar slot="start" [name]="pax.name"></app-pax-avatar>
-  <ion-label class="ion-text-wrap">
-    <h2>
-      <a>{{ normalizedName }}</a>
-    </h2>
-    <p>
-      {{ subtext }}
-    </p>
-  </ion-label>
-  <strong slot="end">
-    {{ metric }}
-  </strong>
-</ion-item>
+  <span class="rank" aria-hidden="true">{{ index + 1 }}</span>
+  <app-pax-avatar [name]="pax.name" [size]="36"></app-pax-avatar>
+  <span class="row-main">
+    <span class="t">{{ normalizedName }}</span>
+    <span class="d">{{ subtext }}</span>
+  </span>
+  <span class="row-end">
+    <span class="m">{{ metric }}</span>
+    <span class="u" *ngIf="unit">{{ unit }}</span>
+  </span>
+</a>

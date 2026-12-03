@@ -16,7 +16,8 @@ interface Tab {
 
 /**
  * Bottom tab bar shown on phones in place of digging through the side menu.
- * The fifth tab opens the side menu for everything else.
+ * The fifth tab opens the side menu for everything else (backblasts,
+ * challenges, the explore pages).
  */
 @Component({
   selector: 'app-tab-bar',
@@ -28,9 +29,9 @@ export class TabBarComponent implements OnInit, OnDestroy {
 
   tabs: Tab[] = [
     {
-      label: 'Home',
-      icon: 'home-outline',
-      activeIcon: 'home',
+      label: 'Today',
+      icon: 'sunny-outline',
+      activeIcon: 'sunny',
       route: '/stats',
       matches: ['/stats'],
       isActive: false,
@@ -40,7 +41,15 @@ export class TabBarComponent implements OnInit, OnDestroy {
       icon: 'location-outline',
       activeIcon: 'location',
       route: '/tomorrow',
-      matches: ['/tomorrow', '/q-line-up', '/calendar', '/map'],
+      matches: ['/tomorrow', '/q-line-up', '/map'],
+      isActive: false,
+    },
+    {
+      label: 'Events',
+      icon: 'calendar-outline',
+      activeIcon: 'calendar',
+      route: '/calendar',
+      matches: ['/calendar'],
       isActive: false,
     },
     {
@@ -51,17 +60,15 @@ export class TabBarComponent implements OnInit, OnDestroy {
       matches: ['/aos', '/ao/', '/region/', '/dd/', '/pax/', '/summary'],
       isActive: false,
     },
-    {
-      label: 'Backblasts',
-      icon: 'document-text-outline',
-      activeIcon: 'document-text',
-      route: '/backblasts',
-      matches: ['/backblasts'],
-      isActive: false,
-    },
   ];
 
+  /** The side menu is open (the More tab opened it, or the toolbar did). */
+  menuOpen = false;
+  /** On a page none of the tabs cover, so it's somewhere under More. */
+  private elsewhere = false;
+
   private routerSubscription?: Subscription;
+  private menuSubscription?: Subscription;
   private resizeListener?: () => void;
 
   constructor(
@@ -73,6 +80,8 @@ export class TabBarComponent implements OnInit, OnDestroy {
     this.routerSubscription =
         this.router.events.pipe(filter(event => event instanceof NavigationEnd))
             .subscribe(() => this.update());
+    this.menuSubscription =
+        this.sidebarService.isOpen$.subscribe(open => this.menuOpen = open);
     this.resizeListener = () => this.update();
     window.addEventListener('resize', this.resizeListener);
     this.update();
@@ -80,14 +89,21 @@ export class TabBarComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.routerSubscription?.unsubscribe();
+    this.menuSubscription?.unsubscribe();
     if (this.resizeListener) {
       window.removeEventListener('resize', this.resizeListener);
     }
   }
 
-  go(tab: Tab) {
+  go(tab: Tab, event?: Event) {
+    event?.preventDefault();
     this.sidebarService.close();
     this.router.navigateByUrl(tab.route);
+  }
+
+  /** More lights up for the pages it leads to, and while the menu is open. */
+  get moreActive(): boolean {
+    return this.menuOpen || this.elsewhere;
   }
 
   openMenu() {
@@ -107,5 +123,6 @@ export class TabBarComponent implements OnInit, OnDestroy {
         return lower === prefix || lower.startsWith(dir);
       });
     }
+    this.elsewhere = !this.tabs.some(tab => tab.isActive);
   }
 }

@@ -1,29 +1,325 @@
-.kotter-container {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  padding: 20px;
-  max-width: 1800px;
-  margin: auto;
+// The way back, since the toolbar's back button is hidden on a wide window
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-decoration: none;
 
-  .explanation {
-    width: 100%;
-    margin-bottom: 20px;
-    text-align: center;
+  &:hover {
+    color: var(--accent-text);
   }
 
-  ion-card {
-    width: 350px;
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    border-radius: 6px;
+  }
 
-    .pax-name {
-      display: flex;
-      align-items: center;
-    }
+  @media (max-width: 1023px) {
+    display: none;
   }
 }
 
-@media (max-width: 800px) {
-  .kotter-container ion-card {
-    width: 100%;
+.page-head .sub {
+  max-width: 68ch;
+}
+
+.kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+button.kpi {
+  appearance: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.loading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+// One PAX per row, in four columns that the header row names
+$cols: 116px minmax(280px, 1.2fr) minmax(0, 1.3fr) 150px;
+
+.cols,
+.pax {
+  display: grid;
+  grid-template-columns: $cols;
+  align-items: center;
+  gap: 8px 24px;
+  padding: 12px 20px;
+}
+
+.cols {
+  padding-top: 14px;
+  padding-bottom: 10px;
+  background: var(--surface-sunken);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+
+  .end {
+    text-align: right;
+  }
+}
+
+.pax {
+  border-top: 1px solid var(--line-soft);
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+}
+
+.gone {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.gone-n {
+  font: 700 30px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.gone-u {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+
+  app-pax-avatar {
+    flex: none;
+  }
+}
+
+.who-text {
+  min-width: 0;
+}
+
+.who-name {
+  display: block;
+  font: 700 22px/1.1 var(--font-cond);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--accent-text);
+  }
+}
+
+.who-detail {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  a {
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+.buddies {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  .none {
+    font-size: 13px;
+    color: var(--dim);
+  }
+}
+
+// only shown once the header row is gone
+.buddies-label {
+  display: none;
+  width: 100%;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+
+.buddy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  height: 30px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg-raised, var(--surface));
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--line-hover);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.buddy-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buddy-n {
+  flex: none;
+  min-width: 20px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.posts {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.posts-n {
+  font: 700 24px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+}
+
+.posts-u {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  text-align: center;
+}
+
+// Five tiles don't fit: the total becomes a slim bar over the four spans
+@media (max-width: 1279px) {
+  .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .kpi:first-child {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
+
+    .eyebrow {
+      width: 100%;
+    }
+  }
+
+  .kpi:not(:first-child) .s {
+    display: none;
+  }
+}
+
+// Not enough room for four columns: the buddies drop to a second line
+@media (max-width: 1199px) {
+  .cols {
+    display: none;
+  }
+
+  .pax {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 16px;
+    padding: 14px 16px;
+  }
+
+  .who {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gone {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+  }
+
+  .buddies {
+    grid-column: 1 / -1;
+  }
+
+  .buddies-label {
+    display: block;
+  }
+
+  .posts {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line-soft);
+  }
+
+  .posts-n {
+    font-size: 18px;
+  }
+
+  .buddy {
+    height: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

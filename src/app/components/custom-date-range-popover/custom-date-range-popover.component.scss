@@ -1,24 +1,21 @@
 .custom-date-popover {
   padding: 16px;
   min-width: 280px;
-  background: var(--ion-background-color);
-}
-
-.popover-header {
-  margin-bottom: 16px;
+  background: var(--surface);
 }
 
 .popover-header h3 {
-  margin: 0;
-  font-size: 1.1em;
-  font-weight: 600;
-  color: var(--ion-text-color);
+  margin: 0 0 14px;
+  font: 700 20px/1.05 var(--font-cond);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
 }
 
 .popover-content {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .date-input-group {
@@ -27,26 +24,31 @@
 }
 
 .date-label {
-  font-size: 0.9em;
-  font-weight: 500;
   margin-bottom: 6px;
-  color: var(--ion-text-color);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 .date-input {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--ion-color-medium);
-  border-radius: 6px;
-  font-size: 0.95em;
-  background: var(--ion-background-color);
-  color: var(--ion-text-color);
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  font: 500 15px var(--ion-font-family);
+  font-variant-numeric: tabular-nums;
+  background: var(--surface-sunken);
+  color: var(--text);
   transition: border-color 0.2s;
 }
 
 .date-input:focus {
   outline: none;
-  border-color: var(--ion-color-primary);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .popover-actions {
@@ -54,6 +56,37 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--ion-color-medium);
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.btn {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
 }

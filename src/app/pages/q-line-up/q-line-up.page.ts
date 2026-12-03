@@ -1,212 +1,441 @@
-import {Component} from '@angular/core';
+import {Component, OnDestroy, OnInit} from '@angular/core';
 import * as moment from 'moment';
+import {Subscription} from 'rxjs';
+import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {QService} from 'src/app/services/q.service';
 import {UtilService} from 'src/app/services/util.service';
 import {openSlack} from 'src/app/util/slack';
-import {QLineUp} from 'types';
+import {Pax, QLineUp} from 'types';
 
-interface DateRow {
+import {canonicalAoName, CANYON_AOS, CITY_OF_TREES_AOS, HIGH_DESERT_AOS, REGION_AGNOSTIC_AOS, SETTLERS_AOS} from '../../../../constants';
+
+/** One day of the week on show: a column of the grid. */
+interface DayCol {
   date: string;
   /** Short weekday, e.g. "Thu". */
   dow: string;
-  /** Month/day, e.g. "10/8". */
-  day: string;
+  /** Day of the month, e.g. "8". */
+  num: string;
+  /** "Thursday, December 8", for labels. */
+  full: string;
   isToday: boolean;
-  isWeekend: boolean;
-  cols: QCell[];
-  qs: Set<string>;
-  hidden: boolean;
+  isPast: boolean;
+  /** Beatdowns that day still without a Q, among the rows on show. */
+  open: number;
+  /** Beatdowns that day, among the rows on show. */
+  total: number;
 }
 
-interface QCell extends QLineUp {
-  warning: boolean;
-  taken: boolean;
-  hidden: boolean;
-  hideText: boolean;
-  transparent: boolean;
+type CellState = 'none'|'taken'|'open'|'closed';
+
+/** One AO on one day. */
+interface Cell {
+  ao: string;
+  date: string;
+  /** none: the AO doesn't meet. */
+  state: CellState;
+  qs: string[];
+  /** The reason an AO is closed, when the line up gives one. */
+  text: string|null;
+  /** Open and close enough that it needs a Q now. */
+  soon: boolean;
+  /** Already happened, so an open slot can't be claimed any more. */
+  past: boolean;
+  /** The viewer has this Q. */
+  mine: boolean;
+  /** Doesn't match the PAX filter. */
+  dimmed: boolean;
 }
 
-interface AoColumn {
+/** One AO's week: a row of the grid. */
+interface AoRow {
+  /** Display name, e.g. "Camel's Back". */
   name: string;
-  qs: Set<string>;
-  hidden: boolean;
+  /** Backblast AO name (lowercase), the AO page route and Slack key. */
+  route: string;
+  region: string;
+  /** One of the viewer's own AOs. */
+  mine: boolean;
+  cells: Cell[];
+  open: number;
+}
+
+interface RegionTab {
+  key: string;
+  label: string;
+  count: number;
 }
 
 const FORMAT = 'YYYY-MM-DD';
+const WEEK = 7;
+/** An open slot this close (in days) is flagged as needing a Q. */
+const WARNING_DAYS = 2;
+/**
+ * How long to wait on the line up. The shared HTTP service never rejects, so
+ * without this a failed request would leave the skeleton up for good.
+ */
+const LOAD_TIMEOUT_MS = 15000;
 
+function orTimeout<T>(work: Promise<T>): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<never>(
+        (_, reject) => setTimeout(
+            () => reject(new Error('timed out')), LOAD_TIMEOUT_MS)),
+  ]);
+}
+
+const REGIONS: Array<{name: string, aos: Set<string>}> = [
+  {name: 'City of Trees', aos: CITY_OF_TREES_AOS},
+  {name: 'High Desert', aos: HIGH_DESERT_AOS},
+  {name: 'Settlers', aos: SETTLERS_AOS},
+  {name: 'Canyon', aos: CANYON_AOS},
+];
+
+/**
+ * Who has the Q, a week at a time: AOs down the side, days across the top,
+ * and every open slot a tap away from the AO's Slack channel. The week on
+ * show starts today and steps seven days either way.
+ */
 @Component({
   selector: 'app-q-line-up',
   templateUrl: './q-line-up.page.html',
   styleUrls: ['./q-line-up.page.scss'],
 })
-export class QLineUpPage {
-  days = 50;  // days to load at a time
-  warningDays = 2;
+export class QLineUpPage implements OnInit, OnDestroy {
+  /** Weeks from the one starting today; negative looks back. */
+  weekOffset = 0;
+  loading = true;
+  failed = false;
 
+  /** "Dec 3 – 9" */
+  rangeLabel = '';
+  /** "This week", "Next week", "In 3 weeks", "2 weeks ago" */
+  weekLabel = 'This week';
+
+  days: DayCol[] = [];
+  /** The rows on show, after the region and PAX filters. */
+  rows: AoRow[] = [];
+  tabs: RegionTab[] = [];
+  /** 'all', 'mine', or a region name. */
+  filter = 'all';
   filterText = '';
-  everythingHidden = false;
 
-  aos: AoColumn[] = [];
-  dates: DateRow[] = [];
+  /** Index into `days` of the day a phone lists. */
+  selectedDay = 0;
+  /** The selected day's beatdowns, for the phone list. */
+  dayRows: Array<{row: AoRow, cell: Cell}> = [];
+
+  /** Counts over the rows on show. */
+  slotCount = 0;
+  filledCount = 0;
+  openCount = 0;
+  soonCount = 0;
+
+  readonly skeletonRows = Array.from({length: 8});
+  readonly skeletonCols = Array.from({length: WEEK});
+
+  private all: AoRow[] = [];
+  /** Line ups already fetched, by the first date of their week. */
+  private readonly cache = new Map<string, QLineUp[]>();
+  private loadSeq = 0;
+  /** The viewer's PAX name, lowercase, or '' when nobody is known. */
+  myName = '';
+  private myAos = new Set<string>();
+  private paxSubscription?: Subscription;
 
   constructor(
       public readonly utilService: UtilService,
       private readonly qService: QService,
-  ) {
-    this.loadQLineup();
+      private readonly currentPaxService: CurrentPaxService,
+  ) {}
+
+  ngOnInit() {
+    this.paxSubscription =
+        this.currentPaxService.pax$.subscribe(async (pax: Pax|undefined) => {
+          this.myName = pax?.name.toLowerCase() ?? '';
+          const aos =
+              pax ? await this.currentPaxService.getMyAos(pax.name) : [];
+          this.myAos = new Set(aos.map(ao => ao.name));
+          this.markMine();
+          this.applyFilter();
+        });
+    this.loadWeek();
   }
 
-  async loadQLineup(from = moment().format(FORMAT)) {
-    // a map whose key is the date, the value is another map where the key is
-    // the ao and the value the text to display
-    const dateMap = new Map<string, Map<string, QCell>>();
-    const aos = new Map<string, AoColumn>();
-    if (this.aos) {
-      this.aos.forEach(ao => aos.set(ao.name, ao));
+  ngOnDestroy() {
+    this.paxSubscription?.unsubscribe();
+  }
+
+  /** Qs get claimed all day, so coming back to the page re-reads the week. */
+  ionViewWillEnter() {
+    if (this.loading) return;
+    this.cache.clear();
+    this.loadWeek(true);
+  }
+
+  previousWeek() {
+    this.weekOffset--;
+    this.loadWeek();
+  }
+
+  nextWeek() {
+    this.weekOffset++;
+    this.loadWeek();
+  }
+
+  thisWeek() {
+    if (this.weekOffset === 0) return;
+    this.weekOffset = 0;
+    this.loadWeek();
+  }
+
+  retry() {
+    this.loadWeek();
+  }
+
+  setFilter(key: string) {
+    this.filter = key;
+    this.applyFilter();
+  }
+
+  clearFilterText() {
+    this.filterText = '';
+    this.applyFilter();
+  }
+
+  selectDay(index: number) {
+    this.selectedDay = index;
+    this.buildDayRows();
+  }
+
+  /** An open slot: straight to the AO's Slack channel to claim it. */
+  claim(cell: Cell) {
+    openSlack(cell.ao);
+  }
+
+  trackByRow(_index: number, row: AoRow) {
+    return row.route;
+  }
+
+  trackByDayRow(_index: number, item: {row: AoRow}) {
+    return item.row.route;
+  }
+
+  trackByDate(_index: number, item: {date: string}) {
+    return item.date;
+  }
+
+  /**
+   * Loads the week on show. A quiet load keeps the grid up while it re-reads,
+   * rather than dropping back to the skeleton.
+   */
+  private async loadWeek(quiet = false) {
+    const seq = ++this.loadSeq;
+    const start = moment().startOf('day').add(this.weekOffset * WEEK, 'days');
+    const end = start.clone().add(WEEK - 1, 'days');
+    const from = start.format(FORMAT);
+
+    this.rangeLabel = start.month() === end.month() ?
+        `${start.format('MMM D')} – ${end.format('D')}` :
+        `${start.format('MMM D')} – ${end.format('MMM D')}`;
+    this.weekLabel = this.labelFor(this.weekOffset);
+
+    const cached = this.cache.get(from);
+    if (!cached && !quiet) {
+      this.loading = true;
+      // the days head the skeleton while the Qs are on their way
+      this.days = this.buildDays(start);
+    }
+    this.failed = false;
+
+    let lineup: QLineUp[];
+    try {
+      lineup = cached ??
+          await orTimeout(this.qService.getQLineUp(from, end.format(FORMAT)));
+    } catch {
+      if (seq !== this.loadSeq) return;
+      this.loading = false;
+      this.failed = !quiet;
+      return;
+    }
+    // a newer week was asked for while this one was on its way
+    if (seq !== this.loadSeq) return;
+    this.cache.set(from, lineup);
+
+    this.build(start, lineup);
+    this.loading = false;
+  }
+
+  private labelFor(offset: number): string {
+    if (offset === 0) return 'This week';
+    if (offset === 1) return 'Next week';
+    if (offset === -1) return 'Last week';
+    return offset > 0 ? `In ${offset} weeks` : `${- offset} weeks ago`;
+  }
+
+  private build(start: moment.Moment, lineup: QLineUp[]) {
+    const today = moment().startOf('day');
+    this.days = this.buildDays(start);
+    const dates = this.days.map(day => moment(day.date));
+
+    const byAo = new Map<string, Map<string, QLineUp>>();
+    for (const slot of lineup) {
+      const dayMap = byAo.get(slot.ao) ?? new Map<string, QLineUp>();
+      dayMap.set(slot.date, slot);
+      byAo.set(slot.ao, dayMap);
     }
 
-    const to = moment(from).add(this.days, 'days').format(FORMAT);
-    const qs = await this.qService.getQLineUp(from, to);
+    this.all =
+        [...byAo.entries()]
+            .map(([name, dayMap]) => {
+              const route = canonicalAoName(name);
+              const cells = dates.map(
+                  m => this.toCell(
+                      name, m, today, dayMap.get(m.format(FORMAT))));
+              return {
+                name,
+                route,
+                region: this.regionOf(route),
+                mine: false,
+                cells,
+                open: 0,
+              };
+            })
+            // an AO with nothing at all on this week has no row to show
+            .filter(row => row.cells.some(cell => cell.state !== 'none'))
+            .sort((a, b) => a.name.localeCompare(b.name));
 
-    qs.forEach(q => {
-      const days = moment(q.date).diff(moment().startOf('day'), 'days');
-      const taken = q.qs !== null && q.qs.length > 0;
-      const warning = days <= this.warningDays && !taken;
-      const aoMap = dateMap.get(q.date) ?? new Map<string, QCell>();
-      aoMap.set(q.ao, {
-        ...q,
-        warning,
-        taken,
-        hidden: false,
-        transparent: false,
-        hideText: false,
-      });
-      dateMap.set(q.date, aoMap);
+    this.markMine();
 
-      const ao = aos.get(q.ao) ?? {
-        name: q.ao,
-        qs: new Set<string>(),
-        hidden: false,
-      };
-      q.qs?.forEach(name => ao.qs.add(name));
-      aos.set(q.ao, ao);
-    });
-
-    this.aos =
-        Array.from(aos.values()).sort((a, b) => a.name.localeCompare(b.name));
-
-    let lastDate: string;
-    Array.from(dateMap).map(item => {
-      const [date, aoMap] = item;
-
-      // build up the cols for this date
-      const cols: QCell[] = [];
-      for (let i = 0; i < this.aos.length; i++) {
-        cols.push(this.getCell(date, this.aos[i].name, aoMap));
-      }
-
-      // add in empty days if they're missing
-      while (lastDate !== date) {
-        if (lastDate) {
-          const lastMoment = moment(lastDate).add(1, 'day');
-          const diff = moment(date).diff(lastMoment, 'day');
-          lastDate = lastMoment.format(FORMAT);
-          if (diff > 0) {
-            this.addDate(lastDate, this.aos.map(ao => {
-              return this.getCell(lastDate, ao.name);
-            }));
-          }
-        } else {
-          lastDate = date;
-        }
-      }
-
-      // finally push this date
-      this.addDate(date, cols);
-    });
+    // a phone opens on today, or on the first day when today isn't in view
+    const todayIndex = this.days.findIndex(day => day.isToday);
+    this.selectedDay = todayIndex >= 0 ? todayIndex : 0;
 
     this.applyFilter();
   }
 
-  loadMore() {
-    const {date} = this.dates[this.dates.length - 1];
-    this.loadQLineup(moment(date).add(1, 'day').format(FORMAT));
-  }
-
-  addDate(date: string, cols: QCell[]) {
-    const m = moment(date);
-    const qs = new Set<string>();
-    cols.forEach(col => {
-      col.qs?.forEach(q => {
-        if (q) qs.add(q);
-      });
-    });
-
-    this.dates.push({
-      date,
-      dow: m.format('ddd'),
-      day: m.format('M/D'),
-      isToday: date === moment().format(FORMAT),
-      isWeekend: m.day() === 0 || m.day() === 6,
-      cols,
-      qs,
-      hidden: false,
+  private buildDays(start: moment.Moment): DayCol[] {
+    const today = moment().startOf('day');
+    return Array.from({length: WEEK}, (_, i) => {
+      const m = start.clone().add(i, 'days');
+      return {
+        date: m.format(FORMAT),
+        dow: m.format('ddd'),
+        num: m.format('D'),
+        full: m.format('dddd, MMMM D'),
+        isToday: m.isSame(today, 'day'),
+        isPast: m.isBefore(today, 'day'),
+        open: 0,
+        total: 0,
+      };
     });
   }
 
-  /** AO columns currently shown, which sizes the grid. */
-  get visibleAoCount(): number {
-    return this.aos.filter(ao => !ao.hidden).length;
-  }
-
-  /** An open slot: straight to the AO's Slack channel to claim it. */
-  claim(cell: QCell) {
-    openSlack(cell.ao);
-  }
-
-  applyFilter() {
-    for (const ao of this.aos) {
-      ao.hidden = this.shouldBeHidden(ao.qs, this.filterText);
-    }
-    for (const date of this.dates) {
-      date.hidden = this.shouldBeHidden(date.qs, this.filterText);
-
-      for (const cell of date.cols) {
-        cell.hidden = this.aos.find(ao => ao.name === cell.ao)?.hidden ?? false;
-        cell.hideText = this.filterText.length > 0 && !cell.qs?.some(q => {
-          return q.toLowerCase().includes(this.filterText.toLowerCase());
-        });
-      }
-    }
-
-    this.everythingHidden = this.aos.every(ao => ao.hidden);
-  }
-
-  private getCell(date: string, ao: string, aoMap = new Map<string, QCell>()):
-      QCell {
-    return aoMap.get(ao) ?? {
-      warning: false,
-      taken: false,
-      hidden: false,
-      hideText: false,
+  private toCell(
+      ao: string, date: moment.Moment, today: moment.Moment,
+      slot?: QLineUp): Cell {
+    const qs = (slot?.qs ?? []).filter(q => !!q);
+    const daysOut = date.diff(today, 'days');
+    let state: CellState = 'none';
+    if (slot) state = slot.closed ? 'closed' : qs.length ? 'taken' : 'open';
+    return {
       ao,
-      date,
-      closed: false,
-      text: null,
-      qs: [],
-      transparent: true,
+      date: date.format(FORMAT),
+      state,
+      qs,
+      text: slot?.closed ? slot.text : null,
+      soon: state === 'open' && daysOut >= 0 && daysOut <= WARNING_DAYS,
+      past: daysOut < 0,
+      mine: false,
+      dimmed: false,
     };
   }
 
-  private shouldBeHidden(set: Set<string>, text: string) {
-    // if there's no filter text, always show every item
-    if (text.length === 0) return false;
+  private regionOf(route: string): string {
+    if (REGION_AGNOSTIC_AOS.has(route)) return 'All regions';
+    // an AO still out of bounds is filed under the name it will plant
+    const settled = route.replace(/^otb /, '');
+    return REGIONS.find(r => r.aos.has(route) || r.aos.has(settled))?.name ??
+        'Elsewhere';
+  }
 
-    // hide empty rows/cols when there is a filter text
-    if (text.length > 0 && set.size === 0) return true;
+  private markMine() {
+    for (const row of this.all) {
+      row.mine = this.myAos.has(row.route);
+      for (const cell of row.cells) {
+        cell.mine = !!this.myName && cell.qs.some(q => q.toLowerCase() === this.myName);
+      }
+    }
+  }
 
-    return ![...set.values()].some(name => {
-      return name.toLowerCase().includes(text.toLowerCase());
+  /** Narrows the rows to the region and PAX picked, and recounts. */
+  applyFilter() {
+    const text = this.filterText.trim().toLowerCase();
+    const matches = (cell: Cell) =>
+        cell.qs.some(q => q.toLowerCase().includes(text));
+
+    const tabs: RegionTab[] = [{key: 'all', label: 'All', count: this.all.length}];
+    const mineCount = this.all.filter(row => row.mine).length;
+    if (mineCount > 0) {
+      tabs.push({key: 'mine', label: 'My AOs', count: mineCount});
+    }
+    for (const name of [...REGIONS.map(r => r.name), 'Elsewhere']) {
+      const count = this.all.filter(row => this.inRegion(row, name)).length;
+      if (count > 0) tabs.push({key: name, label: name, count});
+    }
+    this.tabs = tabs;
+    if (!tabs.some(tab => tab.key === this.filter)) this.filter = 'all';
+
+    this.rows = this.all.filter(row => {
+      if (this.filter === 'mine' && !row.mine) return false;
+      if (this.filter !== 'all' && this.filter !== 'mine' &&
+          !this.inRegion(row, this.filter)) {
+        return false;
+      }
+      // with a PAX typed in, only the AOs they're Qing stay
+      return !text || row.cells.some(matches);
     });
+
+    for (const day of this.days) {
+      day.open = 0;
+      day.total = 0;
+    }
+    this.slotCount = this.filledCount = this.openCount = this.soonCount = 0;
+    for (const row of this.rows) {
+      row.open = 0;
+      row.cells.forEach((cell, i) => {
+        cell.dimmed = !!text && !matches(cell);
+        if (cell.state !== 'taken' && cell.state !== 'open') return;
+        this.slotCount++;
+        this.days[i].total++;
+        if (cell.state === 'taken') {
+          this.filledCount++;
+          return;
+        }
+        if (cell.past) return;
+        this.openCount++;
+        row.open++;
+        this.days[i].open++;
+        if (cell.soon) this.soonCount++;
+      });
+    }
+
+    this.buildDayRows();
+  }
+
+  /** An AO that belongs to every region shows under each of them. */
+  private inRegion(row: AoRow, region: string): boolean {
+    return row.region === region ||
+        (row.region === 'All regions' && region !== 'Elsewhere');
+  }
+
+  private buildDayRows() {
+    const text = this.filterText.trim();
+    this.dayRows =
+        this.rows.map(row => ({row, cell: row.cells[this.selectedDay]}))
+            .filter(
+                ({cell}) => cell && cell.state !== 'none' &&
+                    !(text && cell.dimmed));
   }
 }

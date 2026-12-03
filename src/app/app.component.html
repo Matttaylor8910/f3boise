@@ -3,6 +3,11 @@
     <app-sidebar></app-sidebar>
     <div class="main-content" [class.has-update-banner]="showUpdateBanner$ | async">
       <app-update-banner></app-update-banner>
+      <div class="server-down" *ngIf="serverDown$ | async" role="alert">
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        <span>Can't reach the F3 Boise stats server right now, so some numbers won't load.</span>
+        <button type="button" (click)="reload()">Try again</button>
+      </div>
       <ion-router-outlet class="app-outlet"></ion-router-outlet>
       <app-tab-bar></app-tab-bar>
     </div>

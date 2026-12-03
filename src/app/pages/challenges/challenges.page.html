@@ -1,81 +1,183 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
     <ion-title>Challenges</ion-title>
-    <ion-buttons slot="end" *ngIf="user">
-      <ion-button (click)="createChallenge()">
-        <ion-icon slot="icon-only" name="add"></ion-icon>
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="challenges-container">
-    <div class="header-section" [class.showing-past]="showPastChallenges">
-      <h2 class="challenges-title">
-        <span class="title-text current">{{ showPastChallenges ? 'Past Challenges' : 'Current Challenges' }}</span>
-      </h2>
-      <a class="past-challenges-link" (click)="togglePastChallenges()">
-        <span class="link-text">{{ showPastChallenges ? 'Current Challenges' : 'Past Challenges' }}</span>
-      </a>
-      <p *ngIf="!user" class="sign-in-prompt">
-        <a (click)="openLoginModal()">Sign in</a> to create and participate in challenges.
-      </p>
-      <p *ngIf="unverified" class="sign-in-prompt">
-        <a (click)="openLoginModal('verify')">Confirm your email</a> to create and join challenges.
-      </p>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent" *ngIf="!isLoading && liveCount > 0">{{ liveCount }} live now</div>
+        <div class="eyebrow" *ngIf="isLoading || liveCount === 0">F3 Boise</div>
+        <h1>Challenges</h1>
+        <p class="sub" *ngIf="!isLoading">
+          <ng-container *ngIf="current.length > 0">
+            <strong>{{ liveCount }}</strong> running
+            <ng-container *ngIf="upcomingCount > 0"> &middot; <strong>{{ upcomingCount }}</strong> starting soon</ng-container>
+            <ng-container *ngIf="past.length > 0"> &middot; {{ past.length }} in the books</ng-container>
+          </ng-container>
+          <ng-container *ngIf="current.length === 0">Push each other between beatdowns: posts, Qs, new AOs, miles, reps.</ng-container>
+        </p>
+        <p class="sub prompt" *ngIf="!user">
+          <button type="button" class="link-btn" (click)="openLoginModal()">Sign in</button> to create and participate in challenges.
+        </p>
+        <p class="sub prompt" *ngIf="unverified">
+          <button type="button" class="link-btn" (click)="openLoginModal('verify')">Confirm your email</button> to create and join challenges.
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn primary" (click)="createChallenge()">
+          <ion-icon name="add" aria-hidden="true"></ion-icon>New challenge
+        </button>
+      </div>
+    </header>
+
+    <div class="spinner-container" *ngIf="isLoading">
+      <h2>Loading challenges...</h2>
+      <ion-spinner name="crescent"></ion-spinner>
     </div>
 
-    <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
-
-    <div *ngIf="!isLoading && challenges.length === 0" class="empty-state">
-      <ion-icon name="trophy-outline"></ion-icon>
-      <h3 *ngIf="!showPastChallenges">No challenges yet</h3>
-      <h3 *ngIf="showPastChallenges">No past challenges</h3>
-      <p *ngIf="!showPastChallenges && user && !unverified">Be the first to create a challenge!</p>
-      <p *ngIf="!showPastChallenges && unverified">Confirm your email to create the first challenge.</p>
-      <p *ngIf="!showPastChallenges && !user">Sign in to create the first challenge.</p>
-      <p *ngIf="showPastChallenges">There are no past challenges to display.</p>
-    </div>
-
-    <div *ngIf="!isLoading && challenges.length > 0" class="challenges-list">
-      <ion-card *ngFor="let challenge of challenges" class="challenge-card" (click)="goToChallenge(challenge)">
-        <ion-card-header>
-          <div class="card-header-row">
-            <div class="card-title-section">
-              <div class="title-row">
-                <ion-card-title>{{ challenge.name }}</ion-card-title>
-                <ion-chip *ngIf="challenge.isPrivate" color="medium" class="private-chip">
-                  <ion-icon name="lock-closed-outline"></ion-icon>
-                  <ion-label>Private</ion-label>
-                </ion-chip>
-              </div>
-              <ion-card-subtitle>{{ getDateRange(challenge) }}</ion-card-subtitle>
-            </div>
-            <ion-chip *ngIf="getParticipantCount(challenge.id)" class="participants-chip">
-              <ion-icon name="people-outline"></ion-icon>
-              <ion-label>{{ getParticipantCount(challenge.id) }}</ion-label>
-            </ion-chip>
+    <ng-container *ngIf="!isLoading">
+      <!-- Running now or about to start -->
+      <article
+        class="panel challenge"
+        *ngFor="let card of current; trackBy: trackByCard"
+        [ngClass]="card.timeline.state">
+        <div class="ch-main">
+          <div class="ch-meta">
+            <span class="badge" [ngClass]="card.timeline.state">
+              <span class="dot" aria-hidden="true"></span>{{ card.timeline.label }}
+            </span>
+            <span class="badge" *ngIf="card.challenge.isPrivate">
+              <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>Private
+            </span>
+            <span class="dates">{{ card.dateRange }}</span>
           </div>
-        </ion-card-header>
-        <ion-card-content>
-          <p class="description">{{ challenge.description }}</p>
-          <div class="challenge-details">
-            <div class="detail-item">
-              <ion-icon name="stats-chart-outline"></ion-icon>
-              <span><strong>Tracking:</strong> {{ getMetricsList(challenge) }}</span>
-            </div>
-            <div class="detail-item">
-              <ion-icon name="swap-vertical-outline"></ion-icon>
-              <span><strong>Sort by:</strong> {{ getSortByLabel(challenge) }}</span>
+          <h2><a [routerLink]="['/challenges', card.challenge.id]">{{ card.challenge.name }}</a></h2>
+          <p class="description" *ngIf="card.challenge.description">{{ card.challenge.description }}</p>
+
+          <div class="timeline">
+            <span class="bar" [ngClass]="card.timeline.state" role="img" [attr.aria-label]="card.timeline.percent + '% of the way through'">
+              <span [style.width.%]="card.timeline.percent"></span>
+            </span>
+            <div class="timeline-labels">
+              <span>{{ card.timeline.detail }}</span>
+              <span *ngIf="card.timeline.remaining">{{ card.timeline.remaining }}</span>
             </div>
           </div>
-        </ion-card-content>
-      </ion-card>
-    </div>
+
+          <div class="tracking">
+            <span class="eyebrow">Tracking</span>
+            <span class="metric-chip" *ngFor="let col of card.columns; trackBy: trackByColumn">
+              {{ col.label }}
+              <span class="metric-goal" *ngIf="showGoal(card, col)">Goal {{ col.goal }}</span>
+            </span>
+          </div>
+
+          <div class="ch-actions">
+            <button type="button" class="btn primary" *ngIf="canLogProgress(card)" (click)="openLogModal(card)">
+              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
+            </button>
+            <a class="btn" [class.primary]="!canLogProgress(card)" [routerLink]="['/challenges', card.challenge.id]">
+              Open challenge<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+            </a>
+          </div>
+        </div>
+
+        <div class="ch-board">
+          <div class="ch-board-head">
+            <span class="eyebrow">{{ card.timeline.state === 'upcoming' ? 'Signed up' : 'Top of the board' }}</span>
+            <span class="ch-board-sub" *ngIf="card.count > 0">
+              {{ card.count }} PAX<ng-container *ngIf="card.timeline.state !== 'upcoming'"> &middot; by {{ card.rankedBy }}</ng-container>
+            </span>
+          </div>
+
+          <div class="ch-board-loading" *ngIf="card.loading && card.rows.length === 0">
+            <ion-spinner name="crescent"></ion-spinner>
+          </div>
+
+          <p class="ch-board-empty" *ngIf="!card.loading && card.rows.length === 0">
+            <ng-container *ngIf="card.challenge.requireJoining !== false">Nobody has joined yet. Be the first on the board.</ng-container>
+            <ng-container *ngIf="card.challenge.requireJoining === false">No one is on the board yet. PAX show up as soon as they post.</ng-container>
+          </p>
+
+          <ol class="ch-rows" *ngIf="card.rows.length > 0">
+            <li
+              *ngFor="let row of card.rows; let last = last; trackBy: trackByRow"
+              [class.me]="row.me"
+              [class.gap]="last && card.mineBelow">
+              <span class="rank" [class.podium]="row.rank <= 3" [class.first]="row.rank === 1 && row.percent > 0" *ngIf="card.timeline.state !== 'upcoming'">{{ row.rank }}</span>
+              <ng-container *ngIf="row.paxName; else noName">
+                <app-pax-avatar [name]="row.paxName" [size]="28"></app-pax-avatar>
+                <a class="who" routerLink="/pax/{{ row.paxName }}">{{ row.paxName }}</a>
+              </ng-container>
+              <ng-template #noName><span class="who plain">{{ row.userId }}</span></ng-template>
+              <span class="badge accent" *ngIf="row.me">You</span>
+              <!-- nothing to score before day one -->
+              <ng-container *ngIf="card.timeline.state !== 'upcoming'">
+                <span class="bar" [class.done]="row.done" aria-hidden="true"><span [style.width.%]="row.percent"></span></span>
+                <span class="score" [class.done]="row.done" [class.zero]="!row.percent">{{ row.score }}</span>
+              </ng-container>
+            </li>
+          </ol>
+
+          <a class="ch-board-more" *ngIf="card.count > card.rows.length" [routerLink]="['/challenges', card.challenge.id]">
+            Full leaderboard &middot; {{ card.count }} PAX
+            <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
+        </div>
+      </article>
+
+      <div class="panel nothing" *ngIf="current.length === 0">
+        <ion-icon name="trophy-outline" aria-hidden="true"></ion-icon>
+        <h2>No challenges running</h2>
+        <p *ngIf="user && !unverified">Be the first to start one.</p>
+        <p *ngIf="unverified">Confirm your email to start the first one.</p>
+        <p *ngIf="!user">Sign in to start the first one.</p>
+        <button type="button" class="btn primary" (click)="createChallenge()">
+          <ion-icon name="add" aria-hidden="true"></ion-icon>New challenge
+        </button>
+      </div>
+
+      <!-- Over and done -->
+      <section class="panel past" *ngIf="past.length > 0">
+        <div class="panel-head">
+          <div>
+            <h2>Past challenges</h2>
+            <p>{{ past.length }} in the books</p>
+          </div>
+        </div>
+        <a
+          class="row"
+          *ngFor="let challenge of (showAllPast ? past : past.slice(0, pastPreview)); trackBy: trackByChallenge"
+          [routerLink]="['/challenges', challenge.id]">
+          <div class="when" aria-hidden="true">
+            <span class="mon">{{ endMonth(challenge) }}</span>
+            <span class="yr">{{ endYear(challenge) }}</span>
+          </div>
+          <div class="row-main">
+            <div class="t">
+              {{ challenge.name }}
+              <ion-icon *ngIf="challenge.isPrivate" name="lock-closed-outline" title="Private" aria-label="Private"></ion-icon>
+            </div>
+            <div class="d">{{ getDateRange(challenge) }} &middot; {{ getMetricsList(challenge) }}</div>
+          </div>
+          <div class="row-end" *ngIf="getParticipantCount(challenge.id)">
+            {{ getParticipantCount(challenge.id) }} <span>PAX</span>
+          </div>
+          <ion-icon class="chev" name="chevron-forward" aria-hidden="true"></ion-icon>
+        </a>
+        <div class="panel-foot" *ngIf="past.length > pastPreview">
+          <button type="button" class="link-btn" (click)="togglePast()">
+            {{ showAllPast ? 'Show fewer' : 'Show all ' + past.length + ' past challenges' }}
+          </button>
+        </div>
+      </section>
+    </ng-container>
   </div>
 </ion-content>

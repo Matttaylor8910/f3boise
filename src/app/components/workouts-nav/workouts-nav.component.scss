@@ -1,55 +1,74 @@
+// The switcher between the three Workouts screens. It is placed twice on each
+// page: in the toolbar, where it stretches across a phone, and with the class
+// "in-page" above the page heading, where it takes over once the sidebar is
+// showing and the toolbar has stepped aside.
 :host {
   display: block;
   min-width: 0;
   padding: 0 8px;
 }
 
-.workouts-nav {
+.seg {
   display: flex;
-  gap: 2px;
+  flex-wrap: nowrap;
+  max-width: 480px;
   margin: 8px auto;
-  padding: 3px;
-  max-width: 640px;
-  border-radius: 10px;
-  background: rgba(var(--ion-color-medium-rgb), 0.18);
 
-  .view {
+  button {
     flex: 1;
+    justify-content: center;
     min-width: 0;
-    min-height: 36px;
-    padding: 6px 4px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--ion-text-color);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    cursor: pointer;
-    transition: background-color 0.15s;
+    height: 38px;
+    padding: 0 8px;
+    transition: background-color 0.15s, color 0.15s;
 
-    &:hover {
-      background: rgba(var(--ion-color-medium-rgb), 0.15);
+    ion-icon {
+      flex: none;
+      font-size: 16px;
     }
 
-    &.selected {
-      background: var(--ion-card-background, var(--ion-background-color));
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+    &.on ion-icon {
+      color: var(--accent-text);
     }
   }
 }
 
-// on a phone the tabs can share the toolbar with a page's own button
+:host(.in-page) {
+  display: none;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  :host(.in-page) {
+    display: block;
+    // sits tight above the page heading it belongs to
+    margin-bottom: -4px;
+  }
+
+  :host(.in-page) .seg {
+    display: inline-flex;
+    max-width: none;
+    margin: 0;
+
+    button {
+      flex: none;
+      height: 34px;
+      padding: 0 14px;
+    }
+  }
+}
+
+// on a phone the icons give way so three labels fit beside the menu button
 @media (max-width: 420px) {
   :host {
     padding: 0 4px;
   }
 
-  .workouts-nav .view {
-    padding: 6px 2px;
-    font-size: 12px;
+  .seg button {
+    font-size: 12.5px;
+
+    ion-icon {
+      display: none;
+    }
   }
 }

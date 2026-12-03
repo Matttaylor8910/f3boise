@@ -2,7 +2,7 @@
   <ion-toolbar>
     <ion-title>{{ title }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button fill="clear" (click)="close()">
+      <ion-button fill="clear" aria-label="Close" (click)="close()">
         <ion-icon name="close" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
@@ -10,35 +10,31 @@
 </ion-header>
 
 <ion-content class="duos-grid-content">
+  <p class="duos-intro">
+    The pairs who have posted together the most. Pick a pair to see them head to head.
+  </p>
 
   <div class="duos-grid">
-    <div
-      class="duo-card"
-      *ngFor="let duo of duos; let i = index"
-      (click)="navigateToVs(duo)"
-    >
-      <div class="duo-rank">{{ i + 1 }}</div>
-      <div class="duo-image-container">
-        <app-pax-avatar
-          [name]="duo.name1"
-          [size]="80"
-          class="duo-avatar"
-          (click)="navigateToPax(duo.name1); $event.stopPropagation()">
-        </app-pax-avatar>
-        <app-pax-avatar
-          [name]="duo.name2"
-          [size]="80"
-          class="duo-avatar second"
-          (click)="navigateToPax(duo.name2); $event.stopPropagation()">
-        </app-pax-avatar>
-      </div>
-      <div class="duo-info">
-        <div class="duo-names">
-          <a (click)="navigateToPax(duo.name1); $event.stopPropagation()">{{ utilService.normalizeName(duo.name1) }}</a>
-          &
-          <a (click)="navigateToPax(duo.name2); $event.stopPropagation()">{{ utilService.normalizeName(duo.name2) }}</a>
-        </div>
-        <div class="duo-count">{{ duo.count }} {{ bbShort }}{{ duo.count === 1 ? '' : 's' }} together</div>
+    <div class="duo-card" *ngFor="let duo of duos; let i = index">
+      <button
+        type="button"
+        class="duo-main"
+        [attr.aria-label]="'Compare ' + utilService.normalizeName(duo.name1) + ' and ' + utilService.normalizeName(duo.name2)"
+        (click)="navigateToVs(duo)">
+        <span class="duo-rank">{{ i + 1 }}</span>
+        <span class="duo-avatars">
+          <app-pax-avatar [name]="duo.name1" [size]="56"></app-pax-avatar>
+          <app-pax-avatar [name]="duo.name2" [size]="56" class="second"></app-pax-avatar>
+        </span>
+        <span class="duo-count">
+          <strong>{{ duo.count | number }}</strong>
+          {{ bbShort }}{{ duo.count === 1 ? '' : 's' }} together
+        </span>
+      </button>
+      <div class="duo-names">
+        <button type="button" (click)="navigateToPax(duo.name1)">{{ utilService.normalizeName(duo.name1) }}</button>
+        <span aria-hidden="true">&amp;</span>
+        <button type="button" (click)="navigateToPax(duo.name2)">{{ utilService.normalizeName(duo.name2) }}</button>
       </div>
     </div>
   </div>

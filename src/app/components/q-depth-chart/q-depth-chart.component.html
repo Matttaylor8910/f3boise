@@ -1,13 +1,8 @@
 <div class="q-depth-chart" *ngIf="rows.length; else empty">
   <div class="rows" role="list">
-    <div
-      class="row"
-      role="listitem"
-      *ngFor="let row of rows">
-      <div class="ao-name">
-        <a [routerLink]="['/ao', row.aoRoute]">{{ row.ao }}</a>
-      </div>
-      <div class="track" [attr.data-tooltip]="row.tooltip">
+    <div class="q-row" role="listitem" *ngFor="let row of rows" [attr.title]="row.tooltip">
+      <a class="ao-name" [routerLink]="['/ao', row.aoRoute]">{{ row.ao }}</a>
+      <div class="track">
         <div
           class="bar"
           [class.tier-healthy]="row.tier === 'healthy'"
@@ -16,17 +11,19 @@
           [style.width.%]="row.pct">
         </div>
       </div>
-      <div class="value">{{ row.pct }}%</div>
+      <div class="value">{{ row.pct | number:'1.0-0' }}%</div>
+      <div class="count">{{ row.regularQs }} of {{ row.regularAttenders }}</div>
     </div>
   </div>
 
   <div class="legend">
-    <span class="legend-item"><span class="dot tier-healthy"></span> Healthy (50%+)</span>
-    <span class="legend-item"><span class="dot tier-watch"></span> Watch (30–49%)</span>
-    <span class="legend-item"><span class="dot tier-risk"></span> At risk (&lt;30%)</span>
+    <span class="legend-item"><span class="dot tier-healthy"></span> Healthy, 50%+</span>
+    <span class="legend-item"><span class="dot tier-watch"></span> Watch, 30&ndash;49%</span>
+    <span class="legend-item"><span class="dot tier-risk"></span> At risk, under 30%</span>
+    <span class="legend-note">Regular Qs of regulars</span>
   </div>
 </div>
 
 <ng-template #empty>
-  <div class="q-depth-empty">No data in the trailing 90 days.</div>
+  <div class="q-depth-empty">No beatdowns here in the last 90 days.</div>
 </ng-template>

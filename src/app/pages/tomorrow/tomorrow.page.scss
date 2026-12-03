@@ -1,50 +1,635 @@
-.page-intro {
-  max-width: 1500px;
-  margin: 16px auto 0;
-  padding: 0 16px;
+:host {
+  // the HC pill centres with the Q beside it here
+  --hc-stack-gap: 0;
+}
 
-  h1 {
-    font-weight: bold;
-    margin: 0;
+.page-head .open {
+  color: var(--accent-text);
+}
+
+// One band per start time: the time on the left, every AO meeting then
+// filling the rest of the width.
+.slot {
+  flex-direction: row;
+  align-items: stretch;
+}
+
+.slot-time {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: baseline;
+  gap: 0 6px;
+  width: 148px;
+  padding: 20px;
+  border-right: 1px solid var(--line-soft);
+  background: var(--surface-sunken);
+
+  .hour {
+    font: 700 44px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
   }
 
-  p {
-    margin: 4px 0 0;
-    color: var(--ion-color-medium);
+  .meridiem {
+    font: 600 18px/1 var(--font-cond);
+    color: var(--muted);
+  }
+
+  .slot-count {
+    width: 100%;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--dim);
   }
 }
 
-.tiles {
+// auto-fit, so three AOs share the band in thirds rather than leaving a
+// fourth column empty
+.slot-bds {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
-  align-items: start;
-  max-width: 1500px;
-  margin: 4px auto 0;
+  flex: 1;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  min-width: 0;
+  padding: 16px;
+}
 
-  .tile {
-    ion-card-subtitle {
-      text-transform: none;
-      margin-top: 4px;
+.bd {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-raised, var(--surface));
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+  &.mine {
+    border-color: var(--accent-line);
+    background: var(--surface-featured);
+  }
+
+  &.open {
+    border-style: dashed;
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+  }
+
+  &:hover .bd-link {
+    color: var(--accent-text);
+  }
+
+  // the ring goes round the whole box, since the whole box is the link
+  &:focus-within:has(.bd-link:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.bd-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  align-items: center;
+  min-width: 0;
+}
+
+.bd-icon {
+  grid-row: span 2;
+  align-self: start;
+  margin-top: 2px;
+  font-size: 22px;
+  color: var(--muted);
+}
+
+.bd-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  .badge {
+    flex: none;
+  }
+}
+
+.bd-link {
+  font: 700 22px/1.1 var(--font-cond);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  outline: none;
+
+  // stretched over the box
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+}
+
+.bd-where {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.bd-region {
+  flex: none;
+  white-space: nowrap;
+}
+
+// above the stretched link, so these keep their own taps
+.bd-dir,
+.bd-q a,
+.bd-acts > * {
+  position: relative;
+  z-index: 1;
+}
+
+.bd-dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--muted);
+  text-decoration: none;
+
+  ion-icon {
+    flex: none;
+    font-size: 13px;
+    color: var(--accent-text);
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover span {
+    color: var(--text);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.bd-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  min-height: 36px;
+}
+
+.bd-acts {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.bd-q {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  app-pax-avatar {
+    flex: none;
+  }
+
+  .bd-q-text {
+    min-width: 0;
+  }
+
+  .q-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--dim);
+  }
+
+  a,
+  .q-none {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    text-decoration: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  a:hover {
+    color: var(--accent-text);
+  }
+
+  a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .q-none {
+    color: var(--accent-text);
+  }
+
+  .q-open {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border: 1.5px dashed var(--accent-line);
+    border-radius: 50%;
+    font: 700 15px/1 var(--font-cond);
+    color: var(--accent-text);
+  }
+}
+
+// The week ahead: a band a day, each beatdown a two-line tile
+.week-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 16px;
+
+  h2 {
+    margin: 0;
+    font: 700 28px/1.1 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-text);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      text-decoration: underline;
     }
 
-    .ao-icon {
-      color: var(--ion-color-medium);
-    }
-
-    .q-slot {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .tile-footer-link {
-      margin: 4px 8px 8px;
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
     }
   }
 }
 
-.tile-empty {
-  padding: 24px 16px;
-  color: var(--ion-color-medium);
-  text-align: center;
+.day {
+  .slot-time .hour {
+    text-transform: uppercase;
+  }
+
+  .slot-time .meridiem {
+    text-transform: uppercase;
+  }
+
+  .needs {
+    display: block;
+    margin-top: 2px;
+    color: var(--accent-text);
+  }
+}
+
+.more-days {
+  align-self: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 600 14px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.day-bds {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+}
+
+.wk {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg-raised, var(--surface));
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s;
+
+  &.mine {
+    border-color: var(--accent-line);
+    background: var(--surface-featured);
+  }
+
+  &.open {
+    border-style: dashed;
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+
+    .wk-ao {
+      color: var(--accent-text);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.wk-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.wk-ao {
+  font: 700 18px/1.15 var(--font-cond);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wk-time {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.wk-q {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+
+  app-pax-avatar {
+    flex: none;
+  }
+
+  > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.none {
+    font-weight: 600;
+    color: var(--accent-text);
+  }
+
+  .q-dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border: 1.5px dashed var(--accent-line);
+    border-radius: 50%;
+    font: 700 12px/1 var(--font-cond);
+  }
+}
+
+// One or two AOs at a time: each becomes a row across the band — the place
+// on the left, the Q and the HCs on the right.
+@media (min-width: 1100px) {
+  .slot.sparse {
+    .bd {
+      flex-direction: row;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .bd-top {
+      flex: 1;
+    }
+
+    .bd-bottom {
+      flex: none;
+      gap: 24px;
+      margin-top: 0;
+    }
+
+    .bd-q {
+      max-width: 220px;
+    }
+  }
+}
+
+@media (max-width: 1199px) {
+  .slot-time {
+    width: 124px;
+    padding: 18px 16px;
+
+    .hour {
+      font-size: 38px;
+    }
+  }
+
+  .slot-bds {
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .slot {
+    flex-direction: column;
+  }
+
+  .slot-time {
+    width: auto;
+    padding: 12px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line-soft);
+
+    .hour {
+      font-size: 30px;
+    }
+
+    .slot-count {
+      width: auto;
+      margin: 0 0 0 auto;
+    }
+  }
+
+  .slot-bds {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+
+  .day-bds {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .day .needs {
+    display: inline;
+    margin: 0 0 0 8px;
+  }
+
+  // a thumb-sized tile
+  .wk {
+    min-height: 56px;
+  }
+
+  // the name gets the tile's full width; the time drops under it
+  .wk-top {
+    flex-direction: column;
+    gap: 1px;
+  }
+
+  // a full-height target for a thumb
+  .bd-dir {
+    min-height: 40px;
+    margin: -10px 0;
+  }
+}
+
+.link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 600 14px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+// Loading: the shape of the page, quietly pulsing
+.sk {
+  display: block;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.skeleton {
+  .slot-time .sk {
+    background: var(--line);
+  }
+
+  .sk-hour {
+    width: 84px;
+    height: 40px;
+  }
+
+  .sk-count {
+    width: 48px;
+    height: 12px;
+    margin-top: 10px;
+  }
+
+  .bd:hover {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+
+  .sk-title {
+    width: 60%;
+    height: 22px;
+  }
+
+  .sk-line {
+    width: 85%;
+    height: 12px;
+    margin-top: -4px;
+  }
+
+  .sk-foot {
+    width: 45%;
+    height: 28px;
+    margin-top: 6px;
+    border-radius: 999px;
+  }
+}
+
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
 }

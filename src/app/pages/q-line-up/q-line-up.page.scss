@@ -1,130 +1,186 @@
-// ── tokens: the grid's own palette, light and dark
 :host {
-  --grid-line: rgba(var(--ion-color-medium-rgb), 0.22);
-  --grid-head: var(--ion-card-background, var(--ion-background-color));
-  --grid-weekend: rgba(var(--ion-color-medium-rgb), 0.06);
-  --grid-today: rgba(238, 96, 89, 0.08);
-  --taken-bg: #2e7d32;
-  --taken-fg: #fff;
-  --open-fg: var(--ion-color-medium);
-  --soon-fg: var(--f3-red, #ee6059);
-  --closed-bg: rgba(var(--ion-color-medium-rgb), 0.14);
+  --ao-col-w: 208px;
+  --day-col-min: 118px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :host {
-    --grid-line: rgba(255, 255, 255, 0.1);
-    --grid-weekend: rgba(255, 255, 255, 0.03);
-    --grid-today: rgba(238, 96, 89, 0.14);
-    --taken-bg: #2f8f36;
+.page-head .open {
+  color: var(--accent-text);
+}
+
+// the summary gives way before the week stepper drops to a line of its own
+.page-head > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+// ── week stepper ────────────────────────────────────────────────────────
+.week-nav {
+  flex-wrap: nowrap;
+}
+
+.week-today {
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--line-hover);
+  }
+
+  &:disabled {
+    color: var(--dim);
+    cursor: default;
   }
 }
 
-.lineup {
-  max-width: 1500px;
-  margin: 0 auto;
-  padding-bottom: 24px;
+.week-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--accent-text);
+    }
+  }
 }
 
-// ── intro
-.lineup-intro {
+.week-range {
+  min-width: 112px;
+  padding: 0 8px;
+  font: 700 17px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.week-today,
+.week-step button,
+.pax-filter button,
+.link,
+.day-strip button {
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+// ── filters ─────────────────────────────────────────────────────────────
+.filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
-  padding: 12px 16px 10px;
-
-  .lineup-intro-text {
-    flex: 1 1 320px;
-    min-width: 0;
-  }
-
-  // beside the heading when there's room, a full row under it when not
-  .lineup-filter {
-    flex: 0 1 300px;
-    min-width: 0;
-    padding: 0;
-    --border-radius: 10px;
-  }
-
-  @media (max-width: 700px) {
-    .lineup-filter {
-      flex-basis: 100%;
-    }
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-  }
-
-  p {
-    margin: 4px 0 0;
-    color: var(--ion-color-medium);
-    font-size: 14px;
-    line-height: 1.4;
-
-    a {
-      font-weight: 600;
-      text-decoration: none;
-    }
-  }
-
+  gap: 12px 16px;
 }
 
-.legend {
+.pax-filter {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  margin-top: 10px;
-  font-size: 12px;
-  color: var(--ion-color-medium);
+  flex: 1 1 140px;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  height: 42px;
+  margin-left: auto;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
 
-  .legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
+  &:focus-within {
+    border-color: var(--accent);
   }
 
-  .swatch {
-    width: 12px;
-    height: 12px;
-    border-radius: 4px;
-    box-sizing: border-box;
+  > ion-icon {
+    flex: none;
+    font-size: 16px;
+  }
 
-    &.taken { background: var(--taken-bg); }
-    &.open { border: 1.5px dashed var(--open-fg); }
-    &.soon { border: 1.5px dashed var(--soon-fg); }
-    &.closed { background: var(--closed-bg); }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 14px var(--ion-font-family);
+
+    &::placeholder {
+      color: var(--muted);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface-sunken);
+      color: var(--text);
+    }
   }
 }
 
-// ── the grid
+// ── the grid ────────────────────────────────────────────────────────────
+// Below 1280px the days can't all fit, so the grid scrolls inside its panel
+// in both directions and the header and AO column stay put.
 .grid-scroller {
   overflow: auto;
-  max-height: calc(100vh - 205px);
-  min-height: 240px;
-  border-top: 1px solid var(--grid-line);
-  border-bottom: 1px solid var(--grid-line);
+  max-height: calc(100vh - 112px);
   -webkit-overflow-scrolling: touch;
 }
 
 .grid {
-  // every AO column the same width: at least 140px each, and when there's
-  // room the leftover is shared equally rather than handed to the widest
-  --date-col-w: 84px;
-  --ao-col-w: 140px;
+  width: 100%;
+  min-width: calc(var(--ao-col-w) + 7 * var(--day-col-min));
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
-  width: max(100%, calc(var(--date-col-w) + var(--ao-count, 1) * var(--ao-col-w)));
 
-  th, td {
-    padding: 6px 6px;
-    border-bottom: 1px solid var(--grid-line);
-    text-align: center;
+  th,
+  td {
+    border-top: 1px solid var(--line-soft);
+    background: var(--surface);
+    font-weight: 400;
     vertical-align: middle;
   }
 
@@ -132,121 +188,175 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    padding: 10px 8px;
-    background: var(--grid-head);
-    border-bottom: 2px solid var(--grid-line);
-    font-size: 13px;
-    font-weight: 700;
+    padding: 12px 8px 10px;
+    border-top: 0;
+    border-bottom: 1px solid var(--line);
+    text-align: center;
     white-space: nowrap;
 
-    a {
-      color: var(--ion-text-color);
-      text-decoration: none;
-    }
-  }
-
-  td {
-    overflow: hidden;
-  }
-
-  // the date column stays put while the AOs scroll
-  .date-col {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    width: var(--date-col-w);
-    padding-left: 12px;
-    background-color: var(--grid-head);
-    border-right: 1px solid var(--grid-line);
-    text-align: left;
-    white-space: nowrap;
-  }
-
-  thead .date-col {
-    z-index: 3;
-  }
-
-  tbody .date-col {
     .dow {
       display: block;
       font-size: 11px;
       font-weight: 700;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--ion-color-medium);
+      color: var(--muted);
     }
 
-    .day {
+    .num {
       display: block;
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.1;
+      margin-top: 2px;
+      font: 700 28px/1 var(--font-cond);
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+
+    .tally {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--dim);
+
+      &.has-open {
+        color: var(--accent-text);
+      }
+    }
+
+    &.past .num,
+    &.past .dow {
+      color: var(--dim);
+    }
+
+    &.today {
+      box-shadow: inset 0 3px 0 var(--accent);
+
+      .dow {
+        color: var(--accent-text);
+      }
     }
   }
 
-  tr.weekend td {
-    background: var(--grid-weekend);
+  // the AO column stays put while the days scroll under it
+  .ao-col {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: var(--ao-col-w);
+    padding: 8px 12px 8px 20px;
+    border-right: 1px solid var(--line-soft);
+    text-align: left;
   }
 
-  tr.today {
+  thead .ao-col {
+    z-index: 3;
+    vertical-align: bottom;
+  }
+
+  tbody td {
+    height: 56px;
+    padding: 6px;
+  }
+
+  tbody tr:first-child {
+    th,
     td {
-      background: var(--grid-today);
-    }
-
-    .date-col .dow {
-      color: var(--f3-red, #ee6059);
+      border-top: 0;
     }
   }
 
-  // The row tints are translucent. The sticky date column has chips sliding
-  // under it, so it keeps a solid base and takes the tint as an overlay.
-  tbody .date-col {
-    background-color: var(--grid-head);
-  }
-  tr.weekend .date-col {
-    background-image: linear-gradient(var(--grid-weekend), var(--grid-weekend));
-  }
-  tr.today .date-col {
-    background-image: linear-gradient(var(--grid-today), var(--grid-today));
+  .today {
+    background: var(--surface-featured);
   }
 
-  .hidden {
-    display: none;
+  tbody tr:hover {
+    th,
+    td:not(.today) {
+      background: var(--surface-sunken);
+    }
+  }
+
+  tr.mine .ao-col {
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 
   td.dimmed .cell {
-    opacity: 0.25;
+    opacity: 0.28;
+  }
+
+  td.past .cell.taken {
+    opacity: 0.6;
   }
 }
 
-// ── cells
+.ao-name {
+  display: block;
+  font: 700 19px/1.15 var(--font-cond);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.ao-sub {
+  display: block;
+  margin-top: 1px;
+  font-size: 12px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ── cells ───────────────────────────────────────────────────────────────
 .cell {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
+  gap: 8px;
   box-sizing: border-box;
   width: 100%;
-  min-height: 34px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.2;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 8px 0 6px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: 600 13px/1.2 var(--ion-font-family);
   text-decoration: none;
 
   & + & {
     margin-top: 4px;
   }
 
-  &.taken {
-    background: var(--taken-bg);
-    color: var(--taken-fg);
-    padding-left: 4px;
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
 
+  // co-Qs share the cell without doubling the row
+  &.taken:not(:only-child) {
+    min-height: 30px;
+  }
+
+  &.taken {
     app-pax-avatar {
-      flex-shrink: 0;
+      flex: none;
+      pointer-events: none;
     }
 
     .name {
@@ -254,49 +364,372 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
+    &:hover {
+      border-color: var(--line-hover);
+      background: var(--surface);
+    }
+
+    &.me {
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+    }
   }
 
+  // nobody's signed up: a dashed tile that turns into "Claim" under the pointer
   &.open {
-    background: none;
-    border: 1.5px dashed var(--open-fg);
-    color: var(--open-fg);
+    justify-content: center;
+    gap: 5px;
+    padding: 0 6px;
+    border-style: dashed;
+    border-color: var(--line-hover);
+    color: var(--muted);
+    white-space: nowrap;
     cursor: pointer;
+    transition: border-color 0.15s, background-color 0.15s, color 0.15s;
 
     ion-icon {
-      font-size: 14px;
+      flex: none;
+      font-size: 15px;
+    }
+
+    .slack,
+    .hover {
+      display: none;
     }
 
     &.soon {
-      border-color: var(--soon-fg);
-      color: var(--soon-fg);
+      border-color: var(--accent-line);
+      color: var(--accent-text);
+    }
+
+    &:hover,
+    &:focus-visible {
       border-style: solid;
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+
+      .plus,
+      .rest {
+        display: none;
+      }
+
+      .slack,
+      .hover {
+        display: inline;
+      }
     }
   }
 
-  &.closed {
-    background: var(--closed-bg);
-    color: var(--ion-color-medium);
+  &.closed,
+  &.missed {
+    display: block;
+    padding: 0 8px;
+    font-size: 12px;
     font-weight: 500;
+    line-height: 37px;
+    text-align: center;
+    color: var(--dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &.closed {
+    background: var(--surface-sunken);
   }
 }
 
-// ── the rest
-.empty {
-  padding: 40px 16px;
-  text-align: center;
-  color: var(--ion-color-medium);
-
-  ion-icon {
-    font-size: 36px;
-  }
-
-  p {
-    margin: 8px 0 0;
-  }
-}
-
-.load-more {
+// ── legend ──────────────────────────────────────────────────────────────
+.legend {
   display: flex;
-  justify-content: center;
-  padding: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+
+  .key {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .swatch {
+    box-sizing: border-box;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+
+    &.taken {
+      border-radius: 50%;
+      background: var(--text-2);
+    }
+
+    &.open {
+      border: 1.5px dashed var(--line-hover);
+    }
+
+    &.soon {
+      border: 1.5px dashed var(--accent);
+    }
+
+    &.closed {
+      border: 1px solid var(--line);
+      background: var(--surface-sunken);
+    }
+  }
+
+  .how {
+    margin-left: auto;
+
+    a {
+      font-weight: 600;
+    }
+  }
+}
+
+.link {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 600 14px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+// ── loading ─────────────────────────────────────────────────────────────
+.sk {
+  display: block;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk-name {
+  width: 120px;
+  height: 18px;
+}
+
+.sk-sub {
+  width: 72px;
+  height: 10px;
+  margin-top: 6px;
+}
+
+.sk-cell {
+  height: 40px;
+}
+
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+// The phone pieces step aside until there's a phone
+.day-strip,
+.day-list {
+  display: none;
+}
+
+// Room for all seven days: the panel stops scrolling and the header sticks to
+// the page instead. `clip` rounds the corners without becoming a scroller.
+@media (min-width: 1280px) {
+  .grid-panel {
+    overflow: clip;
+  }
+
+  .grid-scroller {
+    overflow: visible;
+    max-height: none;
+  }
+
+  .grid {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1500px) {
+  :host {
+    --ao-col-w: 248px;
+  }
+}
+
+@media (max-width: 1279px) {
+  :host {
+    --ao-col-w: 168px;
+  }
+
+  .grid .ao-col {
+    padding-left: 16px;
+  }
+}
+
+// ── phones: one day at a time ───────────────────────────────────────────
+@media (max-width: 767px) {
+  .grid-scroller {
+    display: none;
+  }
+
+  .week-nav {
+    width: 100%;
+  }
+
+  .week-step {
+    flex: 1;
+    justify-content: space-between;
+
+    button {
+      width: 40px;
+      height: 38px;
+    }
+  }
+
+  .pax-filter {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .filters .seg {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    button {
+      height: 38px;
+    }
+  }
+
+  .day-strip {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-sunken);
+
+    button {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: 0;
+      padding: 8px 0 6px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+
+      .dow {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .num {
+        font: 700 24px/1 var(--font-cond);
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+      }
+
+      .flag {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+
+        &.has-open {
+          background: var(--accent);
+        }
+      }
+
+      &.today .dow {
+        color: var(--accent-text);
+      }
+
+      &.on {
+        background: var(--surface);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+      }
+    }
+  }
+
+  .day-list {
+    display: block;
+
+    .row:first-child {
+      border-top: 0;
+    }
+
+    .row.mine {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .row-end {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      max-width: 55%;
+    }
+
+    .cell {
+      width: auto;
+      max-width: 100%;
+
+      & + .cell {
+        margin-top: 0;
+      }
+
+      &.taken {
+        padding-right: 0;
+      }
+
+      &.open {
+        padding: 0 12px;
+        border-style: solid;
+        border-color: var(--line);
+        color: var(--text);
+
+        &.soon {
+          border-color: var(--accent-line);
+          background: var(--accent-soft);
+          color: var(--accent-soft-text);
+        }
+      }
+    }
+  }
+
+  .legend {
+    .key {
+      display: none;
+    }
+
+    .how {
+      margin-left: 0;
+      line-height: 1.45;
+    }
+  }
 }

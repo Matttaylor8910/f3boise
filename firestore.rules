@@ -178,6 +178,36 @@ service cloud.firestore {
       allow get: if true;
     }
 
+    /**
+     * Region events (convergences, CSAUPs, 2nd F, service). Anyone can read
+     * them. Any confirmed PAX can post one; after that it's his to change,
+     * and admins and Nantans can tidy up anyone's.
+     */
+    function validEvent() {
+      return request.resource.data.title is string &&
+          request.resource.data.title.size() > 0 &&
+          request.resource.data.title.size() <= 140 &&
+          request.resource.data.start is string &&
+          request.resource.data.start.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2})?$');
+    }
+
+    function postedEvent() {
+      return resource.data.createdBy
+          in [request.auth.uid, request.auth.token.get('email', '')];
+    }
+
+    match /events/{eventId} {
+      allow read: if true;
+      allow create: if verified() && validEvent() &&
+          request.resource.data.createdBy
+              in [request.auth.uid, request.auth.token.get('email', '')];
+      allow update: if verified() && validEvent() &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          (postedEvent() || isElevatedActor(request.auth.uid));
+      allow delete: if verified() &&
+          (postedEvent() || isElevatedActor(request.auth.uid));
+    }
+
     /** Default: deny until a collection is enumerated above */
     match /{document=**} {
       allow read, write: if false;

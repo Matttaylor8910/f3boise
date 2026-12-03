@@ -17,6 +17,8 @@ interface NavigationItem {
   label: string;
   route: string;
   icon: string;
+  /** The filled icon, shown while the item is the current page. */
+  activeIcon?: string;
   /** URL prefixes that count as "inside" this item. */
   matches: string[];
   isActive: boolean;
@@ -36,6 +38,16 @@ interface SearchEntry {
   route: string;
 }
 
+/** A match, with the name cut around the part that was typed. */
+interface SearchResult {
+  entry: SearchEntry;
+  pre: string;
+  hit: string;
+  post: string;
+  /** Starts a new kind (AOs, then PAX), so it gets a heading. */
+  first: boolean;
+}
+
 @Component({
   selector: 'app-sidebar',
   templateUrl: './sidebar.component.html',
@@ -52,12 +64,16 @@ export class SidebarComponent implements OnInit, OnDestroy {
   // Routes that should hide sidebar (public static pages and special views)
   private staticPages = ['/', '/fng', '/workouts'];
 
-  /** The things people check on daily or weekly. */
+  /**
+   * The things people check on daily or weekly, in the order they ask:
+   * what's going on, where do I post, what's coming up, how are we doing.
+   */
   mainItems: NavigationItem[] = [
     {
-      label: 'Home',
+      label: 'Today',
       route: '/stats',
-      icon: 'home-outline',
+      icon: 'sunny-outline',
+      activeIcon: 'sunny',
       matches: ['/stats'],
       isActive: false,
     },
@@ -65,20 +81,31 @@ export class SidebarComponent implements OnInit, OnDestroy {
       label: 'Workouts',
       route: '/tomorrow',
       icon: 'location-outline',
-      matches: ['/tomorrow', '/q-line-up', '/calendar', '/map'],
+      activeIcon: 'location',
+      matches: ['/tomorrow', '/q-line-up', '/map'],
+      isActive: false,
+    },
+    {
+      label: 'Events',
+      route: '/calendar',
+      icon: 'calendar-outline',
+      activeIcon: 'calendar',
+      matches: ['/calendar'],
       isActive: false,
     },
     {
       label: 'Stats',
       route: '/aos',
       icon: 'stats-chart-outline',
-      matches: ['/aos', '/ao/', '/region/', '/dd/'],
+      activeIcon: 'stats-chart',
+      matches: ['/aos', '/ao/', '/region/', '/dd/', '/pax/'],
       isActive: false,
     },
     {
       label: 'Backblasts',
       route: '/backblasts',
       icon: 'document-text-outline',
+      activeIcon: 'document-text',
       matches: ['/backblasts'],
       isActive: false,
     },
@@ -86,6 +113,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       label: 'Challenges',
       route: '/challenges',
       icon: 'trophy-outline',
+      activeIcon: 'trophy',
       matches: ['/challenges'],
       isActive: false,
     },
@@ -164,7 +192,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
         {
           label: 'Workouts & schedule',
           route: '/workouts',
-          icon: 'calendar-outline',
+          icon: 'map-outline',
           matches: ['/workouts'],
           isActive: false,
         },
@@ -190,8 +218,15 @@ export class SidebarComponent implements OnInit, OnDestroy {
   @ViewChild('paxSearchInput') paxSearchInput?: ElementRef<HTMLInputElement>;
   paxSearchOpen = false;
   paxSearchQuery = '';
-  paxSearchResults: SearchEntry[] = [];
+  paxSearchResults: SearchResult[] = [];
   paxSearchLoading = false;
+  /** The roster couldn't be fetched: only AOs can be found for now. */
+  paxSearchFailed = false;
+  /** The result the arrow keys are on; Enter opens it. */
+  activeIndex = 0;
+  /** There were more matches than the list shows. */
+  moreResults = false;
+  readonly skeletons = [0, 1, 2, 3, 4, 5];
   private allPaxEntries: SearchEntry[] = [];
   private aoEntries: SearchEntry[] = [];
   private readonly maxPaxResults = 30;
@@ -205,6 +240,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       private readonly challengesService: ChallengesService,
       private readonly paxService: PaxService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly host: ElementRef<HTMLElement>,
   ) {}
 
   ngOnInit() {
@@ -247,8 +283,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
             .subscribe(() => {
               // Use setTimeout to ensure router URL is updated
               setTimeout(() => {
-                this.updateActiveStates();
                 this.checkIfShouldHide();
+                this.updateActiveStates();
               }, 0);
             });
 
@@ -318,57 +354,182 @@ export class SidebarComponent implements OnInit, OnDestroy {
     }
   }
 
-  async togglePaxSearch() {
-    this.paxSearchOpen = !this.paxSearchOpen;
-    if (!this.paxSearchOpen) {
-      this.paxSearchQuery = '';
-      this.paxSearchResults = [];
+  /** Results are showing in place of the menu. */
+  get searching(): boolean {
+    return !!this.paxSearchQuery.trim();
+  }
+
+  /**
+   * "/" (when not typing somewhere) or Cmd/Ctrl-K jumps to the search field;
+   * Esc closes the drawer on a phone.
+   */
+  @HostListener('document:keydown', ['$event'])
+  handleShortcut(event: KeyboardEvent) {
+    if (this.shouldHide || event.defaultPrevented) return;
+
+    if (event.key === 'Escape') {
+      if (this.isMobile && this.isOpen && !this.searching) this.close();
       return;
     }
 
-    // Focus the input once it renders
-    setTimeout(() => this.paxSearchInput?.nativeElement?.focus(), 0);
+    const commandK =
+        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k';
+    const slash = event.key === '/' && !event.metaKey && !event.ctrlKey &&
+        !event.altKey && !this.isTyping(event.target);
+    if (!commandK && !slash) return;
+    // leave the shortcut alone while a dialog is up
+    if (document.querySelector('ion-modal, ion-popover, ion-alert')) return;
 
-    if (this.allPaxEntries.length === 0) {
-      this.paxSearchLoading = true;
-      try {
-        const allPax = await this.paxService.getAllData();
-        this.allPaxEntries =
-            allPax
-                .map((pax): SearchEntry => ({
-                       name: pax.name,
-                       normalizedName: this.utilService.normalizeName(pax.name),
-                       kind: 'PAX',
-                       route: `/pax/${pax.name.toLowerCase()}`,
-                     }))
-                .sort((a, b) => a.normalizedName.localeCompare(b.normalizedName));
-      } finally {
-        this.paxSearchLoading = false;
-      }
+    event.preventDefault();
+    this.sidebarService.open();
+    // the drawer has to be on screen before it can take focus
+    setTimeout(() => {
+      const input = this.paxSearchInput?.nativeElement;
+      input?.focus();
+      input?.select();
+    }, this.isMobile ? 60 : 0);
+  }
+
+  private isTyping(target: EventTarget|null): boolean {
+    const el = target as HTMLElement | null;
+    if (!el || !el.tagName) return false;
+    return ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) ||
+        el.isContentEditable || !!el.closest?.('ion-input, ion-textarea, ion-searchbar');
+  }
+
+  /** Load the roster the first time the search field is used. */
+  async openPaxSearch() {
+    this.paxSearchOpen = true;
+    if (this.allPaxEntries.length > 0 || this.paxSearchLoading) return;
+
+    this.paxSearchLoading = true;
+    this.paxSearchFailed = false;
+    try {
+      const allPax = await this.paxService.getAllData();
+      this.allPaxEntries =
+          allPax
+              .map((pax): SearchEntry => ({
+                     name: pax.name,
+                     normalizedName: this.utilService.normalizeName(pax.name),
+                     kind: 'PAX',
+                     route: `/pax/${pax.name.toLowerCase()}`,
+                   }))
+              .sort((a, b) => a.normalizedName.localeCompare(b.normalizedName));
+    } catch {
+      // AOs still search; the roster gets another try on the next focus
+      this.paxSearchFailed = true;
+    } finally {
+      this.paxSearchLoading = false;
     }
     this.filterPaxResults();
   }
 
-  filterPaxResults() {
-    const query = this.paxSearchQuery.toLowerCase().trim();
-    if (!query) {
-      this.paxSearchResults = [];
-      return;
-    }
-    const matches = (entry: SearchEntry) =>
-        entry.normalizedName.toLowerCase().includes(query);
-    // AOs first (there are only a few), then PAX
-    this.paxSearchResults = [
-      ...this.aoEntries.filter(matches),
-      ...this.allPaxEntries.filter(matches),
-    ].slice(0, this.maxPaxResults);
-  }
-
-  selectPax(entry: SearchEntry) {
+  clearPaxSearch(refocus = false) {
     this.paxSearchOpen = false;
     this.paxSearchQuery = '';
     this.paxSearchResults = [];
-    this.navigate(entry.route);
+    this.activeIndex = 0;
+    this.moreResults = false;
+    if (refocus) this.paxSearchInput?.nativeElement?.focus();
+  }
+
+  /** Arrows walk the results, Enter opens one, Esc backs out. */
+  onSearchKey(event: KeyboardEvent) {
+    const count = this.paxSearchResults.length;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowUp':
+        if (!count) return;
+        event.preventDefault();
+        this.activeIndex = event.key === 'ArrowDown' ?
+            (this.activeIndex + 1) % count :
+            (this.activeIndex - 1 + count) % count;
+        this.scrollActiveIntoView();
+        break;
+      case 'Home':
+      case 'End':
+        if (!count) return;
+        event.preventDefault();
+        this.activeIndex = event.key === 'Home' ? 0 : count - 1;
+        this.scrollActiveIntoView();
+        break;
+      case 'Enter': {
+        const result = this.paxSearchResults[this.activeIndex];
+        if (result) {
+          event.preventDefault();
+          this.selectPax(result.entry);
+        }
+        break;
+      }
+      case 'Escape':
+        event.preventDefault();
+        if (this.paxSearchQuery) {
+          this.clearPaxSearch();
+        } else {
+          this.paxSearchInput?.nativeElement?.blur();
+        }
+        break;
+    }
+  }
+
+  private scrollActiveIntoView() {
+    setTimeout(() => this.scrollToItem(`#sidebar-result-${this.activeIndex}`));
+  }
+
+  filterPaxResults() {
+    const query = this.paxSearchQuery.toLowerCase().trim();
+    this.activeIndex = 0;
+    if (!query) {
+      this.paxSearchResults = [];
+      this.moreResults = false;
+      return;
+    }
+    // names that start with what was typed, then words that do, then the rest
+    const rank = (entry: SearchEntry) => {
+      const at = entry.normalizedName.toLowerCase().indexOf(query);
+      if (at < 0) return -1;
+      if (at === 0) return 0;
+      return /[\s\-_.']/.test(entry.normalizedName[at - 1]) ? 1 : 2;
+    };
+    const pick = (entries: SearchEntry[]) =>
+        entries.map(entry => ({entry, rank: rank(entry)}))
+            .filter(match => match.rank >= 0)
+            .sort((a, b) => a.rank - b.rank)
+            .map(match => match.entry);
+    // AOs first (there are only a few), then PAX
+    const all = [...pick(this.aoEntries), ...pick(this.allPaxEntries)];
+    this.moreResults = all.length > this.maxPaxResults;
+    this.paxSearchResults =
+        all.slice(0, this.maxPaxResults).map((entry, index, list) => {
+          const name = entry.normalizedName;
+          const at = name.toLowerCase().indexOf(query);
+          return {
+            entry,
+            pre: name.slice(0, at),
+            hit: name.slice(at, at + query.length),
+            post: name.slice(at + query.length),
+            first: index === 0 || list[index - 1].kind !== entry.kind,
+          };
+        });
+  }
+
+  selectPax(entry: SearchEntry, event?: Event) {
+    this.goFromSearch(entry.route, event);
+  }
+
+  /** Leave the search for a page; plain clicks stay inside the app. */
+  goFromSearch(route: string, event?: Event) {
+    const mouse = event as MouseEvent | undefined;
+    // let Cmd/Ctrl-click open a new tab the way a link should
+    if (mouse && (mouse.metaKey || mouse.ctrlKey || mouse.shiftKey)) return;
+    event?.preventDefault();
+    this.clearPaxSearch();
+    this.paxSearchInput?.nativeElement?.blur();
+    this.navigate(route);
+  }
+
+  trackByResult(index: number, result: SearchResult): string {
+    return result.entry.kind + result.entry.name;
   }
 
   navigate(route: string) {
@@ -380,6 +541,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
       this.updateActiveStates();
     });
     this.close();
+  }
+
+  isCollapsed(group: NavGroup): boolean {
+    return group.collapsed;
   }
 
   toggleGroup(group: NavGroup, event: Event) {
@@ -426,8 +591,17 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
     this.mainItems.forEach(item => item.isActive = isInside(item));
     for (const group of this.groups) {
+      const before = group.items.find(item => item.isActive)?.route;
       group.items.forEach(item => item.isActive = isInside(item));
+      const now = group.items.find(item => item.isActive)?.route;
+      // arriving on a page inside a folded group opens it, so the current
+      // page is always marked somewhere in the menu
+      if (now && now !== before && !this.shouldHide) {
+        group.collapsed = false;
+      }
     }
+
+    this.revealCurrent();
 
     // Highlight the pinned AO when viewing its page
     this.activeAo = '';
@@ -439,6 +613,29 @@ export class SidebarComponent implements OnInit, OnDestroy {
         // If decoding fails, use as-is (already decoded)
       }
       this.activeAo = aoNameFromUrl.replace(/\+/g, ' ').toLowerCase().trim();
+    }
+  }
+
+  /** On a short window the current page's link can be scrolled out of view. */
+  private revealCurrent() {
+    setTimeout(() => this.scrollToItem('[aria-current="page"]'), 250);
+  }
+
+  /**
+   * Scroll the menu (and only the menu: scrollIntoView would also drag the
+   * page sideways while the drawer is off screen) so an item shows.
+   */
+  private scrollToItem(selector: string) {
+    const scroller = this.host.nativeElement.querySelector<HTMLElement>(
+        '.sidebar-scrollable');
+    const item = scroller?.querySelector<HTMLElement>(selector);
+    if (!scroller || !item) return;
+    const box = scroller.getBoundingClientRect();
+    const at = item.getBoundingClientRect();
+    if (at.top < box.top) {
+      scroller.scrollTop -= box.top - at.top + 8;
+    } else if (at.bottom > box.bottom) {
+      scroller.scrollTop += at.bottom - box.bottom + 8;
     }
   }
 

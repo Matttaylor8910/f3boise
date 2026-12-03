@@ -1,117 +1,144 @@
 .duos-grid-content {
-  --background: var(--ion-background-color, #f5f5f5);
-  padding: 16px;
+  --background: var(--bg);
+}
+
+.duos-intro {
+  margin: 0;
+  padding: 18px 20px 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
 .duos-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+  padding: 16px 20px 24px;
 }
 
 .duo-card {
-  background: var(--ion-card-background, var(--ion-background-color, white));
-  border: 3px solid var(--ion-color-primary, #007bff);
-  border-radius: 12px;
-  padding: 0;
-  text-align: center;
-  position: relative;
-  min-height: 200px;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   overflow: hidden;
-  transition: all 0.2s ease;
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 123, 255, 0.4);
-    border-color: var(--ion-color-primary-shade, #0056b3);
+    border-color: var(--line-hover);
+  }
+
+  &:first-child {
+    border-color: var(--accent-line);
+    background: var(--surface-featured);
+  }
+}
+
+.duo-main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 16px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    border-radius: 14px;
   }
 }
 
 .duo-rank {
   position: absolute;
-  top: 8px;
-  right: 8px;
-  background: var(--ion-color-primary, #007bff);
-  color: var(--ion-color-primary-contrast, white);
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 1rem;
-  z-index: 2;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  top: 12px;
+  left: 14px;
+  font: 700 22px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
 }
 
-.duo-image-container {
-  flex: 1;
-  position: relative;
-  background: linear-gradient(135deg, var(--ion-color-primary, #007bff), var(--ion-color-primary-shade, #0056b3));
+.duo-avatars {
   display: flex;
+
+  // overlap the pair slightly to sell the "duo" look
+  .second {
+    margin-left: -14px;
+  }
+
+  app-pax-avatar {
+    border: 3px solid var(--surface);
+    border-radius: 50%;
+  }
+}
+
+.duo-count {
+  font-size: 13px;
+  color: var(--muted);
+
+  strong {
+    display: block;
+    font: 700 34px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+}
+
+.duo-names {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  min-height: 140px;
+  gap: 0 6px;
+  margin-top: auto;
+  padding: 6px 12px 12px;
+  font-size: 14px;
+  color: var(--dim);
 
-  .duo-avatar {
+  button {
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--accent-text);
+    font: 600 14px var(--ion-font-family);
     cursor: pointer;
-    z-index: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 
-    &.second {
-      // overlap the pair of avatars slightly to sell the "duo" look
-      margin-left: -16px;
-      z-index: 0;
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-radius: 4px;
     }
   }
 }
 
-.duo-info {
-  padding: 16px;
-  background: var(--ion-card-background, var(--ion-background-color, white));
-  flex: 1;
-
-  .duo-names {
-    font-weight: bold;
-    font-size: 1.1rem;
-    color: var(--ion-text-color, #333);
-    margin-bottom: 4px;
-
-    a {
-      cursor: pointer;
-      color: var(--ion-color-primary, #007bff);
-    }
+@media (max-width: 767px) {
+  .duos-intro {
+    padding: 14px 14px 0;
   }
 
-  .duo-count {
-    color: var(--ion-color-step-600, var(--ion-color-medium, #666));
-    font-size: 1rem;
-    font-weight: 500;
-  }
-}
-
-@media (max-width: 768px) {
   .duos-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 12px 14px 20px;
   }
 
-  .duo-card {
-    min-height: 180px;
-  }
-
-  .duo-image-container {
-    min-height: 120px;
-  }
-
-  .duo-avatar ::ng-deep ion-avatar {
-    width: 56px;
-    height: 56px;
+  .duo-names button {
+    min-height: 40px;
   }
 }

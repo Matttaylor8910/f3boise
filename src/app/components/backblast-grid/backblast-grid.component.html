@@ -1,40 +1,42 @@
-<ng-container *ngIf="backblasts?.length">
-  <h2 class="space-before" *ngIf="title">
-    {{ title }} <span *ngIf="count">({{ count }})</span>
-  </h2>
-  <div
-    class="day-pills"
-    role="group"
-    aria-label="Filter backblasts by day of week"
-    *ngIf="dayFilter && dayPills.length > 1"
-  >
-    <button
-      type="button"
-      class="day-pill"
-      [class.active]="selectedDay === null"
-      [attr.aria-pressed]="selectedDay === null"
-      (click)="selectDay(null)"
+<section class="panel bb-list" *ngIf="backblasts?.length">
+  <div class="panel-head" *ngIf="title || showDays">
+    <div class="bb-list-title">
+      <h2 *ngIf="title">
+        {{ title }} <span class="bb-list-n" *ngIf="count">{{ count | number }}</span>
+      </h2>
+      <p *ngIf="limit && matching > limit">
+        Showing the latest {{ limit }} of {{ matching }}
+      </p>
+    </div>
+    <div
+      class="seg"
+      role="group"
+      aria-label="Filter backblasts by day of week"
+      *ngIf="showDays"
     >
-      All
-    </button>
-    <button
-      type="button"
-      class="day-pill"
-      *ngFor="let pill of dayPills; trackBy: trackByDay"
-      [class.active]="selectedDay === pill.day"
-      [attr.aria-pressed]="selectedDay === pill.day"
-      (click)="selectDay(pill.day)"
-    >
-      {{ pill.label }} <span class="day-pill-count">{{ pill.count }}</span>
-    </button>
-    <span class="day-pills-note" *ngIf="limit && matching > limit">
-      Showing the latest {{ limit }} of {{ matching }}
-    </span>
+      <button
+        type="button"
+        [class.on]="selectedDay === null"
+        [attr.aria-pressed]="selectedDay === null"
+        (click)="selectDay(null)"
+      >
+        All
+      </button>
+      <button
+        type="button"
+        *ngFor="let pill of dayPills; trackBy: trackByDay"
+        [class.on]="selectedDay === pill.day"
+        [attr.aria-pressed]="selectedDay === pill.day"
+        (click)="selectDay(pill.day)"
+      >
+        {{ pill.label }} <span class="n">{{ pill.count }}</span>
+      </button>
+    </div>
   </div>
-  <div class="backblasts-container">
+  <div class="bb-rows" [class.headless]="!title && !showDays">
     <app-backblast-card
       *ngFor="let backblast of visible; trackBy: trackByBackblast"
       [backblast]="backblast"
     ></app-backblast-card>
   </div>
-</ng-container>
+</section>

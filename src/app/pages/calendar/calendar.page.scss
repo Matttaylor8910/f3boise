@@ -1,24 +1,869 @@
-.calendar-container {
-  height: 100%;
+// One colour per kind of event, used by dots, chips and swatches alike
+.k-fitness {
+  --kind: var(--accent);
+}
 
-  @media (prefers-color-scheme: dark) {
-    iframe {
-      filter: invert(.9) saturate(0.5) hue-rotate(145deg);
+.k-fellowship {
+  --kind: var(--blue);
+}
+
+.k-faith {
+  --kind: var(--gold);
+}
+
+.k-service {
+  --kind: var(--green);
+}
+
+.k-other {
+  --kind: var(--dim);
+}
+
+.swatch {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--kind, var(--dim));
+}
+
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+// ----- phone toolbar -----
+ion-toolbar .add-event {
+  --background: var(--accent);
+  --color: var(--accent-ink);
+  --padding-start: 12px;
+  --padding-end: 14px;
+  height: 36px;
+  margin-right: 8px;
+  font-size: 14px;
+}
+
+// ----- buttons -----
+.solid-button,
+.ghost-button,
+.add-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font: 600 14px var(--ion-font-family);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+
+  ion-icon {
+    font-size: 17px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.solid-button,
+.add-button {
+  border: none;
+  background: var(--accent);
+  color: var(--accent-ink);
+
+  &:hover {
+    background: var(--accent-hover);
+  }
+}
+
+.ghost-button {
+  border: 1px solid var(--line-3);
+  background: var(--surface);
+  color: var(--text);
+
+  &:hover {
+    border-color: var(--line-hover);
+    background: var(--surface-sunken);
+  }
+}
+
+// ----- page head -----
+.page-head .actions {
+  gap: 12px;
+}
+
+.month-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-2);
+    font: 600 13px var(--ion-font-family);
+    cursor: pointer;
+    transition: background-color 0.15s, color 0.15s;
+
+    &:hover:not(:disabled) {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      color: var(--dim);
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .nav-arrow {
+    width: 38px;
+    font-size: 17px;
+  }
+
+  .nav-today {
+    padding: 0 12px;
+  }
+}
+
+// ----- filter -----
+.filters {
+  display: flex;
+  min-width: 0;
+
+  .seg {
+    max-width: 100%;
+  }
+
+  .seg button.none:not(.on) {
+    color: var(--dim);
+  }
+}
+
+// ----- layout: calendar beside the featured event and the list -----
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'next'
+    'month'
+    'agenda';
+  gap: 24px;
+}
+
+.next {
+  grid-area: next;
+}
+
+.month {
+  grid-area: month;
+}
+
+.agenda {
+  grid-area: agenda;
+}
+
+@media (min-width: 1400px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'month next'
+      'month agenda';
+
+    &.no-next {
+      grid-template-rows: minmax(0, 1fr);
+      grid-template-areas: 'month agenda';
     }
   }
 }
-// The button shares a row with the workouts tabs: on a phone it shrinks to
-// a plus so the tab labels keep their room.
-.add-event-icon {
-  display: none;
+
+// ----- the featured event -----
+.next {
+  gap: 14px;
+  padding: 18px 20px 20px;
+  border-color: var(--accent-line);
+  background: var(--surface-featured);
 }
 
-@media (max-width: 520px) {
-  .add-event-icon {
-    display: inline-block;
+.next-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .kind {
+    margin-left: auto;
+  }
+}
+
+.next-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.next-main {
+  flex: 1;
+  min-width: 0;
+
+  h2 {
+    margin: 0;
+    font: 700 30px/1.05 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+}
+
+.next-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  font-size: 14px;
+  color: var(--text-2);
+
+  .fact {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
 
-  .add-event-label {
+  ion-icon {
+    flex: none;
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  .clip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.next-desc {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.next-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+// ----- date block: month, day number, weekday -----
+.date-block {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 48px;
+  padding: 6px 0 5px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  line-height: 1;
+
+  .mon,
+  .dow {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .mon {
+    color: var(--accent-text);
+  }
+
+  .num {
+    margin: 2px 0 1px;
+    font: 700 24px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  &.big {
+    width: 68px;
+    padding: 9px 0 8px;
+    border: 1px solid var(--accent-line);
+    border-radius: 14px;
+    background: var(--surface);
+
+    .mon,
+    .dow {
+      font-size: 11px;
+    }
+
+    .num {
+      margin: 3px 0 2px;
+      font-size: 38px;
+    }
+  }
+}
+
+// ----- the month -----
+.month {
+  // the grid stretches to match the column beside it
+  min-height: 0;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-soft);
+
+  > span {
+    padding: 10px 10px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .short {
     display: none;
+  }
+}
+
+.month-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: minmax(104px, 1fr);
+}
+
+.day {
+  position: relative;
+  min-width: 0;
+  border-top: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line-soft);
+
+  &:nth-child(7n + 1) {
+    border-left: none;
+  }
+
+  &:nth-child(-n + 7) {
+    border-top: none;
+  }
+
+  &.outside {
+    background: var(--surface-sunken);
+  }
+}
+
+// the whole square picks the day; event names sit on top of it
+.day-hit {
+  position: absolute;
+  inset: 0;
+  // a button centres what's in it unless told otherwise
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 7px 8px;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: 600 13px var(--ion-font-family);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s;
+
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    border-radius: 12px;
+  }
+
+  .dots {
+    display: none;
+  }
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.day.outside .day-hit {
+  color: var(--dim);
+  font-weight: 500;
+
+  &:hover {
+    background: var(--surface-3);
+  }
+}
+
+.day.past:not(.outside) .day-hit {
+  color: var(--muted);
+}
+
+.day.today .day-hit .num {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+
+.day.selected .day-hit {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.chips {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 36px 5px 6px;
+  // gaps between the names still pick the day
+  pointer-events: none;
+}
+
+.chip,
+.chip-more {
+  pointer-events: auto;
+  width: 100%;
+  min-width: 0;
+  border: none;
+  font: 500 12px/1.25 var(--ion-font-family);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+// a name gets two lines in its square before it's cut
+.chip {
+  display: block;
+
+  span {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+}
+
+.chip-more {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip {
+  padding: 4px 6px 4px 7px;
+  border-left: 3px solid var(--kind, var(--dim));
+  border-radius: 5px;
+  background: var(--surface-3);
+  color: var(--text);
+  transition: background-color 0.12s;
+
+  &:hover {
+    background: var(--line-2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.day.past .chip {
+  color: var(--muted);
+  background: var(--surface-sunken);
+}
+
+.day.outside .chip {
+  background: var(--surface);
+}
+
+.chip-more {
+  padding: 2px 7px;
+  background: none;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+// ----- the list -----
+.agenda {
+  .panel-head {
+    align-items: flex-start;
+  }
+
+  .panel-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    padding: 8px 12px;
+  }
+}
+
+.clear-day,
+.foot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--accent-text);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+  }
+
+  &:hover {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.group-label {
+  padding: 14px 20px 8px;
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-sunken);
+  font-size: 11px;
+}
+
+.event-row {
+  align-items: center;
+
+  .row-main {
+    flex: 1 1 0;
+  }
+
+  .row-main .d {
+    display: block;
+  }
+
+  // a name that runs long gets a second line before it's cut
+  .row-main .t {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    white-space: normal;
+  }
+
+  .row-end {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &.past {
+    .t,
+    .date-block .num {
+      color: var(--muted);
+    }
+
+    .date-block .mon {
+      color: var(--muted);
+    }
+  }
+}
+
+// what it's about, when the list has the whole width to itself
+.row-desc {
+  display: none;
+  flex: 1.3 1 0;
+  min-width: 0;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+@media (min-width: 900px) and (max-width: 1399px) {
+  .row-desc {
+    display: -webkit-box;
+  }
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 32px 24px;
+  border-top: 1px solid var(--line-soft);
+  text-align: center;
+
+  > ion-icon {
+    font-size: 30px;
+    color: var(--dim);
+  }
+
+  p {
+    max-width: 360px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+}
+
+.load-failed {
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  text-align: center;
+
+  > ion-icon {
+    font-size: 32px;
+    color: var(--dim);
+  }
+
+  p {
+    margin: 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+}
+
+// ----- loading -----
+.bone {
+  display: block;
+  height: 12px;
+  width: 70%;
+  border-radius: 6px;
+  background: var(--surface-3);
+  animation: bone 1.2s ease-in-out infinite;
+
+  &.short {
+    width: 40%;
+    margin-top: 8px;
+  }
+
+  &.wide {
+    width: 160px;
+    height: 20px;
+  }
+
+  &.block {
+    flex: none;
+    width: 48px;
+    height: 52px;
+    border-radius: 10px;
+  }
+}
+
+@keyframes bone {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+// ----- tablet and down: the toolbar already has "Add event" -----
+@media (max-width: 1023px) {
+  .add-button {
+    display: none;
+  }
+}
+
+// ----- phone: a compact month with dots, then the list -----
+@media (max-width: 767px) {
+  .page-head {
+    align-items: center;
+  }
+
+  .layout {
+    gap: 16px;
+  }
+
+  // the kinds scroll sideways rather than stack
+  .filters {
+    margin: 0 -14px;
+    padding: 0 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    .seg {
+      flex-wrap: nowrap;
+      max-width: none;
+    }
+  }
+
+  .next {
+    padding: 14px 16px 16px;
+  }
+
+  .next-main h2 {
+    font-size: 26px;
+  }
+
+  .date-block.big {
+    width: 58px;
+
+    .num {
+      font-size: 32px;
+    }
+  }
+
+  .next-actions > * {
+    flex: 1;
+    padding: 0 12px;
+  }
+
+  .month {
+    padding: 6px 8px 8px;
+  }
+
+  .weekdays {
+    border-bottom: none;
+
+    > span {
+      padding: 6px 0;
+      text-align: center;
+    }
+
+    .long {
+      display: none;
+    }
+
+    .short {
+      display: inline;
+    }
+  }
+
+  .month-grid {
+    grid-auto-rows: 46px;
+    gap: 2px;
+  }
+
+  .day,
+  .day.outside {
+    border: none;
+    background: none;
+  }
+
+  .chips {
+    display: none;
+  }
+
+  .day-hit {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+
+    .dots {
+      display: flex;
+      gap: 3px;
+      height: 5px;
+    }
+
+    .dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--kind, var(--accent));
+    }
+  }
+
+  .day.has-events .day-hit {
+    font-weight: 700;
+  }
+
+  .day.outside .day-hit:hover {
+    background: var(--surface-sunken);
+  }
+
+  .group-label {
+    padding: 12px 16px 8px;
+  }
+
+  .event-row .kind-label {
+    display: none;
+  }
+
+  .agenda .panel-foot {
+    padding: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
   }
 }

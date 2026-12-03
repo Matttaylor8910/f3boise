@@ -1,70 +1,81 @@
-<div class="chart-container">
-  <!-- mobile display year select -->
-  <div class="year-options">
-    <ion-item class="select-input">
-      <ion-select [(ngModel)]="year" interface="action-sheet" (ionChange)="setYear(year)">
-        <ion-select-option *ngFor="let y of yearOptions" [value]="y.year">
-          {{ y.name }}
-        </ion-select-option>
-      </ion-select>
-    </ion-item>
-  </div>
-  <!-- large display year options as buttons with underline -->
-  <div class="year-container">
-    <ion-button
-      [class.active]="-1 === year"
-      size="small"
-      fill="clear"
-      (click)="setYear(-1)"
-    >
-      This Past Year
-    </ion-button>
-    <div class="right-buttons">
-      <ion-button
+<div class="yg" [class.heat]="!name">
+  <!-- which stretch of time, and what happened in it -->
+  <div class="yg-bar">
+    <div class="seg yg-years" role="group" aria-label="Pick a year">
+      <button
+        type="button"
+        [class.on]="year === -1"
+        [attr.aria-pressed]="year === -1"
+        (click)="setYear(-1)">
+        Past year
+      </button>
+      <button
+        type="button"
         *ngFor="let y of years"
-        [class.active]="y === year"
-        size="small"
-        fill="clear"
-        (click)="setYear(y)"
-      >
+        [class.on]="y === year"
+        [attr.aria-pressed]="y === year"
+        (click)="setYear(y)">
         {{ y }}
-      </ion-button>
+      </button>
+    </div>
+    <div class="yg-summary">{{ summary }}</div>
+  </div>
+
+  <!-- the grid: a column per week, a row per weekday -->
+  <div class="yg-scroll" #gridContainer (scroll)="hideTip()">
+    <div class="yg-grid" [style.--cols]="cols">
+      <span
+        class="yg-month"
+        *ngFor="let m of months"
+        [style.grid-column]="m.col + 2">{{ m.label }}</span>
+      <span
+        class="yg-day"
+        *ngFor="let d of weekdays; let r = index"
+        [style.grid-row]="r + 2">{{ d }}</span>
+      <ng-container *ngFor="let row of grid; let r = index; trackBy: trackByIndex">
+        <ng-container *ngFor="let cell of row; let i = index; trackBy: trackByIndex">
+          <div
+            *ngIf="cell"
+            class="cell"
+            [class.on]="!!cell.popover"
+            [ngClass]="cell.level ? 'l' + cell.level : ''"
+            [style.grid-row]="r + 2"
+            [style.grid-column]="i + 2"
+            [style.background]="cell.color || null"
+            [style.color]="cell.ink || null"
+            [attr.role]="cell.popover ? 'button' : null"
+            [attr.tabindex]="cell.popover ? 0 : null"
+            [attr.aria-label]="cell.label || null"
+            (click)="cellClicked(cell)"
+            (keydown.enter)="cellClicked(cell)"
+            (mouseenter)="showTip(cell, $event)"
+            (mouseleave)="hideTip()"
+            (focus)="showTip(cell, $event)"
+            (blur)="hideTip()">{{ cell.text }}</div>
+        </ng-container>
+      </ng-container>
     </div>
   </div>
-  <!-- the grid -->
-  <div class="grid-container" #gridContainer>
-    <div class="row" *ngFor="let row of grid; let r = index">
-      <div class="cell-container" *ngFor="let cell of row; let i = index">
-        <div
-          class="cell"
-          [class.hidden]="!cell"
-          [style.background]="cell?.color"
-          (click)="cellClicked(cell)"
-        >
-          <span *ngIf="cell?.text as text">
-            {{ text }}
-          </span>
-        </div>
-        <div
-          class="popover"
-          [class.top]="r === 0"
-          [class.first]="i === 0"
-          [class.last]="i === row.length - 1"
-          *ngIf="cell?.popover"
-        >
-          {{ cell?.popover }}
-        </div>
-      </div>
-    </div>
+
+  <!-- AO colours for a PAX, a light-to-busy scale for everything else -->
+  <div class="yg-legend" *ngIf="name && legend.length > 0">
+    <span class="key" *ngFor="let item of legend">
+      <i [style.background]="item.color"></i>{{ item.name }}
+      <span class="n">{{ item.count }}</span>
+    </span>
+    <span class="key q"><i>Q</i>Led the beatdown</span>
   </div>
-  <!-- the legend -->
+  <div class="yg-legend scale" *ngIf="!name">
+    <span>Fewer PAX</span>
+    <i *ngFor="let l of levels" class="cell on" [ngClass]="'l' + l"></i>
+    <span>More</span>
+  </div>
+
   <div
-    class="legend-container"
-    [class.hide-legend]="!name"
-  >
-    <div class="legend-item" *ngFor="let item of legend">
-      <div class="color-box" [style.background]="item.color"></div>
-      {{ item.name }}
-    </div>
-  </div>
+    class="yg-tip"
+    role="tooltip"
+    *ngIf="tip"
+    [class.below]="tip.below"
+    [style.left.px]="tip.x"
+    [style.top.px]="tip.y">{{ tip.text }}</div>
 </div>

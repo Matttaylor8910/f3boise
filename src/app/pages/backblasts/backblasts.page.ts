@@ -1,7 +1,8 @@
-import {Component, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
 import {IonInfiniteScroll} from '@ionic/angular';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {UtilService} from 'src/app/services/util.service';
+import * as moment from 'moment';
 import {Backblast} from 'types';
 
 const SIZE = 48;
@@ -47,8 +48,37 @@ interface FilterRule {
   field: FilterField;
   operator: string;
   value: string;
-  suggestions: string[];
 }
+
+/** A name the search box offers to turn into a rule. */
+interface Suggestion {
+  field: 'pax'|'ao';
+  name: string;
+  /** Has led a beatdown, so "Q'd by" is worth offering too. */
+  hasQd: boolean;
+}
+
+/** One way a rule can read, offered in its token's menu. */
+interface RuleOption {
+  field: FilterField;
+  operator: string;
+  label: string;
+}
+
+const PEOPLE_OPTIONS: RuleOption[] = [
+  {field: 'pax', operator: 'includes', label: 'PAX includes'},
+  {field: 'pax', operator: 'does not include', label: 'PAX does not include'},
+  {field: 'qs', operator: 'includes', label: 'Q includes'},
+  {field: 'qs', operator: 'does not include', label: 'Q does not include'},
+];
+const AO_OPTIONS: RuleOption[] = [
+  {field: 'ao', operator: 'is', label: 'AO is'},
+  {field: 'ao', operator: 'is not', label: 'AO is not'},
+];
+const DATE_OPTIONS: RuleOption[] = [
+  {field: 'date', operator: 'on or after', label: 'On or after'},
+  {field: 'date', operator: 'on or before', label: 'On or before'},
+];
 
 interface FilterState {
   rules: FilterRule[];
@@ -61,6 +91,7 @@ interface FilterState {
 })
 export class BackblastsPage implements OnInit {
   @ViewChild(IonInfiniteScroll) infiniteScroll: IonInfiniteScroll|undefined;
+  @ViewChild('search') searchInput?: ElementRef<HTMLInputElement>;
 
   allBackblasts?: Backblast[];
   filteredBackblasts?: Backblast[];
@@ -74,6 +105,21 @@ export class BackblastsPage implements OnInit {
     rules: [],
   };
 
+  /** Free text in the search box: narrows by title, AO, Q or PAX as typed. */
+  query = '';
+  suggestions: Suggestion[] = [];
+  /** Which suggestion the arrow keys are on. */
+  activeSuggestion = 0;
+  /** Index of the rule whose menu is open, if any. */
+  openMenu: number|null = null;
+
+  /** Headline facts about the whole record. */
+  aoCount = 0;
+  since = '';
+
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5, 6, 7];
+
+  private qLower = new Set<string>();
   private paxNames: string[] = [];
   private aoNames: string[] = [];
   private paxLower = new Set<string>();
@@ -90,11 +136,14 @@ export class BackblastsPage implements OnInit {
     // build the typeahead pools, keeping first-seen display casing
     const pax = new Map<string, string>();
     const aos = new Map<string, string>();
+    let earliest = '';
     for (const bb of this.allBackblasts) {
       for (const name of [...bb.pax, ...bb.qs]) {
         const lower = name.toLowerCase();
         if (!pax.has(lower)) pax.set(lower, name);
       }
+      for (const q of bb.qs) this.qLower.add(q.toLowerCase());
+      if (bb.date && (!earliest || bb.date < earliest)) earliest = bb.date;
       const aoLower = bb.ao.trim().toLowerCase();
       if (!aos.has(aoLower)) aos.set(aoLower, bb.ao.trim());
     }
@@ -105,9 +154,137 @@ export class BackblastsPage implements OnInit {
     this.paxLower = new Set(pax.keys());
     this.aoLower = new Set(aos.keys());
 
-    // start with an empty PAX rule so the common case is one keystroke away
-    this.addFilterRule();
+    this.aoCount = aos.size;
+    this.since = earliest ? moment(earliest).format('MMMM YYYY') : '';
+
     this.applyFilter();
+  }
+
+  get hasFilters(): boolean {
+    return this.filterState.rules.length > 0 || !!this.query.trim();
+  }
+
+  // close a token's menu when the click lands anywhere else
+  @HostListener('document:click')
+  closeMenu() {
+    this.openMenu = null;
+  }
+
+  toggleMenu(index: number, event: Event) {
+    event.stopPropagation();
+    this.openMenu = this.openMenu === index ? null : index;
+  }
+
+  /** The ways this rule can read; people rules can flip between PAX and Q. */
+  ruleOptions(rule: FilterRule): RuleOption[] {
+    return rule.field === 'ao' ? AO_OPTIONS :
+                                 rule.field === 'date' ? DATE_OPTIONS :
+                                                         PEOPLE_OPTIONS;
+  }
+
+  ruleLabel(rule: FilterRule): string {
+    return this.ruleOptions(rule)
+               .find(
+                   option => option.field === rule.field &&
+                       option.operator === rule.operator)
+               ?.label ??
+        this.fieldConfig(rule).label;
+  }
+
+  /** Switches how a rule reads, keeping the value it already has. */
+  chooseOption(rule: FilterRule, option: RuleOption) {
+    this.openMenu = null;
+    if (option.field === rule.field && option.operator === rule.operator) {
+      return;
+    }
+    rule.field = option.field;
+    rule.operator = option.operator;
+    this.applyFilter();
+  }
+
+  /** Adds a finished rule. */
+  addRule(field: FilterField, operator: string, value: string) {
+    this.filterState.rules.push({field, operator, value});
+    this.applyFilter();
+  }
+
+  addDateRule() {
+    // a second date rule most likely closes the range the first one opened
+    const hasAfter = this.filterState.rules.some(
+        rule => rule.field === 'date' && rule.operator === 'on or after');
+    this.addRule('date', hasAfter ? 'on or before' : 'on or after', '');
+  }
+
+  clearFilters() {
+    this.filterState.rules = [];
+    this.query = '';
+    this.suggestions = [];
+    this.openMenu = null;
+    this.applyFilter();
+  }
+
+  onQueryInput(event: Event) {
+    this.query = (event.target as HTMLInputElement)?.value ?? '';
+    this.updateSuggestions();
+    this.applyFilter();
+  }
+
+  onQueryKeydown(event: KeyboardEvent) {
+    const count = this.suggestions.length;
+    switch (event.key) {
+      case 'ArrowDown':
+        if (!count) return;
+        event.preventDefault();
+        this.activeSuggestion = (this.activeSuggestion + 1) % count;
+        break;
+      case 'ArrowUp':
+        if (!count) return;
+        event.preventDefault();
+        this.activeSuggestion = (this.activeSuggestion - 1 + count) % count;
+        break;
+      case 'Enter':
+        if (!count) return;
+        event.preventDefault();
+        this.pickSuggestion(this.suggestions[this.activeSuggestion]);
+        break;
+      case 'Escape':
+        this.suggestions = [];
+        break;
+      case 'Backspace':
+        // backing out of an empty box takes the last token with it
+        if (!this.query && this.filterState.rules.length) {
+          this.removeFilterRule(this.filterState.rules.length - 1);
+        }
+        break;
+      default:
+    }
+  }
+
+  /**
+   * Turns a suggestion into a rule and clears the box for the next one.
+   * `asQ` files a PAX under "Q includes" instead of "PAX includes".
+   */
+  pickSuggestion(suggestion: Suggestion, asQ = false, event?: Event) {
+    // keep focus in the box so the next filter is a keystroke away
+    event?.preventDefault();
+    event?.stopPropagation();
+    this.query = '';
+    this.suggestions = [];
+    if (this.searchInput) this.searchInput.nativeElement.value = '';
+    if (suggestion.field === 'ao') {
+      this.addRule('ao', 'is', suggestion.name);
+    } else {
+      this.addRule(asQ ? 'qs' : 'pax', 'includes', suggestion.name);
+    }
+  }
+
+  onQueryFocus() {
+    this.openMenu = null;
+    this.updateSuggestions();
+  }
+
+  hideSuggestions() {
+    setTimeout(() => this.suggestions = [], 150);
   }
 
   fieldConfig(rule: FilterRule): FieldConfig {
@@ -115,38 +292,10 @@ export class BackblastsPage implements OnInit {
         this.fields[0];
   }
 
-  addFilterRule() {
-    this.filterState.rules.push({
-      field: 'pax',
-      operator: 'includes',
-      value: '',
-      suggestions: [],
-    });
-  }
-
-  removeFilterRule(index: number) {
+  removeFilterRule(index: number, event?: Event) {
+    event?.stopPropagation();
+    this.openMenu = null;
     this.filterState.rules.splice(index, 1);
-    this.applyFilter();
-  }
-
-  onFieldChange(rule: FilterRule, field: FilterField) {
-    if (field === rule.field) return;
-    rule.field = field;
-    rule.operator = this.fieldConfig(rule).operators[0];
-    rule.value = '';
-    rule.suggestions = [];
-    this.applyFilter();
-  }
-
-  onOperatorChange(rule: FilterRule, operator: string) {
-    if (operator === rule.operator) return;
-    rule.operator = operator;
-    this.applyFilter();
-  }
-
-  onValueInput(rule: FilterRule, event: Event) {
-    rule.value = (event.target as HTMLInputElement)?.value ?? '';
-    this.updateSuggestions(rule);
     this.applyFilter();
   }
 
@@ -155,40 +304,36 @@ export class BackblastsPage implements OnInit {
     this.applyFilter();
   }
 
-  /** mousedown so selection lands before the input's blur hides the list. */
-  selectSuggestion(rule: FilterRule, name: string) {
-    rule.value = name;
-    rule.suggestions = [];
-    this.applyFilter();
-  }
-
-  hideSuggestions(rule: FilterRule) {
-    setTimeout(() => rule.suggestions = [], 150);
-  }
-
-  private updateSuggestions(rule: FilterRule) {
-    const query = rule.value.trim().toLowerCase();
-    const pool = rule.field === 'ao' ?
-        this.aoNames :
-        rule.field === 'date' ? [] : this.paxNames;
+  private updateSuggestions() {
+    const query = this.query.trim().toLowerCase();
+    this.activeSuggestion = 0;
     if (!query) {
-      rule.suggestions = [];
+      this.suggestions = [];
       return;
     }
 
+    const taken = new Set(this.filterState.rules.map(
+        rule => `${rule.field === 'ao' ? 'ao' : 'pax'}:${
+            rule.value.toLowerCase()}`));
+
     // names that start with the query rank above names that just contain it
-    const starts: string[] = [];
-    const contains: string[] = [];
-    for (const name of pool) {
-      const lower = name.toLowerCase();
-      if (lower === query) continue;  // already typed in full
-      if (lower.startsWith(query)) {
-        starts.push(name);
-      } else if (lower.includes(query)) {
-        contains.push(name);
+    const starts: Suggestion[] = [];
+    const contains: Suggestion[] = [];
+    const scan = (pool: string[], field: 'pax'|'ao') => {
+      for (const name of pool) {
+        const lower = name.toLowerCase();
+        if (taken.has(`${field}:${lower}`)) continue;
+        const hasQd = field === 'pax' && this.qLower.has(lower);
+        if (lower.startsWith(query)) {
+          starts.push({field, name, hasQd});
+        } else if (lower.includes(query)) {
+          contains.push({field, name, hasQd});
+        }
       }
-    }
-    rule.suggestions = [...starts, ...contains].slice(0, MAX_SUGGESTIONS);
+    };
+    scan(this.aoNames, 'ao');
+    scan(this.paxNames, 'pax');
+    this.suggestions = [...starts, ...contains].slice(0, MAX_SUGGESTIONS);
   }
 
   applyFilter() {
@@ -203,12 +348,25 @@ export class BackblastsPage implements OnInit {
                               rule => this.applyRule(bb, rule)));
     }
 
+    // whatever is still in the search box narrows across every field
+    const query = this.query.trim().toLowerCase();
+    if (query) {
+      filtered = filtered.filter(bb => this.matchesQuery(bb, query));
+    }
+
     this.filteredBackblasts = filtered;
 
     if (this.infiniteScroll) {
       this.infiniteScroll.disabled = false;
     }
     this.loadMore();
+  }
+
+  private matchesQuery(bb: Backblast, query: string): boolean {
+    return bb.ao.toLowerCase().includes(query) ||
+        (bb.title ?? '').toLowerCase().includes(query) ||
+        bb.qs.some(name => name.toLowerCase().includes(query)) ||
+        bb.pax.some(name => name.toLowerCase().includes(query));
   }
 
   private applyRule(bb: Backblast, rule: FilterRule): boolean {

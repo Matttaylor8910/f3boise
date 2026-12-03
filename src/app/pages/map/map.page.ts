@@ -13,6 +13,7 @@ import {MapPermissions, UserPermissionsService} from 'src/app/services/user-perm
 import {UtilService} from 'src/app/services/util.service';
 
 import {buildAoMarkerOptions} from './map-markers.helpers';
+import {DARK_MAP_STYLE} from './map-style';
 import {treeLocationSortKey} from './map-tree.helpers';
 
 interface NewAoForm {
@@ -181,6 +182,10 @@ interface OrphanOrgPlacement {
   styleUrls: ['map.page.scss'],
 })
 export class MapPage implements OnInit, OnDestroy {
+  /** Whether the device is asking for the dark theme. */
+  private static readonly darkScheme =
+      window.matchMedia('(prefers-color-scheme: dark)');
+
   /**
    * True only until the first {@link loadData} completes — gates the full-page
    * spinner. Subsequent region changes refresh in the background.
@@ -369,6 +374,34 @@ export class MapPage implements OnInit, OnDestroy {
   /** Mobile bottom-sheet state — ignored on desktop via CSS only. */
   mobileSidebarExpanded = true;
 
+  // ── Narrowing the list (and the pins) ─────────────────────────────
+
+  /** Typed into the AO search; narrows the list, not the regions loaded. */
+  aoQuery = '';
+  /** Only this region's AOs are listed and pinned; null shows them all. */
+  regionFilter: number|null = null;
+  /** The loaded regions that have something to list, for the filter. */
+  regionTabs: Array<{id: number; name: string; count: number}> = [];
+  /** Whether the "regions on the map" editor is open in the list. */
+  regionsEditorOpen = false;
+
+  /** Whether the browser can say where the viewer is. */
+  readonly canLocate = 'geolocation' in navigator;
+  /** Waiting on the browser for the viewer's position. */
+  locating = false;
+
+  readonly skeletonRows = Array.from({length: 7});
+
+  /** The AOs whose pins are on the map: all of them, or one region's. */
+  get markerAos(): GroupedAo[] {
+    if (this.regionFilter === null) return this.aos;
+    const shown =
+        this.aos.filter(ao => this.regionIdForFilter(ao) === this.regionFilter);
+    // a picked AO keeps its pin whatever the filter says
+    const sel = this.selectedAo;
+    return sel && !shown.includes(sel) ? [...shown, sel] : shown;
+  }
+
   /** Current user's effective permissions — updated reactively. */
   permissions: MapPermissions|null = null;
   private permSub?: Subscription;
@@ -393,10 +426,11 @@ export class MapPage implements OnInit, OnDestroy {
    */
   readonly mapOptions: google.maps.MapOptions = {
     mapTypeId: 'roadmap',
-    disableDefaultUI: false,
-    fullscreenControl: false,
-    streetViewControl: false,
-    mapTypeControl: false,
+    // the page draws its own zoom and locate buttons, to match the app
+    disableDefaultUI: true,
+    clickableIcons: false,
+    styles: MapPage.darkScheme.matches ? DARK_MAP_STYLE : null,
+    backgroundColor: MapPage.darkScheme.matches ? '#1b212b' : undefined,
     // The map owns every touch on it: one finger pans and a pinch zooms the
     // map, instead of the "use two fingers" mode that fights the page.
     gestureHandling: 'greedy',
@@ -430,12 +464,91 @@ export class MapPage implements OnInit, OnDestroy {
       this.syncPermissionDerivedViews();
     });
     this.syncActiveRegionsBundle();
+    MapPage.darkScheme.addEventListener('change', this.onSchemeChange);
     await this.loadData();
   }
 
   ngOnDestroy(): void {
     this.permSub?.unsubscribe();
     window.clearTimeout(this.regionSearchTimer);
+    MapPage.darkScheme.removeEventListener('change', this.onSchemeChange);
+  }
+
+  /** The map follows the device between light and dark. */
+  private readonly onSchemeChange = (event: MediaQueryListEvent) => {
+    this.mapComponent?.googleMap?.setOptions(
+        {styles: event.matches ? DARK_MAP_STYLE : null});
+  };
+
+  // ── List filter + map controls ────────────────────────────────────
+
+  /** Lists and pins one region, or all of them, and frames what's left. */
+  setRegionFilter(regionId: number|null): void {
+    if (this.regionFilter === regionId) return;
+    this.regionFilter = regionId;
+    this.scheduleFitMapToPins();
+  }
+
+  /**
+   * The tree region an AO is listed under. The tree files an AO by its
+   * location, so the pin follows the same rule.
+   */
+  private regionIdForFilter(ao: GroupedAo): number {
+    for (const region of this.regionTree) {
+      if (region.locations.some(loc => loc.locationId === ao.locationId)) {
+        return region.regionId;
+      }
+    }
+    return ao.regionId;
+  }
+
+  private refreshRegionTabs(): void {
+    this.regionTabs = this.regionTree.filter(r => r.locations.length > 0)
+                          .map(r => ({
+                                 id: r.regionId,
+                                 name: r.regionName,
+                                 count: r.locations.length,
+                               }));
+    if (this.regionFilter !== null &&
+        !this.regionTabs.some(tab => tab.id === this.regionFilter)) {
+      this.regionFilter = null;
+    }
+  }
+
+  zoomBy(step: number): void {
+    const gmap = this.mapComponent?.googleMap;
+    const zoom = gmap?.getZoom();
+    if (!gmap || zoom === undefined) return;
+    this.cameraAnimationSeq++;
+    gmap.setZoom(zoom + step);
+  }
+
+  /** Back to the frame that holds every pin on show. */
+  showEveryPin(): void {
+    window.clearTimeout(this.fitBoundsTimer);
+    this.fitBoundsTimer = undefined;
+    this.fitMapToPins();
+  }
+
+  goToMyLocation(): void {
+    if (!this.canLocate || this.locating) return;
+    this.locating = true;
+    navigator.geolocation.getCurrentPosition(
+        position => {
+          this.locating = false;
+          this.animateCameraToPoint(
+              position.coords.latitude, position.coords.longitude);
+        },
+        async () => {
+          this.locating = false;
+          const toast = await this.toastController.create({
+            message: 'Couldn\'t get your location. Check the browser\'s permission.',
+            duration: 3000,
+            position: 'bottom',
+          });
+          await toast.present();
+        },
+        {timeout: 10000, maximumAge: 60000});
   }
 
   private syncActiveRegionsBundle(): void {
@@ -885,12 +998,14 @@ export class MapPage implements OnInit, OnDestroy {
     this.regionTree =
         this.buildRegionTree(this.rawEvents, this.rawOrgs, this.rawLocations);
     if (snap) this.restoreTreeExpansion(snap, this.regionTree);
+    this.refreshRegionTabs();
 
     if (sel) {
       const match = this.findGroupedAoInList(this.aos, sel);
-      if (match)
+      if (match) {
         this.selectedAo = match;
-      else {
+        this.redrawMarker(match);
+      } else {
         this.selectedAo = null;
         this.closeDetailEditModals();
         this.closeModal();
@@ -1795,7 +1910,7 @@ export class MapPage implements OnInit, OnDestroy {
     if (!gmap) return;
 
     const coords =
-        this.aos
+        this.markerAos
             .filter(
                 (ao): ao is GroupedAo&{position: google.maps.LatLngLiteral} =>
                     !!ao.position,
@@ -1923,6 +2038,7 @@ export class MapPage implements OnInit, OnDestroy {
       name: ao.name,
       days: ao.days,
       closedNextDate: ao.closedNextDate,
+      selected: ao === this.selectedAo,
     });
   }
 
@@ -2130,9 +2246,17 @@ export class MapPage implements OnInit, OnDestroy {
     }
   }
 
+  /** Redraws an AO's pin, so it gains or loses the picked outline. */
+  private redrawMarker(ao: GroupedAo|null): void {
+    if (ao?.position) ao.markerOptions = this.buildMarkerOptions(ao);
+  }
+
   private applyAoSelection(ao: GroupedAo): void {
     this.resetPrevClosedAoMarker();
+    const previous = this.selectedAo;
     this.selectedAo = ao;
+    this.redrawMarker(previous);
+    this.redrawMarker(ao);
     this.mobileSidebarExpanded = true;
     this.selectedAoClosures = [];
     this.selectedAoNextDateClosed = false;
@@ -2145,7 +2269,9 @@ export class MapPage implements OnInit, OnDestroy {
 
   clearSelection() {
     this.resetPrevClosedAoMarker();
+    const previous = this.selectedAo;
     this.selectedAo = null;
+    this.redrawMarker(previous);
     this.selectedAoClosures = [];
     this.selectedAoNextDateClosed = false;
     this.closeDetailEditModals();

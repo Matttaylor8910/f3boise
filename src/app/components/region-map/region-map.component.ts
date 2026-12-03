@@ -4,6 +4,7 @@ import {BOISE_REGION_IDS, F3ApiService, F3Event, F3Location, NationRegionId} fro
 import {UtilService} from 'src/app/services/util.service';
 
 import {buildAoMarkerOptions} from '../../pages/map/map-markers.helpers';
+import {DARK_MAP_STYLE} from '../../pages/map/map-style';
 import {AoDay} from '../../pages/map/map.page';
 
 const DAYS = [
@@ -65,6 +66,10 @@ export class RegionMapComponent implements OnChanges {
     gestureHandling: 'cooperative',
     clickableIcons: false,
     keyboardShortcuts: false,
+    // follows the device into the dark theme, like the full map
+    styles: window.matchMedia('(prefers-color-scheme: dark)').matches ?
+        DARK_MAP_STYLE :
+        null,
   };
 
   @ViewChild('mapRef') private readonly mapComponent?: GoogleMap;

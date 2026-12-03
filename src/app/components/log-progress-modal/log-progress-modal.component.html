@@ -1,9 +1,9 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>{{ isEditing ? 'Edit Check-in' : 'Check In' }}</ion-title>
+    <ion-title>{{ isEditing ? 'Edit check-in' : 'Check in' }}</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="dismiss()">
-        <ion-icon slot="icon-only" name="close"></ion-icon>
+      <ion-button (click)="dismiss()" aria-label="Close">
+        <ion-icon slot="icon-only" name="close" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -116,9 +116,9 @@
     <p class="hint" *ngIf="!isEditing">Numbers add to what's already checked in. Pick an earlier day to catch up.</p>
     <p class="hint" *ngIf="isEditing">Numbers replace what this check-in had. Other check-ins aren't touched.</p>
 
-    <ion-button expand="block" (click)="save()" [disabled]="isSaving">
+    <ion-button expand="block" class="submit" (click)="save()" [disabled]="isSaving">
       <ion-spinner *ngIf="isSaving" name="crescent"></ion-spinner>
-      <span *ngIf="!isSaving">{{ isEditing ? 'Save Changes' : 'Check In' }}</span>
+      <span *ngIf="!isSaving">{{ isEditing ? 'Save changes' : 'Check in' }}</span>
     </ion-button>
   </div>
 </ion-content>

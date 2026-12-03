@@ -1,12 +1,9 @@
 .sidebar-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(8, 10, 14, 0.55);
   z-index: 998;
-  animation: fadeIn 0.2s ease-in-out;
+  animation: fadeIn 0.2s ease-out;
 }
 
 @keyframes fadeIn {
@@ -24,351 +21,616 @@
   left: 0;
   height: 100vh; /* Fallback for browsers that don't support dvh */
   height: 100dvh; /* Use dynamic viewport height for mobile Safari */
-  width: 280px;
-  background: #1e2123;
+  width: 264px;
+  background: var(--bg-raised);
+  border-right: 1px solid var(--line-soft);
+  color: var(--text);
   z-index: 999;
   display: flex;
   flex-direction: column;
   transform: translateX(-100%);
-  opacity: 0;
-  transition: transform 0.3s ease-in-out, opacity 0.3s ease-in-out;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.3);
+  visibility: hidden;
+  transition: transform 0.24s cubic-bezier(0.32, 0.72, 0, 1), visibility 0s 0.24s;
+  box-shadow: var(--shadow);
   pointer-events: none;
 
-  &.open {
+  &.open,
+  &.desktop-open {
     transform: translateX(0);
-    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
     pointer-events: auto;
   }
 
   // Always visible on desktop
   &.desktop-open {
-    transform: translateX(0);
-    opacity: 1;
     box-shadow: none;
-    pointer-events: auto;
+  }
+}
+
+// Every link and button in here shows the same keyboard focus ring
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.sidebar-header {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(14px + var(--safe-area-inset-top)) 12px 6px calc(16px + var(--safe-area-inset-left));
+
+  .close-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: none;
+    color: var(--muted);
+    font-size: 22px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 0;
+  border-radius: 10px;
+  color: var(--text);
+  text-decoration: none;
+
+  .brand-mark {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 18px var(--font-cond);
+    letter-spacing: 0.02em;
   }
 
-  .sidebar-header {
-    flex-shrink: 0;
-    padding: 16px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  .brand-name {
+    font: 700 23px var(--font-cond);
+    letter-spacing: 0.04em;
+  }
 
-    .close-button {
-      --color: #fff;
-      margin: 0;
+  &:focus-visible {
+    outline-offset: 2px;
+  }
+}
+
+.search {
+  flex-shrink: 0;
+  padding: 10px 12px 6px calc(12px + var(--safe-area-inset-left));
+}
+
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  cursor: text;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-within {
+    border-color: var(--accent);
+    background: var(--surface);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  > ion-icon {
+    flex-shrink: 0;
+    font-size: 17px;
+    color: var(--muted);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font: 400 14px var(--ion-font-family);
+
+    &::placeholder {
+      color: var(--muted);
     }
 
-    // Hide header on desktop
-    @media (min-width: 1024px) {
+    &::-webkit-search-cancel-button {
       display: none;
     }
   }
 
-  .sidebar-scrollable {
-    flex: 1;
-    overflow-y: auto;
-    overflow-x: hidden;
-    min-height: 0; // Important for flex scrolling
-  }
-
-  .sidebar-content {
-    padding: 16px 0;
-  }
-
-  .sidebar-footer {
-    flex-shrink: 0;
-    padding: 16px;
-    background: #1e2123;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    z-index: 10;
-
-    // Styling for auth button in sidebar footer
-    ::ng-deep .login-button {
-      width: 100%;
-      --background: #ee6059;
-      --color: #fff;
-      font-size: 16px;
-      font-weight: 500;
-      margin: 0;
-    }
-
-    ::ng-deep .user-info {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      padding: 12px;
-      border-radius: 8px;
-      background-color: rgba(255, 255, 255, 0.05);
-      transition: background-color 0.2s;
-      width: 100%;
-
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.1);
-      }
-
-      .user-avatar {
-        width: 40px;
-        height: 40px;
-        flex-shrink: 0;
-      }
-
-      .user-name {
-        font-size: 14px;
-        color: #fff;
-        font-weight: 500;
-        flex: 1;
-        text-align: left;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    }
-  }
-
-  .pax-search-section {
-    margin-bottom: 8px;
-
-    .find-pax-button {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-
-      ion-icon {
-        font-size: 18px;
-        flex-shrink: 0;
-      }
-    }
-  }
-
-  .pax-search-panel {
-    padding: 8px 16px 0;
-  }
-
-  .pax-search-input {
-    width: 100%;
-    padding: 10px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.05);
-    color: #fff;
-    font-size: 14px;
-    font-family: inherit;
-    outline: none;
-    transition: border-color 0.2s, background-color 0.2s;
-
-    &::placeholder {
-      color: rgba(255, 255, 255, 0.4);
-    }
-
-    &:focus {
-      border-color: #ee6059;
-      background: rgba(255, 255, 255, 0.08);
-    }
-  }
-
-  .pax-search-loading {
+  .search-clear {
     display: flex;
+    align-items: center;
     justify-content: center;
-    padding: 12px;
-
-    ion-spinner {
-      --color: rgba(255, 255, 255, 0.6);
-    }
-  }
-
-  .pax-search-results {
-    margin-top: 4px;
-    max-height: 300px;
-    overflow-y: auto;
-  }
-
-  .pax-search-empty {
-    padding: 8px 24px;
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 14px;
-  }
-
-  .region-header {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    padding-right: 8px;
-  }
-
-  // section labels ("My AOs", "Explore", "About F3")
-  .group-title {
-    display: block;
-    flex: 1;
-    text-align: left;
-    padding: 14px 24px 6px;
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    background: none;
+    width: 26px;
+    height: 26px;
+    padding: 0;
     border: none;
-    font-family: inherit;
-    width: 100%;
+    border-radius: 7px;
+    background: none;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
 
-    &.as-button {
-      cursor: pointer;
-
-      &:hover {
-        color: rgba(255, 255, 255, 0.8);
-      }
+    &:hover {
+      background: var(--surface-3);
+      color: var(--text);
     }
   }
 
-  .nav-link.with-icon {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  &:focus-within .search-key {
+    display: none;
+  }
+}
+
+kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 11px var(--ion-font-family);
+}
+
+.sidebar-scrollable {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0; // Important for flex scrolling
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-2) transparent;
+}
+
+.sidebar-content {
+  padding: 6px 12px 16px calc(12px + var(--safe-area-inset-left));
+}
+
+.sidebar-section + .sidebar-section {
+  margin-top: 14px;
+}
+
+.label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// top-level destinations
+.nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: var(--text-2);
+  font: 500 15px var(--ion-font-family);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+
+  ion-icon {
+    flex-shrink: 0;
+    font-size: 19px;
+    color: var(--muted);
+    transition: color 0.15s;
+  }
+
+  &:hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+
+  &:active {
+    background: var(--line-2);
+  }
+
+  // where you are: a raised row with an accent bar on its edge
+  &.active {
+    background: var(--nav-on);
+    color: var(--text);
+    font-weight: 600;
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--accent);
+    }
 
     ion-icon {
-      font-size: 20px;
-      flex-shrink: 0;
-      opacity: 0.85;
-    }
-
-    &.secondary {
-      font-weight: 500;
-      font-size: 15px;
-      padding-top: 9px;
-      padding-bottom: 9px;
+      color: var(--accent-text);
     }
   }
 
-  .ao-link.nested {
-    padding-left: 56px;
+  &.secondary {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 14px;
+
+    // a touch smaller, but the labels still line up with the ones above
+    ion-icon {
+      width: 19px;
+      font-size: 17px;
+    }
+  }
+}
+
+// second-level links: challenges, my AOs
+.sub-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font: 400 14px var(--ion-font-family);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+
+  &:hover {
+    background: var(--surface-3);
+    color: var(--text);
   }
 
-  .ao-link.muted {
-    color: rgba(255, 255, 255, 0.5);
+  &.active {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+
+  // lines the name up under the top-level labels
+  &.ao .pip {
+    flex: none;
+    width: 19px;
+    display: flex;
+    justify-content: center;
+
+    &::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--line-3);
+    }
+  }
+
+  &.ao.active .pip::before {
+    background: var(--accent);
+  }
+
+  &.ao {
+    color: var(--text-2);
+  }
+
+  &.ao.active {
+    color: var(--accent-text);
+  }
+
+  &.quiet {
+    padding-left: 43px;
+    font-size: 13px;
+    color: var(--muted);
+
+    ion-icon {
+      flex: none;
+      font-size: 14px;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    &:hover ion-icon {
+      opacity: 1;
+    }
+  }
+}
+
+// challenges hang off a rail under their parent
+.nested {
+  margin: 2px 0 4px 21px;
+  padding-left: 10px;
+  border-left: 1px solid var(--line-2);
+
+  .sub-link {
     font-size: 13px;
   }
+}
 
-  // .ao-link is display: block further down at the same specificity, so
-  // double up here to keep the name and the kind on opposite ends
-  .ao-link.search-result {
+.section-note {
+  margin: 0;
+  padding: 4px 12px 6px 43px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+// section labels ("My AOs", "Explore", "About F3")
+.group-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 12px 6px;
+  background: none;
+  border: none;
+  color: var(--dim);
+  font: 600 11px var(--ion-font-family);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: left;
+
+  ion-icon {
+    font-size: 14px;
+    transition: transform 0.2s ease;
+
+    &.flipped {
+      transform: rotate(180deg);
+    }
+  }
+
+  &.as-button {
+    min-height: 32px;
+    cursor: pointer;
+    border-radius: 8px;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+// folds by collapsing its one grid row, so the height never has to be guessed
+.group-items {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.22s ease, opacity 0.18s ease, visibility 0s;
+  opacity: 1;
+
+  .group-inner {
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  &.collapsed {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    // out of the tab order once folded away
+    visibility: hidden;
+    transition: grid-template-rows 0.22s ease, opacity 0.18s ease, visibility 0s 0.22s;
+  }
+}
+
+// ----- search results -----
+.results {
+  padding-top: 2px;
+
+  .group-title {
+    padding-top: 10px;
+  }
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: var(--text-2);
+  font: 500 14px var(--ion-font-family);
+  text-decoration: none;
+  cursor: pointer;
+
+  .result-icon {
+    flex: none;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-
-    .result-kind {
-      flex-shrink: 0;
-      margin-left: auto;
-      padding: 2px 7px;
-      border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      font-size: 10px;
-      font-weight: 600;
-      letter-spacing: 0.08em;
-      color: rgba(255, 255, 255, 0.5);
-    }
-  }
-
-  .region-link,
-  .nav-link {
-    display: block;
-    flex: 1;
-    text-align: left;
-    padding: 12px 24px;
-    color: #fff;
-    text-decoration: none;
-    font-size: 16px;
-    font-weight: 600;
-    background: none;
-    border: none;
-    transition: background-color 0.2s, color 0.2s;
-    cursor: pointer;
-    font-family: inherit;
-    width: 100%;
-
-    &:hover {
-      background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    &.active {
-      background-color: rgba(238, 96, 89, 0.2);
-      color: #ee6059;
-      border-left: 3px solid #ee6059;
-    }
-
-    &.other-ao-section {
-      cursor: default;
-      opacity: 0.8;
-
-      &:hover {
-        background-color: transparent;
-      }
-
-      &[disabled] {
-        cursor: default;
-        opacity: 0.8;
-      }
-    }
-  }
-
-  .collapse-toggle {
-    --color: rgba(255, 255, 255, 0.6);
-    --padding-start: 8px;
-    --padding-end: 8px;
-    margin: 0;
-    min-width: auto;
-    height: auto;
-
-    &:hover {
-      --color: #fff;
-    }
-  }
-
-  .ao-list {
-    padding-left: 16px;
-    margin-top: 8px;
-    max-height: 1000px;
-    overflow: hidden;
-    transition: max-height 0.3s ease-out, opacity 0.2s ease-out;
-    opacity: 1;
-
-    &.collapsed {
-      max-height: 0;
-      margin-top: 0;
-      opacity: 0;
-    }
-  }
-
-  .ao-link {
-    display: block;
-    width: 100%;
-    text-align: left;
-    padding: 8px 24px;
-    color: rgba(255, 255, 255, 0.8);
-    text-decoration: none;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
     font-size: 14px;
-    background: none;
-    border: none;
-    transition: background-color 0.2s, color 0.2s;
-    cursor: pointer;
-    font-family: inherit;
+  }
 
-    &:hover {
-      background-color: rgba(255, 255, 255, 0.05);
-      color: #fff;
-    }
+  app-pax-avatar {
+    flex: none;
+    display: block;
+    width: 26px;
+    height: 26px;
+  }
 
-    &.active {
-      background-color: rgba(238, 96, 89, 0.15);
-      color: #ee6059;
-      border-left: 2px solid #ee6059;
+  .result-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    mark {
+      background: none;
+      color: var(--text);
+      font-weight: 700;
     }
   }
+
+  .result-go {
+    flex: none;
+    font-size: 14px;
+    color: var(--muted);
+    visibility: hidden;
+  }
+
+  // the one Enter will open
+  &.on {
+    background: var(--nav-on);
+    color: var(--text);
+
+    .result-go {
+      visibility: visible;
+    }
+  }
+
+  &:active {
+    background: var(--line-2);
+  }
+}
+
+.result-skeletons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+
+  .skeleton {
+    height: 34px;
+    border-radius: 10px;
+    background: var(--surface-3);
+    animation: pulse 1.2s ease-in-out infinite;
+
+    &:nth-child(2n) {
+      width: 82%;
+    }
+
+    &:nth-child(3n) {
+      width: 64%;
+    }
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.search-note {
+  margin: 8px 0 0;
+  padding: 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+.search-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 16px 14px;
+  border: 1px dashed var(--line-2);
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+
+  ion-icon {
+    font-size: 18px;
+    color: var(--dim);
+  }
+
+  strong {
+    max-width: 100%;
+    color: var(--text);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  a {
+    margin-top: 2px;
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.search-keys {
+  flex-shrink: 0;
+  display: flex;
+  gap: 12px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 11px;
+  color: var(--dim);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  kbd {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 10px;
+  }
+}
+
+.sidebar-footer {
+  flex-shrink: 0;
+  padding: 10px 12px calc(10px + var(--safe-area-inset-bottom)) calc(12px + var(--safe-area-inset-left));
+  border-top: 1px solid var(--line-soft);
 }
 
 // Hide sidebar for static pages (on all screen sizes)
@@ -376,17 +638,46 @@
   display: none !important;
 }
 
-// Desktop styles - sidebar should be part of flex layout, not overlapping
+// A phone gets a slightly wider drawer, with room left to tap out of it
+@media (max-width: 1023px) {
+  .sidebar {
+    width: min(304px, 86vw);
+  }
+
+  .nav-link {
+    min-height: 44px;
+  }
+
+  .nav-link.secondary,
+  .sub-link,
+  .result {
+    min-height: 42px;
+  }
+}
+
+// Desktop: the sidebar is part of the flex layout, not an overlay
 @media (min-width: 1024px) {
   .sidebar {
     position: relative !important;
     transform: translateX(0) !important;
+    visibility: visible;
     flex-shrink: 0;
     z-index: 1;
     box-shadow: none;
-    height: 100vh; /* Fallback for browsers that don't support dvh */
-    height: 100dvh; /* Use dynamic viewport height for mobile Safari */
     top: auto;
     left: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .group-items,
+  .group-title ion-icon {
+    transition: none;
+  }
+
+  .sidebar-overlay,
+  .skeleton {
+    animation: none;
   }
 }

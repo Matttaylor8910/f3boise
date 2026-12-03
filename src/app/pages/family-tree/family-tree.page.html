@@ -1,106 +1,145 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
     <ion-title>Family Tree</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="setAll(true)" title="Expand all">
-        <ion-icon slot="icon-only" name="expand-outline"></ion-icon>
-      </ion-button>
-      <ion-button (click)="setAll(false)" title="Collapse all">
-        <ion-icon slot="icon-only" name="contract-outline"></ion-icon>
-      </ion-button>
-    </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <ng-container *ngIf="loaded; else loading">
+  <div class="page" *ngIf="loaded; else loading">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">Who brought who</div>
+        <h1>Family tree</h1>
+        <p class="sub">Every PAX under the HIM who headlocked him. Open a branch to follow the family down.</p>
+      </div>
+      <div class="actions">
+        <label class="search">
+          <ion-icon name="search" aria-hidden="true"></ion-icon>
+          <span class="sr-only">Find a HIM in the tree</span>
+          <input
+            #search
+            type="search"
+            autocomplete="off"
+            enterkeyhint="search"
+            placeholder="Find a HIM in the tree"
+            [value]="query"
+            (input)="onSearch($event)" />
+          <button type="button" class="clear" *ngIf="searching" (click)="clearSearch(search)" aria-label="Clear search">
+            <ion-icon name="close" aria-hidden="true"></ion-icon>
+          </button>
+        </label>
+        <div class="seg" role="group" aria-label="Open or close every branch">
+          <button type="button" (click)="setAll(true)" [disabled]="searching" title="Expand all">
+            <ion-icon name="expand-outline" aria-hidden="true"></ion-icon>Expand all
+          </button>
+          <button type="button" (click)="setAll(false)" [disabled]="searching" title="Collapse all">
+            <ion-icon name="contract-outline" aria-hidden="true"></ion-icon>Collapse
+          </button>
+        </div>
+      </div>
+    </header>
 
     <!-- tree stats -->
-    <div class="stat-tile-row">
-      <div class="stat-tile" *ngFor="let stat of stats">
-        <div class="stat-value">{{ stat.value }}</div>
-        <div class="stat-label">{{ stat.label }}</div>
+    <section class="kpis" aria-label="Tree summary">
+      <div class="kpi">
+        <span class="eyebrow">In the tree</span>
+        <span class="n">{{ paxCount }} <small>PAX</small></span>
+        <span class="s">with an invite story on record</span>
       </div>
-    </div>
+      <div class="kpi">
+        <span class="eyebrow">Generations</span>
+        <span class="n">{{ generations }} <small>deep</small></span>
+        <span class="s">from the first HIM to the newest FNG</span>
+      </div>
+      <button type="button" class="kpi featured" *ngIf="topFamily as top" (click)="reveal(top.key)">
+        <span class="eyebrow accent">Biggest family</span>
+        <span class="n name">{{ top.name }}</span>
+        <span class="s">{{ top.descendants }} PAX trace back to him &middot; show in the tree</span>
+      </button>
+      <button type="button" class="kpi" *ngIf="parentless.length > 0" (click)="openParentless()">
+        <span class="eyebrow">Missing lineage</span>
+        <span class="n">{{ parentless.length }} <small>PAX</small></span>
+        <span class="s">we don't have an invite story for yet</span>
+      </button>
+    </section>
 
-    <!-- search -->
-    <div class="search-wrap">
-      <ion-searchbar
-        mode="ios"
-        [value]="query"
-        (ionInput)="onSearch($event)"
-        placeholder="Find a HIM in the tree"
-        debounce="0">
-      </ion-searchbar>
-    </div>
-
-    <div class="empty-search" *ngIf="searching && !anySearchResults">
+    <div class="panel empty-note" *ngIf="searching && !anySearchResults">
       Nobody in the tree matches "{{ query }}"
     </div>
 
-    <!-- one card per origin -->
-    <div class="tree-container">
-      <ng-container *ngFor="let origin of roots">
-        <ion-card class="origin-card" *ngIf="!searching || origin.searchVisible">
-          <div class="origin-header" (click)="rowTapped(origin)">
-            <div class="origin-icon">
-              <ion-icon [name]="origin.icon!"></ion-icon>
-            </div>
-            <div class="origin-text">
-              <h2>{{ origin.name }}</h2>
-              <p>{{ origin.directs }} PAX &middot; {{ origin.descendants }} in this branch</p>
-            </div>
-            <ion-icon
-              class="chevron"
-              [class.open]="origin.expanded || searching"
-              name="chevron-forward">
-            </ion-icon>
-          </div>
+    <!-- one panel per origin -->
+    <ng-container *ngFor="let origin of roots">
+      <section class="panel origin" *ngIf="!searching || origin.searchVisible">
+        <button
+          type="button"
+          class="origin-head"
+          (click)="rowTapped(origin)"
+          [attr.aria-expanded]="origin.expanded || searching">
+          <span class="origin-icon"><ion-icon [name]="origin.icon!" aria-hidden="true"></ion-icon></span>
+          <span class="origin-text">
+            <span class="origin-name">{{ origin.name }}</span>
+            <span class="origin-sub">{{ origin.directs }} PAX &middot; {{ origin.descendants }} in this branch</span>
+          </span>
+          <ion-icon
+            class="chevron"
+            [class.open]="origin.expanded || searching"
+            name="chevron-forward"
+            aria-hidden="true">
+          </ion-icon>
+        </button>
 
-          <div class="children root-children" *ngIf="showChildren(origin)">
-            <ng-container *ngFor="let child of visibleChildren(origin)">
-              <ng-container *ngTemplateOutlet="branch; context: {$implicit: child}"></ng-container>
-            </ng-container>
-          </div>
-        </ion-card>
-      </ng-container>
-    </div>
+        <div class="children root-children" *ngIf="showChildren(origin)">
+          <ng-container *ngFor="let child of visibleChildren(origin)">
+            <ng-container *ngTemplateOutlet="branch; context: {$implicit: child}"></ng-container>
+          </ng-container>
+        </div>
+      </section>
+    </ng-container>
 
-    <!-- recursive branch -->
+    <!-- recursive branch: an open one takes the full row and lays its
+         own family out in columns underneath -->
     <ng-template #branch let-node>
-      <div class="node">
+      <div class="node" [class.open]="showChildren(node)">
         <div class="node-row" [class.selected]="node.key === selectedKey" (click)="rowTapped(node)">
-          <div
+          <button
+            type="button"
             class="chevron-wrap"
-            [class.leaf]="node.children.length === 0"
-            (click)="node.children.length > 0 ? toggle(node, $event) : null"
-          >
+            *ngIf="node.children.length > 0"
+            [attr.aria-expanded]="node.expanded || searching"
+            [attr.aria-label]="(node.expanded ? 'Close ' : 'Open ') + node.name + '\'s family'"
+            (click)="toggle(node, $event)">
             <ion-icon
-              *ngIf="node.children.length > 0"
               class="chevron"
               [class.open]="node.expanded || searching"
-              name="chevron-forward">
+              name="chevron-forward"
+              aria-hidden="true">
             </ion-icon>
-            <span class="leaf-dot" *ngIf="node.children.length === 0"></span>
-          </div>
+          </button>
+          <span class="chevron-wrap leaf" *ngIf="node.children.length === 0" aria-hidden="true">
+            <span class="leaf-dot"></span>
+          </span>
 
           <app-pax-avatar
             [name]="node.key"
-            [size]="30"
+            [size]="28"
             (click)="goToPax(node.key, $event)">
           </app-pax-avatar>
 
           <a
             class="node-name"
             [class.match]="node.match"
-            (click)="goToPax(node.key, $event)"
+            routerLink="/pax/{{ node.key }}"
+            (click)="$event.stopPropagation()"
           >{{ node.name }}</a>
 
-          <span class="family-badge" *ngIf="node.descendants > 0">
+          <span
+            class="family-badge"
+            *ngIf="node.descendants > 0"
+            [title]="node.descendants + ' PAX in his family'">
             {{ node.descendants }}
           </span>
         </div>
@@ -114,39 +153,40 @@
     </ng-template>
 
     <!-- pax with no lineage recorded -->
-    <div class="tree-container" *ngIf="parentless.length > 0 && !searching">
-      <ion-card class="origin-card parentless-card">
-        <div class="origin-header" (click)="showParentless = !showParentless">
-          <div class="origin-icon">
-            <ion-icon name="leaf-outline"></ion-icon>
-          </div>
-          <div class="origin-text">
-            <h2>Missing lineage</h2>
-            <p>{{ parentless.length }} PAX we don't have an invite story for yet</p>
-          </div>
-          <ion-icon class="chevron" [class.open]="showParentless" name="chevron-forward"></ion-icon>
-        </div>
+    <section class="panel origin parentless" id="missing-lineage" *ngIf="parentless.length > 0 && !searching">
+      <button
+        type="button"
+        class="origin-head"
+        (click)="showParentless = !showParentless"
+        [attr.aria-expanded]="showParentless">
+        <span class="origin-icon"><ion-icon name="leaf-outline" aria-hidden="true"></ion-icon></span>
+        <span class="origin-text">
+          <span class="origin-name">Missing lineage</span>
+          <span class="origin-sub">{{ parentless.length }} PAX we don't have an invite story for yet</span>
+        </span>
+        <ion-icon class="chevron" [class.open]="showParentless" name="chevron-forward" aria-hidden="true"></ion-icon>
+      </button>
 
-        <div class="parentless-grid" *ngIf="showParentless">
-          <div
-            class="parentless-chip"
-            *ngFor="let pax of parentless"
-            (click)="goToPax(pax.name.toLowerCase())"
-          >
-            <app-pax-avatar [name]="pax.name" [size]="24"></app-pax-avatar>
-            <span>{{ utilService.normalizeName(pax.name) }}</span>
-          </div>
-        </div>
-      </ion-card>
-    </div>
-
-  </ng-container>
+      <div class="parentless-grid" *ngIf="showParentless">
+        <a
+          class="parentless-chip"
+          *ngFor="let pax of parentless"
+          routerLink="/pax/{{ pax.name.toLowerCase() }}"
+        >
+          <app-pax-avatar [name]="pax.name" [size]="24"></app-pax-avatar>
+          <span>{{ utilService.normalizeName(pax.name) }}</span>
+        </a>
+      </div>
+    </section>
+  </div>
 </ion-content>
 
-<!-- loading spinner -->
+<!-- loading -->
 <ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
-    <ion-spinner></ion-spinner>
+  <div class="page">
+    <div class="spinner-container">
+      <h2>Loading...</h2>
+      <ion-spinner></ion-spinner>
+    </div>
   </div>
 </ng-template>

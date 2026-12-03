@@ -14,6 +14,10 @@ interface PaxStats {
   firstBdDate: string;
   totalPosts: number;
   lastAo: string;
+  /** "Nov 19, 2026" */
+  lastSeenLabel: string;
+  /** "Mar 2023" */
+  firstPostLabel: string;
   buddies: Buddy[];
   visitedAos: Set<string>;
   /** Post count per AO (normalized AO name -> count) */
@@ -30,6 +34,25 @@ enum Sort {
   POSTS = 'Posts',
 }
 
+/** How long a PAX has been gone, as a filter. */
+interface Bucket {
+  key: string;
+  label: string;
+  hint: string;
+  /** Days since the last post, inclusive. */
+  min: number;
+  max: number;
+  count: number;
+}
+
+const BUCKETS: Omit<Bucket, 'count'>[] = [
+  {key: 'all', label: 'Gone quiet', hint: 'No post in two weeks or more', min: 0, max: Infinity},
+  {key: 'weeks', label: '2 to 4 weeks', hint: 'Just slipped, easiest to get back', min: 0, max: 30},
+  {key: 'months', label: '1 to 3 months', hint: 'Out of the habit', min: 31, max: 90},
+  {key: 'year', label: '3 to 12 months', hint: 'A long layoff', min: 91, max: 365},
+  {key: 'older', label: 'Over a year', hint: 'Long gone', min: 366, max: Infinity},
+];
+
 @Component({
   selector: 'app-kotter',
   templateUrl: './kotter.page.html',
@@ -43,8 +66,16 @@ export class KotterPage {
   isRegion: boolean;
 
   sort = Sort.TIME;
-  // Full sorted list; used for infinite scroll source and total count
+  readonly sorts = [
+    {key: Sort.TIME, label: 'Most recent'},
+    {key: Sort.POSTS, label: 'Most posts'},
+  ];
+  buckets: Bucket[] = BUCKETS.map(bucket => ({...bucket, count: 0}));
+  bucket = 'all';
+  // Full sorted list, before the "how long gone" filter
   inactivePax?: PaxStats[];
+  // inactivePax narrowed to the picked bucket; the infinite scroll source
+  filteredPax: PaxStats[] = [];
   // Slice of inactivePax actually rendered for performance
   displayedPax: PaxStats[] = [];
 
@@ -66,17 +97,39 @@ export class KotterPage {
   }
 
   get explanation(): string {
-    return this.name === 'all' ?
-        `Showing all PAX that haven't posted in the last two weeks` :
-        this.isRegion ?
-        `Showing PAX for whom ${
-            this.displayName} is their top region, who haven't posted anywhere in the past two weeks.` :
-        `Showing PAX who have ${this.displayName} in their top 3 AOs, who haven't posted anywhere in the past two weeks.`;
+    if (this.name === 'all') {
+      return `Every PAX who hasn't posted in the last two weeks.`;
+    }
+    return this.isRegion ?
+        `PAX whose top region is ${
+            this.displayName} and who haven't posted anywhere in the last two weeks.` :
+        `PAX with ${
+            this.displayName} in their top 3 AOs who haven't posted anywhere in the last two weeks.`;
   }
 
-  toggleSort() {
-    this.sort = this.sort === Sort.POSTS ? Sort.TIME : Sort.POSTS;
+  /** Where this report was opened from, for the way back. */
+  get backRoute(): string {
+    return this.isRegion ? `/region/${this.name}` : `/ao/${this.name}`;
+  }
+
+  get scopeLabel(): string {
+    if (this.name === 'all') return 'All of Boise';
+    return this.isRegion ? `${this.displayName} region` : this.displayName;
+  }
+
+  setSort(sort: Sort) {
+    if (this.sort === sort) return;
+    this.sort = sort;
     this.handleSort(this.inactivePax ?? []);
+  }
+
+  setBucket(key: string) {
+    this.bucket = key;
+    this.resetAndLoad();
+  }
+
+  trackByName(_: number, pax: PaxStats) {
+    return pax.name;
   }
 
   handleSort(pax: PaxStats[]) {
@@ -99,6 +152,9 @@ export class KotterPage {
     if (this.infiniteScroll) {
       this.infiniteScroll.disabled = false;
     }
+    const bucket = this.buckets.find(b => b.key === this.bucket);
+    this.filteredPax = (this.inactivePax ?? []).filter(
+        pax => !bucket || (pax.daysAgo >= bucket.min && pax.daysAgo <= bucket.max));
     this.displayedPax = [];
     this.currentIndex = 0;
     this.loadNextChunk();
@@ -106,7 +162,7 @@ export class KotterPage {
 
   private loadNextChunk() {
     if (!this.inactivePax) return;
-    const nextChunk = this.inactivePax.slice(
+    const nextChunk = this.filteredPax.slice(
         this.currentIndex, this.currentIndex + this.pageSize);
     this.displayedPax = [...this.displayedPax, ...nextChunk];
     this.currentIndex += this.pageSize;
@@ -115,7 +171,7 @@ export class KotterPage {
   loadMore(event: any) {
     this.loadNextChunk();
     event.target.complete();
-    if (this.inactivePax && this.currentIndex >= this.inactivePax.length) {
+    if (this.currentIndex >= this.filteredPax.length) {
       event.target.disabled = true;
     }
   }
@@ -176,7 +232,18 @@ export class KotterPage {
                         .sort((a, b) => b.count - a.count)
                         .slice(0, 3);
 
+      pax.lastSeenLabel = moment(pax.lastBdDate).format('MMM D, YYYY');
+      pax.firstPostLabel = moment(pax.firstBdDate).format('MMM YYYY');
+
       inactivePax.push(pax);
+    }
+
+    for (const bucket of this.buckets) {
+      bucket.count = inactivePax
+                         .filter(
+                             pax => pax.daysAgo >= bucket.min &&
+                                 pax.daysAgo <= bucket.max)
+                         .length;
     }
 
     this.handleSort(inactivePax);
@@ -212,6 +279,8 @@ export class KotterPage {
       firstBdDate: backblast.date,
       totalPosts: 0,
       lastAo: this.utilService.normalizeName(backblast.ao),
+      lastSeenLabel: '',
+      firstPostLabel: '',
       buddies: [],
       visitedAos: new Set<string>(),
       aoPostCounts: new Map<string, number>(),

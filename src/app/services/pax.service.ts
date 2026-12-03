@@ -88,6 +88,8 @@ export class PaxService {
       return this.currentPromise;
     } else {
       this.currentPromise = this.loadPaxData();
+      // a failed load shouldn't stick, so the next caller tries again
+      this.currentPromise.catch(() => this.currentPromise = undefined);
       return this.currentPromise;
     }
   }

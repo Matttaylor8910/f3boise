@@ -1,0 +1,107 @@
+<header class="editor-head">
+  <div>
+    <div class="eyebrow accent">Events</div>
+    <h1>{{ isEdit ? 'Edit event' : 'Add an event' }}</h1>
+  </div>
+  <button type="button" class="icon-button" (click)="dismiss()" aria-label="Close">
+    <ion-icon name="close" aria-hidden="true"></ion-icon>
+  </button>
+</header>
+
+<form class="editor-form" (ngSubmit)="save()" novalidate>
+  <div class="editor-body">
+    <label class="field" [class.invalid]="titleMissing">
+      <span class="label">Event name</span>
+      <input #titleInput type="text" name="title" [(ngModel)]="title" maxlength="140" placeholder="Ruck 4 Giving" autocomplete="off" [attr.aria-invalid]="titleMissing ? 'true' : null" />
+      <span class="field-error" *ngIf="titleMissing">Give the event a name.</span>
+    </label>
+
+    <div class="field" role="group" aria-labelledby="event-kind-label">
+      <span class="label" id="event-kind-label">What kind <span class="optional">optional</span></span>
+      <div class="choices">
+        <button
+          type="button"
+          class="choice"
+          *ngFor="let option of categories"
+          [ngClass]="'k-' + option.value"
+          [class.on]="category === option.value"
+          [attr.aria-pressed]="category === option.value"
+          (click)="pickCategory(option.value)">
+          <span class="choice-name"><span class="swatch" aria-hidden="true"></span>{{ option.label }}</span>
+          <span class="choice-hint" *ngIf="option.hint">{{ option.hint }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- when -->
+    <fieldset class="group">
+      <legend class="label">When</legend>
+      <div class="pair">
+        <label class="field" [class.invalid]="dateMissing">
+          <span class="sublabel">{{ multiDay ? 'First day' : 'Date' }}</span>
+          <input type="date" name="date" [(ngModel)]="date" [attr.aria-invalid]="dateMissing ? 'true' : null" />
+        </label>
+        <label class="field" *ngIf="multiDay">
+          <span class="sublabel">Last day</span>
+          <input type="date" name="endDate" [(ngModel)]="endDate" [min]="date" />
+        </label>
+      </div>
+
+      <div class="pair" *ngIf="!allDay">
+        <label class="field">
+          <span class="sublabel">Starts</span>
+          <input type="time" name="startTime" [(ngModel)]="startTime" />
+        </label>
+        <label class="field">
+          <span class="sublabel">Ends <span class="optional">optional</span></span>
+          <input type="time" name="endTime" [(ngModel)]="endTime" />
+        </label>
+      </div>
+
+      <div class="toggles">
+        <label class="check">
+          <input type="checkbox" name="allDay" [(ngModel)]="allDay" />
+          <span>All day</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" name="multiDay" [(ngModel)]="multiDay" />
+          <span>Runs more than one day</span>
+        </label>
+      </div>
+
+      <!-- how it will read on the calendar -->
+      <p class="preview" *ngIf="preview" aria-live="polite">
+        <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+        {{ preview }}
+      </p>
+    </fieldset>
+
+    <label class="field">
+      <span class="label">Where <span class="optional">optional</span></span>
+      <input type="text" name="location" [(ngModel)]="location" placeholder="Camel's Back Park, or an address" autocomplete="off" />
+    </label>
+
+    <label class="field">
+      <span class="label">Link <span class="optional">optional</span></span>
+      <input type="url" name="link" [(ngModel)]="link" inputmode="url" placeholder="https:// sign-up page or preblast" autocomplete="off" />
+    </label>
+
+    <label class="field">
+      <span class="label">Details <span class="optional">optional</span></span>
+      <textarea name="description" [(ngModel)]="description" rows="4" placeholder="What to bring, who it's for, who to ask"></textarea>
+    </label>
+  </div>
+
+  <footer class="editor-foot">
+    <p class="error" *ngIf="error" role="alert">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+      {{ error }}
+    </p>
+    <div class="form-actions">
+      <button type="button" class="btn ghost" (click)="dismiss()">Cancel</button>
+      <button type="submit" class="btn" [disabled]="saving">
+        {{ saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add event' }}
+      </button>
+    </div>
+  </footer>
+</form>

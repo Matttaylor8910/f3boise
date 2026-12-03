@@ -34,7 +34,6 @@ export enum AO {
   EMMETT_GEM_ISLAND = 'emmett gem island',
   GEM = 'gem',
   OLD_GLORY = 'old glory',
-  OTB_LIBERTY_PARK = 'otb liberty park',
   RAFO = 'rafo',
   SENTINELS = 'sentinels',
   SUNDAY_RUCK = 'sunday ruck',
@@ -43,6 +42,7 @@ export enum AO {
   DUCK_HUNT = 'duck hunt',
   IRON_MOUNTAIN = 'iron mountain',
   LIBERTY_PARK = 'liberty park',
+  OTB_LIBERTY_PARK = 'otb liberty park',
   OTB_RUCKERSHIP_CANYON = 'otb ruckership canyon',
   THE_EDGE = 'the edge',
   WAR_HORSE = 'war horse',
@@ -87,7 +87,6 @@ export const SETTLERS_AOS = new Set<string>([
   AO.EMMETT_GEM_ISLAND,
   AO.GEM,
   AO.OLD_GLORY,
-  AO.OTB_LIBERTY_PARK,
   AO.RAFO,
   AO.SENTINELS,
   AO.SUNDAY_RUCK,
@@ -99,7 +98,8 @@ export const SETTLERS_AOS = new Set<string>([
 export const CANYON_AOS = new Set<string>([
   AO.DUCK_HUNT,
   AO.IRON_MOUNTAIN,
-  AO.LIBERTY_PARK,
+  // Liberty Park in Nampa; its backblasts are under the OTB name
+  AO.OTB_LIBERTY_PARK,
   AO.OTB_RUCKERSHIP_CANYON,
   AO.THE_EDGE,
   AO.WAR_HORSE,
@@ -127,7 +127,10 @@ export const WORKOUT_AO_ALIASES = new Map<string, string>([
   // Iron Mann before it planted its flag
   ['cynthia mann', AO.IRON_MANN],
   ['otb cynthia mann', AO.IRON_MANN],
+  // the Q line up's spelling
+  ['otb emmett gem island', AO.EMMETT_GEM_ISLAND],
   ['gordon harris park', AO.OTB_GORDON_HARRIS_PARK],
+  ['liberty park', AO.OTB_LIBERTY_PARK],
   ['ruckership canyon', AO.OTB_RUCKERSHIP_CANYON],
   ['warhorse', AO.WAR_HORSE],
 ]);

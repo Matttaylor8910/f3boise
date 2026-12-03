@@ -1,7 +1,5 @@
 <div class="dow-heatmap" *ngIf="rows.length; else empty">
-  <div
-    class="dow-grid"
-    [style.--cols]="visibleDayLabels.length">
+  <div class="dow-grid" [style.--cols]="visibleDayLabels.length">
     <div class="header-row">
       <div class="header-cell ao-col"></div>
       <div class="header-cell" *ngFor="let label of visibleDayLabels">
@@ -10,21 +8,26 @@
     </div>
 
     <div class="data-row" *ngFor="let row of rows">
-      <div class="ao-col" [attr.title]="row.ao">
-        <a [routerLink]="['/ao', row.aoRoute]">{{ row.ao }}</a>
-      </div>
+      <a class="ao-col" [routerLink]="['/ao', row.aoRoute]" [attr.title]="row.ao">{{ row.ao }}</a>
       <div
         class="cell"
         *ngFor="let cell of row.cells"
         [class.empty]="cell.value == null"
+        [class.hot]="cell.intensity > 0.6"
         [style.--cell-alpha]="cell.intensity"
-        [attr.data-tooltip]="cell.tooltip || null">
+        [attr.title]="cell.tooltip || null">
         <span *ngIf="cell.value != null">{{ cell.display }}</span>
       </div>
     </div>
   </div>
+
+  <div class="legend">
+    <span>Fewer</span>
+    <span class="ramp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span>More PAX</span>
+  </div>
 </div>
 
 <ng-template #empty>
-  <div class="dow-empty">No data in the trailing 90 days.</div>
+  <div class="dow-empty">No beatdowns here in the last 90 days.</div>
 </ng-template>

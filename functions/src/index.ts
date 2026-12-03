@@ -267,3 +267,5 @@ export const linkPaxPhone = functionsV1.firestore
       });
     }
   });
+
+export {postEventsDigest, postNewEvent} from "./events-slack";

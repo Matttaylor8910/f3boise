@@ -11,6 +11,8 @@ export class PaxListItemComponent implements OnChanges {
   @Input() pax!: AoPaxStats;
   @Input() subtext!: string;
   @Input() metric!: string;
+  /** Small label under the metric ("BDs", "per week"). */
+  @Input() unit = '';
   @Input() index!: number;
   @Input() showMore = false;
 

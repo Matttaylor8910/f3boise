@@ -1,220 +1,406 @@
-// hero stats build on the global .stat-tile-row, just narrower with
-// smaller values (tiles can hold PAX names, not just numbers)
-.stat-tile-row {
-  grid-template-columns: repeat(3, 1fr);
-  max-width: 900px;
+// Search box in the page head
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 280px;
+  max-width: 100%;
 
-  .stat-tile {
-    padding: 14px 8px;
+  > ion-icon {
+    position: absolute;
+    left: 12px;
+    font-size: 17px;
+    color: var(--muted);
+    pointer-events: none;
+  }
 
-    .stat-value {
-      font-size: 1.6rem;
+  input {
+    width: 100%;
+    height: 42px;
+    padding: 0 40px 0 38px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font: 500 15px var(--ion-font-family);
+    outline: none;
+    appearance: none;
+
+    &::placeholder {
+      color: var(--dim);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+
+    &:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
   }
-}
 
-.search-wrap {
-  max-width: 900px;
-  margin: 8px auto 0;
-  padding: 0 8px;
-}
-
-.empty-search {
-  text-align: center;
-  color: var(--ion-color-medium);
-  padding: 24px 16px;
-}
-
-.tree-container {
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.origin-card {
-  overflow: visible;
-
-  .origin-header {
-    display: flex;
+  .clear {
+    position: absolute;
+    right: 4px;
+    display: inline-flex;
     align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
     cursor: pointer;
 
-    .origin-icon {
-      flex-shrink: 0;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: rgba(var(--ion-color-primary-rgb), 0.12);
-      color: var(--ion-color-primary);
-
-      ion-icon {
-        font-size: 20px;
-      }
+    ion-icon {
+      font-size: 18px;
     }
 
-    .origin-text {
-      flex: 1;
-      min-width: 0;
+    &:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
 
-      h2 {
-        margin: 0;
-        font-size: 1.05rem;
-        font-weight: 600;
-      }
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+  }
+}
 
-      p {
-        margin: 2px 0 0;
-        color: var(--ion-color-medium);
-        font-size: 0.85rem;
-      }
+.seg button {
+  ion-icon {
+    font-size: 15px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.kpi {
+  // a tile that holds a PAX name rather than a number
+  .n.name {
+    font-size: 40px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+button.kpi:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+// One way PAX found F3, and everyone who came in through it
+.origin {
+  overflow: visible;
+}
+
+.origin-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 16px 20px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .origin-name {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .origin-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+
+    ion-icon {
+      font-size: 20px;
     }
   }
 
-  .root-children {
-    padding: 0 12px 12px;
-    margin-left: 0;
-    border-left: none;
+  .origin-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .origin-name {
+    font: 700 24px/1.05 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  .origin-sub {
+    margin-top: 4px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
   }
 }
 
 // chevrons rotate open
 .chevron {
-  color: var(--ion-color-medium);
+  flex: none;
+  color: var(--muted);
   transition: transform 0.18s ease;
-  flex-shrink: 0;
 
   &.open {
     transform: rotate(90deg);
   }
 }
 
-// tree rows
+// A family is a grid of rows. A closed branch is one cell; an open one takes
+// the whole row and lays its own family out in the same grid underneath, so
+// the tree uses the width at every level instead of one thin column.
+.children {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-auto-flow: dense;
+  gap: 0 16px;
+  align-items: start;
+}
+
+.root-children {
+  padding: 4px 16px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
 .node {
-  .node-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 4px;
-    border-radius: 8px;
-    cursor: pointer;
-    animation: node-in 0.15s ease;
+  min-width: 0;
 
-    &:hover {
-      background: rgba(var(--ion-color-medium-rgb), 0.08);
-    }
+  &.open {
+    grid-column: 1 / -1;
+    margin: 2px 0 6px;
 
-    // deep-linked from a pax profile
-    &.selected {
-      background: rgba(var(--ion-color-primary-rgb), 0.12);
+    > .node-row {
+      max-width: 420px;
 
       .node-name {
-        color: var(--ion-color-primary);
         font-weight: 700;
       }
-    }
-
-    .chevron-wrap {
-      flex-shrink: 0;
-      width: 26px;
-      height: 26px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 50%;
-
-      .leaf-dot {
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: rgba(var(--ion-color-medium-rgb), 0.5);
-      }
-    }
-
-    app-pax-avatar {
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-
-    .node-name {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      font-weight: 500;
-      color: var(--ion-text-color);
-      text-decoration: none;
-
-      &:hover {
-        color: var(--ion-color-primary);
-      }
-
-      &.match {
-        color: var(--ion-color-primary);
-        font-weight: 700;
-      }
-    }
-
-    .family-badge {
-      flex-shrink: 0;
-      margin-left: auto;
-      background: rgba(var(--ion-color-primary-rgb), 0.12);
-      color: var(--ion-color-primary);
-      border-radius: 10px;
-      padding: 1px 8px;
-      font-size: 0.75rem;
-      font-weight: 600;
     }
   }
 
-  // nested branches get an indent and a connector guide
-  .children {
-    margin-left: 16px;
-    padding-left: 8px;
-    border-left: 2px solid rgba(var(--ion-color-medium-rgb), 0.2);
+  // nested families get an indent and a connector guide
+  > .children {
+    margin-left: 17px;
+    padding: 2px 0 2px 12px;
+    border-left: 2px solid var(--line);
   }
 }
 
-@keyframes node-in {
-  from {
-    opacity: 0;
-    transform: translateY(-2px);
+.node-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 8px 4px 2px;
+  border-radius: 10px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-sunken);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+  // deep-linked from a pax profile
+  &.selected {
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent-line);
+
+    .node-name {
+      color: var(--accent-soft-text);
+      font-weight: 700;
+    }
+  }
+
+  .chevron-wrap {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+
+    &.leaf {
+      cursor: inherit;
+    }
+
+    .leaf-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--line-3);
+    }
+  }
+
+  button.chevron-wrap {
+    &:hover {
+      background: var(--surface-3);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+  }
+
+  app-pax-avatar {
+    flex: none;
+    cursor: pointer;
+  }
+
+  .node-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--accent-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    &.match {
+      color: var(--accent-text);
+      font-weight: 700;
+    }
+  }
+
+  .family-badge {
+    flex: none;
+    margin-left: auto;
+    min-width: 26px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    background: var(--surface-3);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
   }
 }
 
 // missing lineage chips
-.parentless-card .parentless-grid {
+.parentless-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 12px;
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.parentless-chip {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-  padding: 0 16px 16px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  text-decoration: none;
 
-  .parentless-chip {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px 4px 4px;
-    border-radius: 16px;
-    background: rgba(var(--ion-color-medium-rgb), 0.1);
-    cursor: pointer;
-    font-size: 0.85rem;
+  app-pax-avatar {
+    flex: none;
+  }
 
-    &:hover {
-      background: rgba(var(--ion-color-primary-rgb), 0.12);
-      color: var(--ion-color-primary);
-    }
+  span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: var(--surface-sunken);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
   }
 }
 
-@media (max-width: 500px) {
-  .stat-tile-row .stat-tile .stat-value {
-    font-size: 1.2rem;
+@media (max-width: 767px) {
+  .page-head .actions {
+    width: 100%;
+  }
+
+  .search {
+    flex: 1 1 100%;
+    width: auto;
+
+    input {
+      height: 44px;
+      font-size: 16px;
+    }
+  }
+
+  .seg {
+    width: 100%;
+
+    button {
+      flex: 1;
+      justify-content: center;
+      height: 38px;
+    }
+  }
+
+  .kpi .n.name {
+    font-size: 30px;
+  }
+
+  .origin-head {
+    padding: 14px 16px;
+  }
+
+  .root-children {
+    padding: 4px 10px 12px;
+  }
+
+  .node-row {
+    min-height: 44px;
+  }
+
+  .parentless-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
   }
 }

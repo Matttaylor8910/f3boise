@@ -1,34 +1,247 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
-    <app-workouts-nav></app-workouts-nav>
+    <ion-title>Events</ion-title>
     <ion-buttons slot="end">
-      <ion-button
-        color="primary"
-        fill="clear"
-        title="Add event"
-        aria-label="Add event"
-        (click)="addEvent()"
-      >
-        <ion-icon class="add-event-icon" slot="icon-only" name="add"></ion-icon>
-        <span class="add-event-label">Add event</span>
+      <ion-button class="add-event" fill="solid" color="primary" (click)="addEvent()">
+        <ion-icon slot="start" name="add" aria-hidden="true"></ion-icon>
+        Add event
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="calendar-container">
-    <iframe
-      src="https://embed.styledcalendar.com/#JwJEmirxF8Pwq77VxxKQ"
-      title="Styled Calendar"
-      class="styled-calendar-container"
-      style="width: 100%; height: 100%; border: none;"
-      data-cy="calendar-embed-iframe">
-    </iframe>
-    <script async type="module" src="https://embed.styledcalendar.com/assets/parent-window.js"></script>
+  <div class="page">
+    <header class="page-head">
+      <div class="head-text">
+        <div class="eyebrow accent">Events</div>
+        <h1 aria-live="polite">{{ monthLabel || 'Events' }}</h1>
+        <p class="sub" *ngIf="loaded && !loadFailed">
+          <ng-container *ngIf="scope !== 'month'">
+            <ng-container *ngIf="upcomingCount > 0">
+              <strong>{{ upcomingCount }}</strong> coming up &middot;
+              <strong>{{ monthCount }}</strong> on the calendar this month
+            </ng-container>
+            <ng-container *ngIf="upcomingCount === 0">Nothing coming up yet. Planning something? Add it.</ng-container>
+          </ng-container>
+          <ng-container *ngIf="scope === 'month'">
+            <ng-container *ngIf="monthCount > 0">
+              <strong>{{ monthCount }}</strong> {{ monthCount === 1 ? 'event' : 'events' }}
+              {{ monthIsPast ? 'in the books' : 'on the calendar' }}
+            </ng-container>
+            <ng-container *ngIf="monthCount === 0">{{ monthIsPast ? 'Nothing was on the calendar this month' : 'Nothing on the calendar this month yet' }}</ng-container>
+          </ng-container>
+        </p>
+        <p class="sub" *ngIf="!loaded">Loading the calendar&hellip;</p>
+      </div>
+      <div class="actions">
+        <div class="month-nav" role="group" aria-label="Change month">
+          <button type="button" class="nav-arrow" (click)="previousMonth()" aria-label="Previous month">
+            <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+          </button>
+          <button type="button" class="nav-today" (click)="goToToday()" [disabled]="isCurrentMonth && !selectedDay">Today</button>
+          <button type="button" class="nav-arrow" (click)="nextMonth()" aria-label="Next month">
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <button type="button" class="add-button" (click)="addEvent()">
+          <ion-icon name="add" aria-hidden="true"></ion-icon>
+          Add event
+        </button>
+      </div>
+    </header>
+
+    <ng-container *ngIf="loaded; else loading">
+      <!-- couldn't read the calendar at all -->
+      <div class="panel load-failed" *ngIf="loadFailed; else calendar">
+        <ion-icon name="cloud-offline-outline" aria-hidden="true"></ion-icon>
+        <p>The calendar couldn't be loaded. Check your connection and try again.</p>
+        <button type="button" class="ghost-button" (click)="retry()">Try again</button>
+      </div>
+    </ng-container>
+
+    <ng-template #calendar>
+      <!-- one kind of event, or all of them -->
+      <div class="filters">
+        <div class="seg" role="group" aria-label="Filter by kind of event">
+          <button
+            type="button"
+            *ngFor="let tab of tabs; trackBy: trackByTab"
+            [class.on]="filter === tab.key"
+            [class.none]="tab.count === 0"
+            [attr.aria-pressed]="filter === tab.key"
+            (click)="setFilter(tab.key)">
+            <span class="swatch" *ngIf="tab.key !== 'all'" [ngClass]="'k-' + tab.key" aria-hidden="true"></span>
+            {{ tab.label }} <span class="n">{{ tab.count }}</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="layout" [class.no-next]="!nextUp">
+
+        <!-- the next thing happening -->
+        <section class="panel next" *ngIf="nextUp as next" aria-label="Next up">
+          <div class="next-top">
+            <span class="eyebrow accent">Next up</span>
+            <span class="badge accent" *ngIf="next.soon">{{ next.soon }}</span>
+            <span class="kind" *ngIf="next.category"><span class="swatch" [ngClass]="'k-' + next.kind" aria-hidden="true"></span>{{ next.category }}</span>
+          </div>
+          <div class="next-body">
+            <div class="date-block big" aria-hidden="true">
+              <span class="mon">{{ next.month }}</span>
+              <span class="num">{{ next.dayNum }}</span>
+              <span class="dow">{{ next.weekday }}</span>
+            </div>
+            <div class="next-main">
+              <h2>{{ next.event.title }}</h2>
+              <div class="next-facts">
+                <span class="fact">
+                  <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ next.weekday }}, {{ next.month }} {{ next.dayNum }} &middot; {{ next.time }}</span>
+                </span>
+                <span class="fact" *ngIf="next.place">
+                  <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                  <span class="clip">{{ next.place }}</span>
+                </span>
+              </div>
+              <p class="next-desc" *ngIf="next.event.description">{{ next.event.description }}</p>
+            </div>
+          </div>
+          <div class="next-actions">
+            <button type="button" class="solid-button" (click)="openEvent(next.event)">See details</button>
+            <a class="ghost-button" [href]="nextUpGoogleUrl" target="_blank" rel="noopener">
+              <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+              Add to my calendar
+            </a>
+          </div>
+        </section>
+
+        <!-- the month, to browse and to pick a day from -->
+        <section class="panel month" aria-label="Calendar">
+          <div class="weekdays" aria-hidden="true">
+            <span *ngFor="let day of weekdays"><span class="long">{{ day.long }}</span><span class="short">{{ day.short }}</span></span>
+          </div>
+          <div class="month-grid">
+            <div
+              class="day"
+              *ngFor="let cell of cells; trackBy: trackByDay"
+              [class.outside]="!cell.inMonth"
+              [class.past]="cell.isPast"
+              [class.today]="cell.isToday"
+              [class.selected]="cell.day === selectedDay"
+              [class.has-events]="cell.dots.length > 0">
+              <button
+                type="button"
+                class="day-hit"
+                [attr.aria-label]="cell.label"
+                [attr.aria-pressed]="cell.day === selectedDay"
+                (click)="selectDay(cell)">
+                <span class="num">{{ cell.num }}</span>
+                <span class="dots">
+                  <span class="dot" *ngFor="let dot of cell.dots" [ngClass]="'k-' + dot"></span>
+                </span>
+              </button>
+              <div class="chips" *ngIf="cell.chips.length > 0">
+                <button
+                  type="button"
+                  class="chip"
+                  *ngFor="let chip of cell.chips; trackBy: trackByEvent"
+                  [ngClass]="'k-' + chip.kind"
+                  [title]="chip.event.title + ' · ' + chip.time"
+                  (click)="openEvent(chip.event)">
+                  <span>{{ chip.event.title }}</span>
+                </button>
+                <button type="button" class="chip-more" *ngIf="cell.more > 0" (click)="selectDay(cell)">
+                  +{{ cell.more }} more
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- what's on -->
+        <section class="panel agenda" #agenda aria-live="polite">
+          <div class="panel-head">
+            <div>
+              <h2>{{ agendaTitle }}</h2>
+              <p *ngIf="agendaSub">{{ agendaSub }}</p>
+            </div>
+            <button type="button" class="more clear-day" *ngIf="selectedDay" (click)="clearDay()">
+              <ion-icon name="close" aria-hidden="true"></ion-icon>
+              {{ isCurrentMonth ? 'All upcoming' : 'Whole month' }}
+            </button>
+          </div>
+
+          <!-- nothing ahead, but the featured card isn't there to say so -->
+          <div class="empty" *ngIf="scope === 'upcoming' ? upcomingCount === 0 : groups.length === 0">
+            <ion-icon name="calendar-clear-outline" aria-hidden="true"></ion-icon>
+            <p>{{ emptyMessage }}</p>
+            <button type="button" class="ghost-button" (click)="addEvent()">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+              Add an event
+            </button>
+          </div>
+
+          <ng-container *ngFor="let group of groups">
+            <div class="group-label eyebrow" *ngIf="group.label">{{ group.label }}</div>
+            <button
+              type="button"
+              class="row event-row"
+              *ngFor="let row of group.rows; trackBy: trackByEvent"
+              [class.past]="row.past"
+              (click)="openEvent(row.event)">
+              <span class="date-block" aria-hidden="true">
+                <span class="mon">{{ row.month }}</span>
+                <span class="num">{{ row.dayNum }}</span>
+                <span class="dow">{{ row.weekday }}</span>
+              </span>
+              <span class="row-main">
+                <span class="t">{{ row.event.title }}</span>
+                <span class="d">
+                  <span class="sr-only">{{ row.weekday }} {{ row.month }} {{ row.dayNum }}, </span>{{ row.time }}<ng-container *ngIf="row.place"> &middot; {{ row.place }}</ng-container>
+                </span>
+              </span>
+              <span class="row-desc" *ngIf="row.event.description">{{ row.event.description }}</span>
+              <span class="row-end">
+                <span class="badge accent" *ngIf="row.soon">{{ row.soon }}</span>
+                <span class="kind" *ngIf="row.category"><span class="swatch" [ngClass]="'k-' + row.kind" aria-hidden="true"></span><span class="kind-label">{{ row.category }}</span></span>
+              </span>
+            </button>
+          </ng-container>
+
+          <div class="panel-foot">
+            <button type="button" class="foot-link" (click)="previousMonth()">
+              <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+              {{ scope === 'upcoming' ? 'Past events: ' + previousMonthLabel : previousMonthLabel }}
+            </button>
+            <button type="button" class="foot-link" *ngIf="!isCurrentMonth || selectedDay" (click)="goToToday()">
+              Back to what's coming up
+            </button>
+          </div>
+        </section>
+      </div>
+    </ng-template>
+
+    <ng-template #loading>
+      <div class="layout no-next loading" aria-hidden="true">
+        <div class="panel month">
+          <div class="weekdays"><span *ngFor="let day of weekdays"><span class="long">{{ day.long }}</span><span class="short">{{ day.short }}</span></span></div>
+          <div class="month-grid">
+            <div class="day" *ngFor="let i of skeletonCells"></div>
+          </div>
+        </div>
+        <div class="panel agenda">
+          <div class="panel-head"><span class="bone wide"></span></div>
+          <div class="row" *ngFor="let i of skeletonRows">
+            <span class="bone block"></span>
+            <span class="row-main"><span class="bone"></span><span class="bone short"></span></span>
+          </div>
+        </div>
+      </div>
+    </ng-template>
   </div>
 </ion-content>

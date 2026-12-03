@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -9,55 +9,180 @@
 </ion-header>
 
 <ion-content>
-  <ng-container *ngIf="loaded; else loading">
-    <div class="page-intro">
-      <h1>Tomorrow, {{ tomorrowLabel }}</h1>
-      <p *ngIf="groups.length > 0">
-        {{ openCount === 0 ? 'Every beatdown has a Q.' : openCount + ' slot' + (openCount === 1 ? '' : 's') + ' still need' + (openCount === 1 ? 's' : '') + ' a Q. Tap one to claim it in Slack.' }}
-      </p>
+  <div class="page">
+    <app-workouts-nav class="in-page"></app-workouts-nav>
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">{{ tomorrowLabel }}</div>
+        <h1>Tomorrow in the gloom</h1>
+        <p class="sub" *ngIf="!loaded && !failed">Checking the calendar&hellip;</p>
+        <p class="sub" *ngIf="loaded && total > 0">
+          <strong>{{ total }}</strong> {{ total === 1 ? 'beatdown' : 'beatdowns' }}
+          <ng-container *ngIf="hcCount > 0"> &middot; <strong>{{ hcCount }}</strong> committed</ng-container>
+          &middot;
+          <ng-container *ngIf="openCount === 0">every one has a Q</ng-container>
+          <ng-container *ngIf="openCount > 0">
+            <strong class="open">{{ openCount }}</strong> still {{ openCount === 1 ? 'needs' : 'need' }} a Q
+          </ng-container>
+        </p>
+      </div>
+      <div class="seg" role="group" aria-label="Filter by region" *ngIf="loaded && tabs.length > 2">
+        <button
+          type="button"
+          *ngFor="let tab of tabs"
+          [class.on]="filter === tab.key"
+          [attr.aria-pressed]="filter === tab.key"
+          (click)="setFilter(tab.key)">
+          {{ tab.label }} <span class="n">{{ tab.count }}</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="panel empty-note" *ngIf="failed">
+      Couldn't reach the calendar.
+      <button type="button" class="link" (click)="retry()">Try again</button>
     </div>
 
-    <div class="tiles" *ngIf="groups.length > 0; else noBds">
-      <ion-card class="tile" *ngFor="let group of groups">
-        <ion-card-header>
-          <ion-card-title>{{ group.title }}</ion-card-title>
-          <ion-card-subtitle *ngIf="group.subtitle">{{ group.subtitle }}</ion-card-subtitle>
-        </ion-card-header>
-        <ion-list>
-          <ion-item *ngFor="let bd of group.bds">
-            <ion-icon [name]="bd.icon" slot="start" class="ao-icon"></ion-icon>
-            <ion-label class="ion-text-wrap">
-              <h2><a routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a></h2>
-              <p>
-                <span *ngIf="bd.time">{{ bd.time }}</span>
-                <span *ngIf="bd.time && bd.address"> &middot; </span>
-                <span *ngIf="bd.address">{{ bd.address }}</span>
-              </p>
-              <app-hc-list [names]="bd.hcs" [q]="bd.q"></app-hc-list>
-            </ion-label>
-            <span slot="end" class="q-slot" *ngIf="bd.q">
-              <app-pax-avatar [name]="bd.q" [size]="28"></app-pax-avatar>
-              <a routerLink="/pax/{{ bd.q.toLowerCase() }}">{{ utilService.normalizeName(bd.q) }}</a>
+    <ng-container *ngIf="loaded || failed; else loading">
+      <!-- A slot with only an AO or two lays each one out as a single row, so
+           the band stays full without a field of empty space beside it. -->
+      <section
+        class="panel slot"
+        *ngFor="let slot of slots; trackBy: trackBySlot"
+        [class.sparse]="slot.bds.length <= 2"
+        [attr.aria-label]="slot.label">
+        <div class="slot-time">
+          <span class="hour">{{ slot.hour }}</span>
+          <span class="meridiem" *ngIf="slot.meridiem">{{ slot.meridiem }}</span>
+          <span class="slot-count">{{ slot.bds.length }} {{ slot.bds.length === 1 ? 'AO' : 'AOs' }}</span>
+        </div>
+        <div class="slot-bds">
+          <!-- The AO name is the box's one link, stretched over the whole box;
+               everything else that can be tapped sits above it. -->
+          <article
+            class="bd"
+            *ngFor="let bd of slot.bds; trackBy: trackByBd"
+            [class.mine]="bd.mine"
+            [class.open]="!bd.q">
+            <div class="bd-top">
+              <ion-icon [name]="bd.icon" class="bd-icon" aria-hidden="true"></ion-icon>
+              <div class="bd-name">
+                <a class="bd-link" routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a>
+                <span class="badge accent" *ngIf="bd.mine">Your AO</span>
+              </div>
+              <div class="bd-where">
+                <span class="bd-region">{{ bd.region }}</span>
+                <a
+                  class="bd-dir"
+                  *ngIf="bd.address"
+                  [href]="bd.directions"
+                  target="_blank"
+                  rel="noopener"
+                  [title]="'Directions to ' + bd.address"
+                  [attr.aria-label]="'Directions to ' + bd.ao + ', ' + bd.address">
+                  <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+                  <span>{{ bd.address }}</span>
+                </a>
+              </div>
+            </div>
+            <div class="bd-bottom">
+              <div class="bd-q" *ngIf="bd.q">
+                <app-pax-avatar [name]="bd.q" [size]="28"></app-pax-avatar>
+                <div class="bd-q-text">
+                  <div class="q-label">Q</div>
+                  <a routerLink="/pax/{{ bd.q.toLowerCase() }}">{{ utilService.normalizeName(bd.q) }}</a>
+                </div>
+              </div>
+              <div class="bd-q none" *ngIf="!bd.q">
+                <span class="q-open" aria-hidden="true">?</span>
+                <div class="bd-q-text">
+                  <div class="q-label">Q</div>
+                  <span class="q-none">Open</span>
+                </div>
+              </div>
+              <div class="bd-acts">
+                <app-hc-list [names]="bd.hcs" [q]="bd.q" [max]="2"></app-hc-list>
+                <app-slack-link *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
+              </div>
+            </div>
+            <p class="ms-due" *ngFor="let m of bd.milestones">
+              <ion-icon name="ribbon" aria-hidden="true"></ion-icon>
+              <span>{{ utilService.normalizeName(m.name) }}&rsquo;s {{ m.milestone }}th beatdown</span>
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <div class="panel empty-note" *ngIf="loaded && slots.length === 0">
+        No beatdowns on the calendar tomorrow. Rest up.
+      </div>
+
+      <!-- The days after tomorrow, one band a day in a shorter form; more
+           load as the end of the page nears -->
+      <ng-container *ngIf="week.length > 0">
+        <header class="week-head">
+          <h2>The weeks ahead</h2>
+          <a routerLink="/q-line-up">Full Q line up <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></a>
+        </header>
+        <section
+          class="panel slot day"
+          *ngFor="let day of week; trackBy: trackByDay"
+          [attr.aria-label]="day.label">
+          <div class="slot-time">
+            <span class="hour">{{ day.weekday }}</span>
+            <span class="meridiem">{{ day.dateLabel }}</span>
+            <span class="slot-count">
+              {{ day.bds.length }} {{ day.bds.length === 1 ? 'beatdown' : 'beatdowns' }}
+              <span class="needs" *ngIf="day.openCount > 0">{{ day.openCount }} open</span>
             </span>
-            <app-slack-link slot="end" *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
-          </ion-item>
-        </ion-list>
-        <ion-button fill="clear" size="small" class="tile-footer-link" *ngIf="group.route" [routerLink]="group.route">
-          {{ group.title }} stats
-          <ion-icon name="arrow-forward" slot="end"></ion-icon>
-        </ion-button>
-      </ion-card>
-    </div>
+          </div>
+          <div class="day-bds">
+            <a
+              class="wk"
+              *ngFor="let bd of day.bds; trackBy: trackByBd"
+              routerLink="/ao/{{ bd.route }}"
+              [class.mine]="bd.mine"
+              [class.open]="!bd.q">
+              <span class="wk-top">
+                <span class="wk-ao">{{ bd.ao }}</span>
+                <span class="wk-time">{{ bd.time || 'TBD' }}</span>
+              </span>
+              <span class="wk-q" *ngIf="bd.q">
+                <app-pax-avatar [name]="bd.q" [size]="20"></app-pax-avatar>
+                <span>{{ utilService.normalizeName(bd.q) }}<ng-container *ngIf="bd.coQs.length"> +{{ bd.coQs.length }}</ng-container></span>
+              </span>
+              <span class="wk-q none" *ngIf="!bd.q">
+                <span class="q-dot" aria-hidden="true">?</span>
+                <span>Needs a Q</span>
+              </span>
+            </a>
+          </div>
+        </section>
 
-    <ng-template #noBds>
-      <div class="tile-empty">No beatdowns on the calendar tomorrow. Rest up.</div>
-    </ng-template>
-  </ng-container>
+        <!-- for a filtered list too short to scroll -->
+        <button type="button" class="more-days" (click)="loadMore()" [disabled]="loadingMore">
+          {{ loadingMore ? 'Loading…' : 'Show another week' }}
+        </button>
+      </ng-container>
+
+      <ion-infinite-scroll threshold="300px" (ionInfinite)="loadMore(7, $event)" *ngIf="loaded">
+        <ion-infinite-scroll-content loadingSpinner="crescent"></ion-infinite-scroll-content>
+      </ion-infinite-scroll>
+    </ng-container>
+  </div>
 </ion-content>
 
 <ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
-    <ion-spinner></ion-spinner>
+  <div class="panel slot skeleton" *ngFor="let n of [4, 2]" aria-hidden="true">
+    <div class="slot-time"><span class="sk sk-hour"></span><span class="sk sk-count"></span></div>
+    <div class="slot-bds">
+      <div class="bd" *ngFor="let i of [].constructor(n)">
+        <span class="sk sk-title"></span>
+        <span class="sk sk-line"></span>
+        <span class="sk sk-foot"></span>
+      </div>
+    </div>
   </div>
+  <span class="sr-only" role="status">Loading tomorrow's beatdowns</span>
 </ng-template>

@@ -3,21 +3,23 @@
   flex-shrink: 0;
 }
 
+// An inverted bar: dark on a light app, light on a dark one
 .update-banner {
   display: flex;
   align-items: center;
   gap: 10px;
   // sits at the very top of the installed app, under the iOS status bar
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px 16px;
-  background: var(--f3-red, #ee6059);
-  color: #fff;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px 16px;
+  background: var(--text);
+  color: var(--bg);
   font-size: 14px;
   font-weight: 600;
   animation: slide-down 250ms ease-out;
 
   > ion-icon {
     flex-shrink: 0;
-    font-size: 20px;
+    font-size: 18px;
+    color: var(--accent);
   }
 
   .message {
@@ -28,18 +30,28 @@
   button {
     flex-shrink: 0;
     font-family: inherit;
-    font-weight: 700;
+    font-weight: 600;
     color: inherit;
     border: none;
     cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
   }
 
   .update {
-    padding: 6px 14px;
-    border-radius: 999px;
-    background: #fff;
-    color: var(--f3-red, #ee6059);
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-ink);
     font-size: 13px;
+
+    &:hover {
+      background: var(--accent-hover);
+    }
   }
 
   .later {
@@ -48,9 +60,14 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.15);
+    border-radius: 9px;
+    background: none;
     font-size: 18px;
+    opacity: 0.75;
+
+    &:hover {
+      opacity: 1;
+    }
   }
 }
 
@@ -62,5 +79,11 @@
   to {
     transform: translateY(0);
     opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-banner {
+    animation: none;
   }
 }

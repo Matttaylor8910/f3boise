@@ -1,71 +1,112 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
+      <ion-back-button [defaultHref]="backRoute"></ion-back-button>
     </ion-buttons>
-    <ion-title>
-      <ng-container *ngIf="displayName; else loadingTitle">
-        Kotter Report for {{ displayName }}
-      </ng-container>
-      <ng-template #loadingTitle>Loading...</ng-template>
-    </ion-title>
-    <ion-buttons slot="end">
-      <ion-button fill="clear" color="secondary" (click)="toggleSort()">
-        Sorting by: {{ sort }}
-      </ion-button>
-    </ion-buttons>
+    <ion-title>Kotter report</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="kotter-container" *ngIf="inactivePax; else loading">
-    <div class="explanation">
-      <h2>{{ explanation }}</h2>
-    </div>
-    <ion-card *ngFor="let pax of displayedPax">
-      <ion-card-header>
-        <ion-card-title class="space-between">
-          <ion-text class="pax-name">
-            <app-pax-avatar class="space-after" [name]="pax.name" [size]="30"></app-pax-avatar>
-            <a routerLink="/pax/{{pax.name}}">{{ utilService.normalizeName(pax.name) }}</a>
-          </ion-text>
-          <ion-text color="medium">{{ pax.totalPosts }} {{ pax.totalPosts === 1 ? 'post' : 'posts' }}</ion-text>
-        </ion-card-title>
-        <ion-card-subtitle class="space-between">
-          <ion-text>Last seen {{ pax.lastBdDate }}</ion-text>
-          <ion-text>{{ pax.daysAgo }} days ago</ion-text>
-        </ion-card-subtitle>
-        <ion-card-subtitle>
-          Last post was at <a routerLink="/ao/{{pax.lastAo}}">{{ pax.lastAo }}</a>
-        </ion-card-subtitle>
-      </ion-card-header>
-      <ion-card-content>
-        <div class="space-below">
-          <p>First post: {{ pax.firstBdDate }}</p>
-          <p>In his last 6 months, these are the {{ pax.buddies.length }} HIMs he's posted alongside the most:</p>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <a class="back" [routerLink]="backRoute">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+          {{ scopeLabel }} stats
+        </a>
+        <div class="eyebrow accent">{{ scopeLabel }}</div>
+        <h1>Kotter report</h1>
+        <p class="sub">{{ explanation }} A text from a HIM he knows goes a long way.</p>
+      </div>
+      <div class="seg" role="group" aria-label="Sort by">
+        <button
+          type="button"
+          *ngFor="let option of sorts"
+          [class.on]="sort === option.key"
+          [attr.aria-pressed]="sort === option.key"
+          (click)="setSort(option.key)">
+          {{ option.label }}
+        </button>
+      </div>
+    </header>
+
+    <ng-container *ngIf="inactivePax; else loading">
+      <!-- how long they've been gone doubles as the filter -->
+      <div class="kpis" role="group" aria-label="Filter by time away">
+        <button
+          type="button"
+          class="kpi"
+          *ngFor="let b of buckets"
+          [class.featured]="bucket === b.key"
+          [attr.aria-pressed]="bucket === b.key"
+          (click)="setBucket(b.key)">
+          <span class="eyebrow" [class.accent]="bucket === b.key">{{ b.label }}</span>
+          <span class="n">{{ b.count | number }}</span>
+          <span class="s">{{ b.hint }}</span>
+        </button>
+      </div>
+
+      <section class="panel">
+        <div class="cols" aria-hidden="true">
+          <span>Last post</span>
+          <span>PAX</span>
+          <span>Posted most with, his last 6 months</span>
+          <span class="end">Posts</span>
         </div>
-        <p class="space-between" *ngFor="let buddy of pax.buddies">
-          <a routerLink="/pax/{{buddy.name}}">{{ utilService.normalizeName(buddy.name) }}</a>
-          <span>{{ buddy.count }} {{ buddy.count === 1 ? 'time' : 'times' }}</span>
-        </p>
-      </ion-card-content>
-    </ion-card>
-    <ion-infinite-scroll
-      threshold="100px"
-      (ionInfinite)="loadMore($event)"
-    >
-      <ion-infinite-scroll-content
-        loadingSpinner="bubbles"
-        loadingText="Loading more..."
-      ></ion-infinite-scroll-content>
-    </ion-infinite-scroll>
+
+        <article class="pax" *ngFor="let pax of displayedPax; trackBy: trackByName">
+          <div class="gone">
+            <span class="gone-n">{{ pax.daysAgo | number }}</span>
+            <span class="gone-u">days ago</span>
+          </div>
+
+          <div class="who">
+            <app-pax-avatar [name]="pax.name" [size]="40"></app-pax-avatar>
+            <div class="who-text">
+              <a class="who-name" routerLink="/pax/{{ pax.name }}">{{ utilService.normalizeName(pax.name) }}</a>
+              <div class="who-detail">
+                Last seen {{ pax.lastSeenLabel }} at <a routerLink="/ao/{{ pax.lastAo }}">{{ pax.lastAo }}</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="buddies">
+            <span class="buddies-label">Posted most with</span>
+            <a class="buddy" *ngFor="let buddy of pax.buddies" routerLink="/pax/{{ buddy.name }}"
+               [attr.aria-label]="utilService.normalizeName(buddy.name) + ', ' + buddy.count + (buddy.count === 1 ? ' time' : ' times')">
+              <span class="buddy-name">{{ utilService.normalizeName(buddy.name) }}</span>
+              <span class="buddy-n">{{ buddy.count }}</span>
+            </a>
+            <span class="none" *ngIf="pax.buddies.length === 0">Nobody on record</span>
+          </div>
+
+          <div class="posts">
+            <span class="posts-n">{{ pax.totalPosts | number }}</span>
+            <span class="posts-u">{{ pax.totalPosts === 1 ? 'post' : 'posts' }} since {{ pax.firstPostLabel }}</span>
+          </div>
+        </article>
+
+        <div class="empty-note" *ngIf="filteredPax.length === 0">
+          Nobody here. Every PAX in this group has posted in the last two weeks, or it has none.
+        </div>
+
+        <div class="panel-foot count" *ngIf="filteredPax.length > 0">
+          Showing {{ displayedPax.length | number }} of {{ filteredPax.length | number }} PAX
+        </div>
+      </section>
+
+      <ion-infinite-scroll threshold="200px" (ionInfinite)="loadMore($event)">
+        <ion-infinite-scroll-content loadingSpinner="bubbles" loadingText="Loading more..."></ion-infinite-scroll-content>
+      </ion-infinite-scroll>
+    </ng-container>
   </div>
 </ion-content>
 
-<!-- loading spinner -->
 <ng-template #loading>
-  <div class="spinner-container">
-    Loading...
+  <div class="panel loading">
+    <ion-spinner></ion-spinner>
+    <span>Reading every backblast...</span>
   </div>
 </ng-template>

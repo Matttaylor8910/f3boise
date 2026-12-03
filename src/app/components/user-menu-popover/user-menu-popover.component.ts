@@ -21,6 +21,9 @@ export class UserMenuPopoverComponent {
   @Input() user?: FirebaseUser|null;
   /** The PAX was picked from the roster, not proven by a sign-in. */
   @Input() chosenOnly = false;
+  /** Shown at the top of the menu, so it's clear whose it is. */
+  @Input() displayName = '';
+  @Input() photoURL: string|null = null;
 
   constructor(
       private readonly authService: AuthService,
@@ -55,6 +58,12 @@ export class UserMenuPopoverComponent {
     // Navigate to current year's breakdown
     const currentYear = new Date().getFullYear();
     this.router.navigateByUrl(`/${currentYear}`);
+  }
+
+  /** The line under the name: how he's known to the app. */
+  get accountLine(): string {
+    if (this.chosenOnly) return 'On this device only';
+    return this.user?.email || this.phone || 'Signed in';
   }
 
   /** Forget the chosen PAX and offer the roster again. */

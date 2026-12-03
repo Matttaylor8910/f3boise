@@ -1,130 +1,169 @@
 .besties-grid-content {
-  --background: var(--ion-background-color, #f5f5f5);
-  padding: 16px;
+  --background: var(--bg);
+  --padding-start: 20px;
+  --padding-end: 20px;
+  --padding-top: 16px;
+  --padding-bottom: 20px;
 }
 
+.lede {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+// A ranked list, two columns when the sheet is wide enough
 .besties-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: 16px;
-}
-
-.bestie-vs {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  background: var(--ion-color-dark, #222428);
-  color: var(--ion-color-dark-contrast, white);
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-style: italic;
-  font-size: 0.75rem;
-  z-index: 2;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-
-  &:hover {
-    background: var(--ion-color-primary, #007bff);
-  }
+  grid-auto-flow: column;
+  grid-template-rows: repeat(var(--rows, 5), auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .bestie-card {
-  background: var(--ion-card-background, var(--ion-background-color, white));
-  border: 3px solid var(--ion-color-primary, #007bff);
-  border-radius: 12px;
-  padding: 0;
-  text-align: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
-  min-height: 200px;
   display: flex;
-  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
   overflow: hidden;
 
   &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 20px rgba(0, 123, 255, 0.4);
-    border-color: var(--ion-color-primary-shade, #0056b3);
+    border-color: var(--line-hover);
   }
 
-  &:active {
-    transform: translateY(0);
+  &.top {
+    border-color: var(--accent-line);
+    background: var(--surface-featured);
+  }
+}
+
+.bestie-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 6px 10px 14px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    border-radius: 14px;
   }
 }
 
 .bestie-rank {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: var(--ion-color-primary, #007bff);
-  color: var(--ion-color-primary-contrast, white);
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 1rem;
-  z-index: 2;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  flex: none;
+  width: 24px;
+  font: 700 24px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--dim);
 }
 
-.bestie-image-container {
-  flex: 1;
-  position: relative;
-  background: linear-gradient(135deg, var(--ion-color-primary, #007bff), var(--ion-color-primary-shade, #0056b3));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 140px;
+.top .bestie-rank {
+  color: var(--accent-text);
+}
+
+.bestie-avatar {
+  flex: none;
 }
 
 .bestie-info {
-  padding: 16px;
-  background: var(--ion-card-background, var(--ion-background-color, white));
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
 
-  .bestie-name {
-    font-weight: bold;
-    font-size: 1.2rem;
-    color: var(--ion-text-color, #333);
-    margin-bottom: 4px;
-  }
+.bestie-name {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
-  .bestie-count {
-    color: var(--ion-color-step-600, var(--ion-color-medium, #666));
-    font-size: 1rem;
-    font-weight: 500;
+.bestie-bar {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+
+  i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
   }
 }
 
-// MySpace-inspired styling for the top 8
-@media (max-width: 768px) {
+.bestie-count {
+  flex: none;
+  min-width: 52px;
+  font: 700 24px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  small {
+    font: 600 11px var(--ion-font-family);
+    color: var(--muted);
+  }
+}
+
+.bestie-vs {
+  flex: none;
+  width: 52px;
+  border: 0;
+  border-left: 1px solid var(--line-soft);
+  background: none;
+  color: var(--muted);
+  font: 700 15px/1 var(--font-cond);
+  letter-spacing: 0.06em;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 700px) {
+  .besties-grid-content {
+    --padding-start: 12px;
+    --padding-end: 12px;
+  }
+
   .besties-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 12px;
+    grid-auto-flow: row;
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
-  .bestie-card {
-    min-height: 180px;
-  }
-
-  .bestie-image-container {
-    min-height: 120px;
-  }
-
-  .bestie-avatar ::ng-deep ion-avatar {
-    width: 60px;
-    height: 60px;
+  .bestie-main {
+    gap: 10px;
+    padding-left: 10px;
   }
 }

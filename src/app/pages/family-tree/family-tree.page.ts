@@ -43,6 +43,10 @@ export class FamilyTreePage implements OnInit {
 
   roots: FamilyNode[] = [];
   stats: TreeStat[] = [];
+  paxCount = 0;
+  generations = 0;
+  /** The PAX with the most descendants. */
+  topFamily?: FamilyNode;
 
   query = '';
   selectedKey = '';
@@ -146,6 +150,30 @@ export class FamilyTreePage implements OnInit {
     for (const root of this.roots) {
       this.applySearch(root, query);
     }
+  }
+
+  clearSearch(input: HTMLInputElement) {
+    input.value = '';
+    this.query = '';
+    for (const root of this.roots) {
+      this.applySearch(root, '');
+    }
+    input.focus();
+  }
+
+  /** Open the path to a PAX, mark his row and bring it into view. */
+  reveal(key: string) {
+    this.selectPax(key);
+    if (this.selectedKey === key) this.scrollToSelected();
+  }
+
+  /** Open the list of PAX with no lineage and scroll down to it. */
+  openParentless() {
+    this.showParentless = true;
+    setTimeout(() => {
+      document.getElementById('missing-lineage')
+          ?.scrollIntoView({block: 'start', behavior: 'smooth'});
+    }, 50);
   }
 
   toggle(node: FamilyNode, event: Event) {
@@ -282,6 +310,10 @@ export class FamilyTreePage implements OnInit {
         top = node;
       }
     }
+
+    this.paxCount = paxCount;
+    this.generations = generations;
+    this.topFamily = top && top.descendants > 0 ? top : undefined;
 
     this.stats = [
       {value: `${paxCount}`, label: 'PAX in the tree'},

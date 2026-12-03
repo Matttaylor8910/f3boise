@@ -1,96 +1,458 @@
-.picker-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 16px;
-  max-width: 900px;
-  margin: 24px auto 0;
+.page-head {
+  // the headline wraps before it pushes the button off the row
+  flex-wrap: nowrap;
+
+  .head-main {
+    min-width: 0;
+  }
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
   padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 600 13px var(--ion-font-family);
+  white-space: nowrap;
+  cursor: pointer;
 
-  .picker {
-    flex: 1;
-    max-width: 320px;
-    position: relative;
+  ion-icon {
+    font-size: 17px;
+    color: var(--accent-text);
+  }
 
-    ion-searchbar {
-      padding: 0;
-    }
+  &:hover {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
 
-    .suggestions {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      z-index: 10;
-      border-radius: 8px;
-      overflow: hidden;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
-    }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
 
-    .selected-pax {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
+.k {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
 
-      .selected-name {
-        font-size: 1.2rem;
-        font-weight: bold;
-        text-decoration: none;
-      }
+// The matchup: a corner each, and the score (or a VS) between them
+.matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 24px;
+  padding: 24px 28px;
+  // the suggestions drop below the card
+  overflow: visible;
+}
+
+.corner {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+
+  .corner-avatar {
+    flex: none;
+
+    ::ng-deep ion-avatar {
+      box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent-line);
     }
   }
 
-  .vs-badge {
-    flex-shrink: 0;
-    width: 44px;
-    height: 44px;
-    margin-top: 8px;
-    border-radius: 50%;
-    background: var(--ion-color-primary);
-    color: var(--ion-color-primary-contrast);
+  .corner-main {
+    min-width: 0;
+  }
+
+  .corner-name {
+    display: block;
+    font: 700 40px/1 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      color: var(--accent-text);
+    }
+  }
+
+  .corner-sub {
+    margin-top: 4px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+  }
+
+  .swap {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    margin-top: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent-text);
+    font: 600 13px var(--ion-font-family);
+    cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+  }
+
+  // the second HIM mirrors the first
+  &.right {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+}
+
+.pick {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  text-align: left;
+
+  .k {
+    display: block;
+    margin-bottom: 6px;
+  }
+}
+
+.corner.right .pick {
+  margin-left: auto;
+}
+
+.pick-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px dashed var(--line-hover);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+
+  &:focus-within {
+    border-style: solid;
+    border-color: var(--accent);
+  }
+
+  ion-icon {
+    flex: none;
+    font-size: 17px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 15px var(--ion-font-family);
+
+    &::placeholder {
+      color: var(--muted);
+    }
+  }
+}
+
+.suggestions {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font: 600 14px var(--ion-font-family);
+    text-align: left;
+    cursor: pointer;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &:hover,
+    &:focus-visible {
+      outline: 0;
+      background: var(--surface-sunken);
+    }
+  }
+
+  &.none {
+    padding: 12px 14px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+}
+
+.middle {
+  text-align: center;
+
+  .together {
+    font: 700 64px/0.9 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--accent-text);
+  }
+
+  .k {
+    margin-top: 6px;
+  }
+
+  .vs-mark {
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: bold;
-    font-style: italic;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+    font: 700 22px/1 var(--font-cond);
+    letter-spacing: 0.04em;
   }
 }
 
-.lucky-row {
-  display: flex;
-  justify-content: center;
-  margin: 16px 0;
+.empty-note strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+  color: var(--text);
 }
 
-.hero {
-  text-align: center;
-  margin: 16px auto 0;
-  padding: 0 16px;
+// thin progress bar under a share
+.meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
 
-  h1 {
-    font-weight: bold;
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+}
+
+.kpi .s a {
+  text-decoration: none;
+}
+
+.kpi .eyebrow {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Head to head: his number, what it is, the other's number
+.duel {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 20px;
+  border-top: 1px solid var(--line-soft);
+
+  .v {
+    font: 700 30px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-2);
+
+    small {
+      font: 500 12px var(--ion-font-family);
+      color: var(--muted);
+    }
+
+    &:last-child {
+      text-align: right;
+    }
+
+    &.lead {
+      color: var(--accent-text);
+    }
   }
 
-  p {
-    color: var(--ion-color-medium);
+  .what {
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text-2);
+
+    span {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
   }
 }
 
-.center-container {
-  text-align: center;
-  margin: 24px auto;
-  padding: 0 16px;
+.pair {
+  .row {
+    flex: 1;
+    min-height: 64px;
+  }
+
+  .row-icon {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--surface-3);
+    color: var(--muted);
+    font-size: 19px;
+  }
+
+  .row-main a,
+  .row-end a {
+    text-decoration: none;
+  }
+
+  .row-main .t a {
+    color: var(--text);
+
+    &:hover {
+      color: var(--accent-text);
+    }
+  }
+
+  .row-end {
+    font-weight: 500;
+    color: var(--muted);
+
+    a {
+      font-weight: 600;
+    }
+  }
+
+  .wrap {
+    white-space: normal;
+  }
 }
 
-@media (max-width: 600px) {
-  .picker-row {
-    gap: 8px;
+@media (max-width: 767px) {
+  .page-head {
+    flex-wrap: wrap;
+  }
 
-    .vs-badge {
-      width: 36px;
-      height: 36px;
-      font-size: 0.9rem;
+  .matchup {
+    gap: 10px;
+    padding: 16px 12px;
+    align-items: start;
+  }
+
+  // stack face over name so two corners fit a phone
+  .corner,
+  .corner.right {
+    flex-direction: column;
+    gap: 10px;
+    text-align: center;
+
+    .corner-avatar ::ng-deep ion-avatar {
+      width: 64px !important;
+      height: 64px !important;
+    }
+
+    .corner-main {
+      width: 100%;
+    }
+
+    .corner-name {
+      font-size: 24px;
+    }
+
+    .swap {
+      min-height: 40px;
+    }
+  }
+
+  .middle {
+    align-self: center;
+
+    .together {
+      font-size: 40px;
+    }
+
+    .vs-mark {
+      width: 40px;
+      height: 40px;
+      font-size: 17px;
+    }
+  }
+
+  .pick-field {
+    height: 44px;
+    padding: 0 10px;
+
+    input {
+      font-size: 16px;
+    }
+  }
+
+  .pick-field ion-icon {
+    display: none;
+  }
+
+  .duel {
+    padding: 10px 16px;
+
+    .v {
+      font-size: 26px;
     }
   }
 }

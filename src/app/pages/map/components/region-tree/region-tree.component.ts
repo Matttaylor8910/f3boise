@@ -5,6 +5,21 @@ import {F3Org} from 'src/app/services/f3-api.service';
 import * as treeHelpers from '../../map-tree.helpers';
 import {TreeAo, TreeLocation, TreeRegion} from '../../map.page';
 
+const WEEK = [
+  {name: 'sunday', letter: 'S'},
+  {name: 'monday', letter: 'M'},
+  {name: 'tuesday', letter: 'T'},
+  {name: 'wednesday', letter: 'W'},
+  {name: 'thursday', letter: 'T'},
+  {name: 'friday', letter: 'F'},
+  {name: 'saturday', letter: 'S'},
+];
+
+interface WeekDay {
+  letter: string;
+  on: boolean;
+}
+
 /**
  * Sidebar region-tree view: nationwide region search + browsable list of
  * Boise (or focused) regions, locations, and AOs. The component is purely
@@ -37,6 +52,15 @@ export class MapRegionTreeComponent {
   @Input() showHomeMetrosButton = true;
   /** Disables search-clear actions during reload. */
   @Input() loading = false;
+
+  // ── What the list is narrowed to ─────────────────────────────────
+
+  /** Typed into the AO search: matches AO, location and address. */
+  @Input() filterText = '';
+  /** Only this region's AOs are listed; null lists every region. */
+  @Input() regionFilter: number|null = null;
+  /** Whether the "regions on the map" editor is showing. */
+  @Input() explorerOpen = false;
 
   // ── Inline AO rename ─────────────────────────────────────────────
 
@@ -96,6 +120,71 @@ export class MapRegionTreeComponent {
   readonly headerIsUnnamed = treeHelpers.treeLocationHeaderIsUnnamed;
   readonly missingMapCoords = treeHelpers.treeLocationMissingMapCoords;
   readonly subtitleSingleAo = treeHelpers.treeLocationSubtitleSingleAo;
+
+  // ── Narrowing ────────────────────────────────────────────────────
+
+  get filtering(): boolean {
+    return this.filterText.trim().length > 0;
+  }
+
+  /** A search that leaves nothing to list. */
+  get nothingMatches(): boolean {
+    return this.filtering && !this.regions.some(r => this.regionVisible(r));
+  }
+
+  regionVisible(region: TreeRegion): boolean {
+    if (this.regionFilter !== null && region.regionId !== this.regionFilter) {
+      return false;
+    }
+    return !this.filtering || region.locations.some(l => this.locMatches(l));
+  }
+
+  locMatches(loc: TreeLocation): boolean {
+    const text = this.filterText.trim().toLowerCase();
+    if (!text) return true;
+    return [loc.displayName, loc.address, ...loc.aos.map(ao => ao.name)].some(
+        part => !!part && part.toLowerCase().includes(text));
+  }
+
+  // ── Schedule at a glance ─────────────────────────────────────────
+
+  private readonly weeks = new WeakMap<TreeAo, WeekDay[]>();
+
+  /** Sunday to Saturday, the days this AO meets switched on. */
+  weekOf(ao: TreeAo): WeekDay[] {
+    // the tree is rebuilt, not edited, so one answer per AO object holds
+    let week = this.weeks.get(ao);
+    if (!week) {
+      const days = new Set(ao.events.map(ev => ev.dayOfWeek?.toLowerCase()));
+      week = WEEK.map(d => ({letter: d.letter, on: days.has(d.name)}));
+      this.weeks.set(ao, week);
+    }
+    return week;
+  }
+
+  /** "Monday, Wednesday and Friday", for screen readers. */
+  daysLabel(ao: TreeAo): string {
+    const days = new Set(ao.events.map(ev => ev.dayOfWeek?.toLowerCase()));
+    return WEEK.filter(d => days.has(d.name))
+        .map(d => d.name.charAt(0).toUpperCase() + d.name.slice(1))
+        .join(', ');
+  }
+
+  /** The earliest start among the AO's workouts, e.g. "5:15 AM". */
+  firstTime(ao: TreeAo): string {
+    const times = ao.events.map(ev => ev.startTime).filter(t => !!t).sort();
+    return times.length ? this.formatTime(times[0]) : '';
+  }
+
+  /** The F3 API's "0515" as "5:15 AM". */
+  formatTime(time: string): string {
+    if (!time || time.length < 4) return time;
+    const p = time.replace(':', '').padStart(4, '0');
+    const h = parseInt(p.slice(0, 2), 10);
+    const mins = p.slice(2, 4);
+    if (isNaN(h)) return time;
+    return `${h % 12 || 12}:${mins} ${h >= 12 ? 'PM' : 'AM'}`;
+  }
 
   // ── Internal handlers ────────────────────────────────────────────
 

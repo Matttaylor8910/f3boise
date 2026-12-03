@@ -1,56 +1,65 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-title>{{ title }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button (click)="dismiss()">
-        <ion-icon slot="icon-only" name="close"></ion-icon>
-      </ion-button>
-    </ion-buttons>
-  </ion-toolbar>
-  <ion-toolbar *ngIf="mode === 'pick' || mode === 'signin'">
-    <ion-segment [value]="mode" (ionChange)="setMode($any($event).detail.value)">
-      <ion-segment-button value="pick">
-        <ion-label>I'm a PAX</ion-label>
-      </ion-segment-button>
-      <ion-segment-button value="signin">
-        <ion-label>Sign in</ion-label>
-      </ion-segment-button>
-    </ion-segment>
-  </ion-toolbar>
-</ion-header>
+<header class="lm-head">
+  <div class="lm-title">
+    <span class="lm-mark" aria-hidden="true">F3</span>
+    <h1>{{ title }}</h1>
+    <button type="button" class="lm-close" (click)="dismiss()" aria-label="Close">
+      <ion-icon name="close" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+  <div class="seg lm-tabs" role="tablist" aria-label="How to continue" *ngIf="mode === 'pick' || mode === 'signin'">
+    <button type="button" role="tab" [class.on]="mode === 'pick'" [attr.aria-selected]="mode === 'pick'" (click)="setMode('pick')">I'm a PAX</button>
+    <button type="button" role="tab" [class.on]="mode === 'signin'" [attr.aria-selected]="mode === 'signin'" (click)="setMode('signin')">Sign in</button>
+  </div>
+</header>
 
-<ion-content class="ion-padding">
+<ion-content>
   <!-- Find yourself in the roster -->
   <div class="login-content" *ngIf="mode === 'pick' && step === 'search'">
     <h2>Find your name</h2>
-    <p>Pick yourself to see your streak, your AOs and the Q slots you could fill.</p>
+    <p class="lead">Pick yourself to see your streak, your AOs and the Q slots you could fill.</p>
 
-    <ion-searchbar
-      class="picker-search"
-      placeholder="Search by F3 name"
-      [(ngModel)]="pickerQuery"
-      (ionInput)="filterPicker($event)"
-      [debounce]="0"
-      autocapitalize="off">
-    </ion-searchbar>
+    <label class="search-field">
+      <ion-icon name="search" aria-hidden="true"></ion-icon>
+      <span class="sr-only">Search by F3 name</span>
+      <input
+        #pickerInput
+        type="search"
+        placeholder="Search by F3 name"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [(ngModel)]="pickerQuery"
+        (input)="filterPicker($event)"
+        (keydown.enter)="pickerResults.length > 0 && select(pickerResults[0])" />
+    </label>
 
-    <div class="picker-loading" *ngIf="pickerLoading">
-      <ion-spinner name="crescent"></ion-spinner>
+    <div class="picker-loading" *ngIf="pickerLoading && pickerQuery.trim()">
+      <span class="skeleton" *ngFor="let i of [0, 1, 2, 3]"></span>
     </div>
 
-    <ion-list class="picker-results" *ngIf="!pickerLoading && pickerResults.length > 0">
-      <ion-item button *ngFor="let pax of pickerResults" (click)="select(pax)">
-        <app-pax-avatar slot="start" [name]="pax.name" [size]="36"></app-pax-avatar>
-        <ion-label>{{ utilService.normalizeName(pax.name) }}</ion-label>
-        <ion-icon slot="end" name="chevron-forward" class="chevron"></ion-icon>
-      </ion-item>
-    </ion-list>
-    <p class="picker-empty" *ngIf="!pickerLoading && pickerQuery.trim() && pickerResults.length === 0">
+    <div class="picker-results" *ngIf="!pickerLoading && pickerResults.length > 0">
+      <button type="button" class="picker-row" *ngFor="let pax of pickerResults; let first = first" [class.first]="first" (click)="select(pax)">
+        <app-pax-avatar [name]="pax.name" [size]="36"></app-pax-avatar>
+        <span class="picker-name">{{ utilService.normalizeName(pax.name) }}</span>
+        <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+    <p class="picker-empty" *ngIf="!pickerLoading && !pickerFailed && pickerQuery.trim() && pickerResults.length === 0">
       No PAX by that name. FNGs show up after their first post.
     </p>
+    <p class="picker-empty" *ngIf="pickerFailed" role="alert">
+      The roster didn't load. Check your connection, then reload the page to try again.
+    </p>
+
+    <!-- nothing typed yet: what picking yourself gets you -->
+    <ul class="perks" *ngIf="!pickerQuery.trim() && !pickerFailed">
+      <li><ion-icon name="flame-outline" aria-hidden="true"></ion-icon>Your streak and posts, front and center</li>
+      <li><ion-icon name="location-outline" aria-hidden="true"></ion-icon>Your AOs pinned in the menu</li>
+      <li><ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>Open Q slots where you post</li>
+    </ul>
 
     <p class="help-text">
-      Already set a password? <a (click)="setMode('signin')">Sign in</a>.
+      Already added your number? <button type="button" class="link" (click)="setMode('signin')">Sign in</button>
     </p>
   </div>
 
@@ -61,34 +70,39 @@
       <div class="picked-who">
         <h2>{{ pickedName }}</h2>
         <p class="picked-email" *ngIf="picked.email">{{ maskedEmail }}</p>
-        <a class="not-you" (click)="backToSearch()">Not you?</a>
       </div>
+      <button type="button" class="link not-you" (click)="backToSearch()">Not you?</button>
     </div>
 
     <div class="picker-loading" *ngIf="step === 'picked' && phoneHint === undefined">
-      <ion-spinner name="crescent"></ion-spinner>
+      <span class="skeleton tall"></span>
+      <span class="skeleton tall"></span>
     </div>
 
     <!-- His number is on his account: a text code is the way in -->
     <ng-container *ngIf="step === 'picked' && phoneHint">
-      <ion-button expand="block" (click)="startCode()">
-        <ion-icon slot="start" name="phone-portrait-outline"></ion-icon>
-        Send me a code
-      </ion-button>
-      <p class="option-note">
-        We'll text a 6-digit code to your number ending in
-        <strong>{{ phoneHint.last2 }}</strong>. No password needed.
-      </p>
+      <div class="option">
+        <button type="button" class="lm-btn" (click)="startCode()">
+          <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
+          Send me a code
+        </button>
+        <p class="option-note">
+          We'll text a 6-digit code to your number ending in
+          <strong>{{ phoneHint.last2 }}</strong>. No password needed.
+        </p>
+      </div>
 
-      <ion-button expand="block" fill="outline" (click)="useThisDevice()">
-        Just use this device
-      </ion-button>
-      <p class="option-note">
-        No sign-in. Personalizes the app here, and nowhere else.
-      </p>
+      <div class="option">
+        <button type="button" class="lm-btn outline" (click)="useThisDevice()">
+          Just use this device
+        </button>
+        <p class="option-note">
+          No sign-in. Personalizes the app here, and nowhere else.
+        </p>
+      </div>
 
       <p class="help-text">
-        New number? <a (click)="usePassword()">Sign in with email and password</a>.
+        New number? <button type="button" class="link" (click)="usePassword()">Sign in with email and password</button>
       </p>
     </ng-container>
 
@@ -100,83 +114,91 @@
         (verified)="onPhoneSignedIn()">
       </app-phone-verify>
       <p class="help-text">
-        <a (click)="step = 'picked'">Back</a>
+        <button type="button" class="link" (click)="step = 'picked'">Back</button>
       </p>
     </ng-container>
 
     <ng-container *ngIf="step === 'picked' && phoneHint === null">
-      <ion-button expand="block" (click)="startPassword()" [disabled]="!picked.email">
-        <ion-icon slot="start" name="key-outline"></ion-icon>
-        Set a password
-      </ion-button>
-      <p class="option-note" *ngIf="picked.email">
-        Makes this an account so you can create and join challenges from any
-        device. We'll use the email we have on file for you and send a link to
-        confirm it's yours.
-      </p>
-      <p class="option-note" *ngIf="!picked.email">
-        We don't have an email on file for you yet, so a password can't be set.
-        Ask an admin to add yours.
-      </p>
+      <div class="option">
+        <button type="button" class="lm-btn" (click)="startPassword()" [disabled]="!picked.email">
+          <ion-icon name="key-outline" aria-hidden="true"></ion-icon>
+          Set a password
+        </button>
+        <p class="option-note" *ngIf="picked.email">
+          Makes this an account so you can create and join challenges from any
+          device. We'll use the email we have on file for you and send a link to
+          confirm it's yours.
+        </p>
+        <p class="option-note" *ngIf="!picked.email">
+          We don't have an email on file for you yet, so a password can't be set.
+          Ask an admin to add yours.
+        </p>
+      </div>
 
-      <ion-button expand="block" fill="outline" (click)="useThisDevice()">
-        Just use this device
-      </ion-button>
-      <p class="option-note">
-        No password. Personalizes the app here, and nowhere else.
-      </p>
+      <div class="option">
+        <button type="button" class="lm-btn outline" (click)="useThisDevice()">
+          Just use this device
+        </button>
+        <p class="option-note">
+          No password. Personalizes the app here, and nowhere else.
+        </p>
+      </div>
 
       <p class="help-text" *ngIf="picked.email">
-        Already set a password? <a (click)="goSignIn()">Sign in</a>.
+        Already set a password? <button type="button" class="link" (click)="goSignIn()">Sign in</button>
       </p>
     </ng-container>
 
     <ng-container *ngIf="step === 'password'">
-      <ion-item>
-        <ion-label position="stacked">Password</ion-label>
-        <ion-input
-          [type]="showPassword ? 'text' : 'password'"
-          [(ngModel)]="password"
-          autocomplete="new-password"
-          [disabled]="isLoading"
-          (keyup.enter)="createAccount()">
-        </ion-input>
-        <ion-button slot="end" fill="clear" class="eye" (click)="showPassword = !showPassword">
-          <ion-icon slot="icon-only" [name]="showPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
-        </ion-button>
-      </ion-item>
-      <ion-item>
-        <ion-label position="stacked">Confirm password</ion-label>
-        <ion-input
-          [type]="showPassword ? 'text' : 'password'"
-          [(ngModel)]="confirmPassword"
-          autocomplete="new-password"
-          [disabled]="isLoading"
-          (keyup.enter)="createAccount()">
-        </ion-input>
-      </ion-item>
-      <p class="field-hint" [class.problem]="password && passwordProblem">
+      <label class="field">
+        <span class="label">Password</span>
+        <span class="input-wrap">
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            name="new-password"
+            [(ngModel)]="password"
+            autocomplete="new-password"
+            [disabled]="isLoading"
+            (keyup.enter)="createAccount()" />
+          <button type="button" class="eye" (click)="showPassword = !showPassword" [attr.aria-label]="showPassword ? 'Hide password' : 'Show password'">
+            <ion-icon [name]="showPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+          </button>
+        </span>
+      </label>
+      <label class="field">
+        <span class="label">Confirm password</span>
+        <span class="input-wrap">
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            name="confirm-password"
+            [(ngModel)]="confirmPassword"
+            autocomplete="new-password"
+            [disabled]="isLoading"
+            (keyup.enter)="createAccount()" />
+        </span>
+      </label>
+      <p class="field-hint" [class.problem]="password && passwordProblem" [class.good]="!passwordProblem">
         {{ passwordProblem || 'Looks good.' }}
       </p>
 
-      <ion-button expand="block" (click)="createAccount()" [disabled]="!canCreate">
+      <button type="button" class="lm-btn" (click)="createAccount()" [disabled]="!canCreate">
         <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
         <span *ngIf="!isLoading">Create my account</span>
-      </ion-button>
+      </button>
       <p class="option-note">
         We'll email {{ maskedEmail }} a link to confirm it's you.
       </p>
 
-      <div class="exists-note" *ngIf="accountExists">
-        <ion-icon name="information-circle-outline"></ion-icon>
+      <div class="note info" *ngIf="accountExists">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
         <div>
           <p><strong>That email already has an account.</strong></p>
           <p>Sign in with your password, or get a reset link if you never set one.</p>
-          <div class="exists-actions">
-            <ion-button size="small" (click)="goSignIn()">Sign in</ion-button>
-            <ion-button size="small" fill="outline" (click)="sendPasswordReset()" [disabled]="isLoading">
+          <div class="note-actions">
+            <button type="button" class="lm-btn small" (click)="goSignIn()">Sign in</button>
+            <button type="button" class="lm-btn small outline" (click)="sendPasswordReset()" [disabled]="isLoading">
               Email me a reset link
-            </ion-button>
+            </button>
           </div>
         </div>
       </div>
@@ -186,15 +208,15 @@
   <!-- Sign in with a code texted to the number on the account -->
   <div class="login-content" *ngIf="mode === 'signin' && signInWith === 'phone'">
     <h2>Welcome back</h2>
-    <p>Sign in with your phone number. We'll text you a 6-digit code, no password needed.</p>
+    <p class="lead">Sign in with your phone number. We'll text you a 6-digit code, no password needed.</p>
 
     <app-phone-verify mode="signin" (verified)="onPhoneSignedIn()"></app-phone-verify>
 
     <div class="or"><span>or</span></div>
-    <ion-button expand="block" fill="outline" class="switch-way" (click)="signInWith = 'email'">
-      <ion-icon slot="start" name="mail-outline"></ion-icon>
+    <button type="button" class="lm-btn outline" (click)="signInWith = 'email'">
+      <ion-icon name="mail-outline" aria-hidden="true"></ion-icon>
       Use email and password
-    </ion-button>
+    </button>
     <p class="option-note">
       Your number has to be on your account first. If it isn't, sign in with
       email and we'll help you add it.
@@ -204,71 +226,77 @@
   <!-- Sign in to an existing account with email and password -->
   <div class="login-content" *ngIf="mode === 'signin' && signInWith === 'email'">
     <h2>Welcome back</h2>
-    <p>Sign in with the email we have on file for you.</p>
+    <p class="lead">Sign in with the email we have on file for you.</p>
 
-    <ion-item>
-      <ion-label position="stacked">Email</ion-label>
-      <ion-input
-        type="email"
-        [(ngModel)]="email"
-        autocomplete="username"
-        inputmode="email"
-        placeholder="you@example.com"
-        [disabled]="isLoading">
-      </ion-input>
-    </ion-item>
-    <ion-item>
-      <ion-label position="stacked">Password</ion-label>
-      <ion-input
-        [type]="showSignInPassword ? 'text' : 'password'"
-        [(ngModel)]="signInPassword"
-        autocomplete="current-password"
-        [disabled]="isLoading"
-        (keyup.enter)="signIn()">
-      </ion-input>
-      <ion-button slot="end" fill="clear" class="eye" (click)="showSignInPassword = !showSignInPassword">
-        <ion-icon slot="icon-only" [name]="showSignInPassword ? 'eye-off-outline' : 'eye-outline'"></ion-icon>
-      </ion-button>
-    </ion-item>
+    <label class="field">
+      <span class="label">Email</span>
+      <span class="input-wrap">
+        <input
+          type="email"
+          name="email"
+          [(ngModel)]="email"
+          autocomplete="username"
+          inputmode="email"
+          autocapitalize="off"
+          placeholder="you@example.com"
+          [disabled]="isLoading" />
+      </span>
+    </label>
+    <label class="field">
+      <span class="label">Password</span>
+      <span class="input-wrap">
+        <input
+          [type]="showSignInPassword ? 'text' : 'password'"
+          name="password"
+          [(ngModel)]="signInPassword"
+          autocomplete="current-password"
+          [disabled]="isLoading"
+          (keyup.enter)="signIn()" />
+        <button type="button" class="eye" (click)="showSignInPassword = !showSignInPassword" [attr.aria-label]="showSignInPassword ? 'Hide password' : 'Show password'">
+          <ion-icon [name]="showSignInPassword ? 'eye-off-outline' : 'eye-outline'" aria-hidden="true"></ion-icon>
+        </button>
+      </span>
+    </label>
 
-    <ion-button
-      expand="block"
+    <button
+      type="button"
+      class="lm-btn"
       (click)="signIn()"
       [disabled]="isLoading || !email.trim() || !signInPassword">
       <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
       <span *ngIf="!isLoading">Sign in</span>
-    </ion-button>
+    </button>
 
     <p class="help-text">
-      <a (click)="sendPasswordReset()">Forgot your password?</a>
+      <button type="button" class="link" (click)="sendPasswordReset()">Forgot your password?</button>
       We'll email you a link to set a new one.
     </p>
     <p class="help-text">
-      No account yet? <a (click)="setMode('pick')">Find your name</a> to make one.
+      No account yet? <button type="button" class="link" (click)="setMode('pick')">Find your name</button> to make one.
     </p>
 
     <div class="or"><span>or</span></div>
-    <ion-button expand="block" fill="outline" class="switch-way" (click)="signInWith = 'phone'">
-      <ion-icon slot="start" name="phone-portrait-outline"></ion-icon>
+    <button type="button" class="lm-btn outline" (click)="signInWith = 'phone'">
+      <ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon>
       Text me a code instead
-    </ion-button>
+    </button>
   </div>
 
   <!-- Signed in: add a phone number so next time is a text code -->
-  <div class="login-content phone-offer" *ngIf="mode === 'phone'">
-    <div class="offer-icon">
-      <ion-icon name="flash-outline"></ion-icon>
+  <div class="login-content centered" *ngIf="mode === 'phone'">
+    <div class="big-icon">
+      <ion-icon name="flash-outline" aria-hidden="true"></ion-icon>
     </div>
     <ng-container *ngIf="!currentPhone">
       <h2>Sign in faster next time</h2>
-      <p>
+      <p class="lead">
         Add your phone number and skip the password for good. Next time we'll
         just text you a code.
       </p>
     </ng-container>
     <ng-container *ngIf="currentPhone">
       <h2>Change your number</h2>
-      <p>
+      <p class="lead">
         You sign in with <strong>{{ currentPhone }}</strong>. Verify a new
         number to replace it.
       </p>
@@ -276,32 +304,32 @@
 
     <app-phone-verify mode="link" (verified)="onPhoneLinked()"></app-phone-verify>
 
-    <ion-button expand="block" fill="clear" class="not-now" (click)="dismiss()">
+    <button type="button" class="lm-btn text" (click)="dismiss()">
       {{ currentPhone ? 'Keep my number' : 'Not now' }}
-    </ion-button>
+    </button>
   </div>
 
   <!-- Confirmation email sent -->
-  <div class="login-content sent" *ngIf="mode === 'verify' || (mode === 'pick' && step === 'sent')">
-    <div class="sent-icon">
-      <ion-icon name="mail-unread-outline"></ion-icon>
+  <div class="login-content centered" *ngIf="mode === 'verify' || (mode === 'pick' && step === 'sent')">
+    <div class="big-icon">
+      <ion-icon name="mail-unread-outline" aria-hidden="true"></ion-icon>
     </div>
     <h2>One more step</h2>
-    <p>
-      We sent a confirmation link to <strong>{{ sentTo }}</strong>. Tap it,
+    <p class="lead">
+      We sent a confirmation link to <strong class="break">{{ sentTo }}</strong>. Tap it,
       then come back here. We'll notice on our own, or tap below.
     </p>
 
-    <ion-button expand="block" (click)="checkVerified()" [disabled]="isLoading">
+    <button type="button" class="lm-btn" (click)="checkVerified()" [disabled]="isLoading">
       <ion-spinner *ngIf="isLoading" name="crescent"></ion-spinner>
       <span *ngIf="!isLoading">I've confirmed my email</span>
-    </ion-button>
-    <ion-button expand="block" fill="clear" (click)="resendVerification()" [disabled]="isLoading">
+    </button>
+    <button type="button" class="lm-btn text" (click)="resendVerification()" [disabled]="isLoading">
       Send it again
-    </ion-button>
+    </button>
 
-    <div class="spam-folder-note">
-      <ion-icon name="alert-circle-outline"></ion-icon>
+    <div class="note warn">
+      <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
       <p><strong>Can't find it?</strong> Check your spam or junk folder. It comes from noreply&#64;f3-boise.firebaseapp.com.</p>
     </div>
 

@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -9,37 +9,234 @@
 </ion-header>
 
 <ion-content [scrollY]="false">
+  <div class="map-layout">
 
-  <div *ngIf="initialLoading" class="loading-overlay">
-    <ion-spinner name="crescent"></ion-spinner>
-    <p>Loading workouts…</p>
-  </div>
+    <!-- The list of AOs: beside the map on a wide screen, a sheet over the
+         bottom of it on a phone -->
+    <aside class="list-panel" [class.expanded]="mobileSidebarExpanded" aria-label="AOs">
+      <button
+        type="button"
+        class="mob-handle"
+        (click)="mobileSidebarExpanded = !mobileSidebarExpanded"
+        [attr.aria-expanded]="mobileSidebarExpanded"
+        aria-label="Show or hide the AO list">
+        <span class="mob-handle-pill" aria-hidden="true"></span>
+        <span class="mob-handle-label">
+          <ng-container *ngIf="initialLoading">Loading workouts&hellip;</ng-container>
+          <ng-container *ngIf="!initialLoading && !selectedAo">
+            {{ activeRegionsBundle.length ? (aos.length + (aos.length === 1 ? ' AO' : ' AOs')) : 'Pick a region' }}
+          </ng-container>
+          <ng-container *ngIf="!initialLoading && selectedAo">{{ detailPanelAoTitle(selectedAo) }}</ng-container>
+        </span>
+        <ion-icon
+          [name]="mobileSidebarExpanded ? 'chevron-down' : 'chevron-up'"
+          aria-hidden="true">
+        </ion-icon>
+      </button>
 
-  <div *ngIf="error" class="error-overlay">
-    <ion-icon name="alert-circle-outline"></ion-icon>
-    <p>{{ error }}</p>
-  </div>
+      <!-- Nothing picked: the heading, the search and the region filter -->
+      <header class="panel-top" *ngIf="!selectedAo">
+        <app-workouts-nav class="in-page"></app-workouts-nav>
+        <div class="panel-title">
+          <div class="eyebrow accent">Find a workout</div>
+          <h1>AO map</h1>
+          <p class="sub" *ngIf="initialLoading">Loading workouts&hellip;</p>
+          <p class="sub" *ngIf="!initialLoading && activeRegionsBundle.length">
+            <strong>{{ aos.length }}</strong> {{ aos.length === 1 ? 'AO' : 'AOs' }} across
+            <strong>{{ activeRegionsBundle.length }}</strong> {{ activeRegionsBundle.length === 1 ? 'region' : 'regions' }}
+          </p>
+          <p class="sub" *ngIf="!initialLoading && !activeRegionsBundle.length">
+            No regions on the map. Add one below, or bring back the Boise regions.
+          </p>
+        </div>
 
-  <div class="map-layout" *ngIf="!initialLoading && !error">
+        <div class="tools" *ngIf="!initialLoading && !error">
+          <label class="ao-search">
+            <ion-icon name="search" aria-hidden="true"></ion-icon>
+            <span class="sr-only">Search AOs</span>
+            <input
+              type="search"
+              [(ngModel)]="aoQuery"
+              placeholder="Search by AO, park or street"
+              autocomplete="off"
+              enterkeyhint="search">
+            <button type="button" *ngIf="aoQuery" (click)="aoQuery = ''" aria-label="Clear search">
+              <ion-icon name="close" aria-hidden="true"></ion-icon>
+            </button>
+          </label>
+          <button
+            type="button"
+            class="tool-btn"
+            [class.on]="regionsEditorOpen"
+            [attr.aria-pressed]="regionsEditorOpen"
+            (click)="regionsEditorOpen = !regionsEditorOpen"
+            title="Choose the regions on the map"
+            aria-label="Choose the regions on the map">
+            <ion-icon name="options-outline" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
 
-    <!-- Google Map -->
-    <div class="map-section">
-      <div class="map-refresh-pill" *ngIf="refreshing" role="status" aria-live="polite">
+        <div class="seg region-seg" role="group" aria-label="Filter by region" *ngIf="regionTabs.length > 1">
+          <button
+            type="button"
+            [class.on]="regionFilter === null"
+            [attr.aria-pressed]="regionFilter === null"
+            (click)="setRegionFilter(null)">
+            All
+          </button>
+          <button
+            type="button"
+            *ngFor="let tab of regionTabs"
+            [class.on]="regionFilter === tab.id"
+            [attr.aria-pressed]="regionFilter === tab.id"
+            (click)="setRegionFilter(tab.id)">
+            {{ tab.name }}
+          </button>
+        </div>
+      </header>
+
+      <!-- An AO picked: its name, with the way back -->
+      <header class="panel-top detail-top" *ngIf="selectedAo">
+        <app-workouts-nav class="in-page"></app-workouts-nav>
+        <button type="button" class="back-link" (click)="clearSelection()">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+          All AOs
+        </button>
+        <div class="ao-head">
+          <div class="ao-head-text">
+            <div class="eyebrow accent">{{ selectedAo.region }}</div>
+            <button
+              *ngIf="detailEditAoTitle"
+              type="button"
+              class="ao-title editable"
+              (click)="openAoMetaModal()"
+              title="Edit AO name and about">
+              {{ detailPanelAoTitle(selectedAo) }}
+              <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+            </button>
+            <h1 *ngIf="!detailEditAoTitle" class="ao-title">{{ detailPanelAoTitle(selectedAo) }}</h1>
+          </div>
+          <button
+            *ngIf="detailShowOverflowMenu"
+            type="button"
+            class="tool-btn"
+            [disabled]="isDeletingAo || aoSaving"
+            title="More actions"
+            aria-label="More actions"
+            (click)="openAoDetailMenu($event)">
+            <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+      </header>
+
+      <div class="panel-scroll">
+        <div class="list-skeleton" *ngIf="initialLoading" aria-hidden="true">
+          <div class="sk-row" *ngFor="let i of skeletonRows">
+            <span class="sk sk-a"></span>
+            <span class="sk sk-b"></span>
+            <span class="sk sk-c"></span>
+          </div>
+        </div>
+
+        <div class="load-error" *ngIf="error" role="alert">
+          <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
+          <p><strong>Couldn't load the workouts.</strong> {{ error }}</p>
+        </div>
+
+        <ng-container *ngIf="!initialLoading && !error">
+          <app-map-region-tree
+            *ngIf="!selectedAo"
+            [regions]="regionTree"
+            [error]="treeActionError"
+            [filterText]="aoQuery"
+            [regionFilter]="regionFilter"
+            [explorerOpen]="regionsEditorOpen"
+            [(searchQuery)]="regionSearchQuery"
+            [searchResults]="regionSearchResultsFiltered"
+            [searchLoading]="regionSearchLoading"
+            [exploredNationRegions]="exploredNationRegions"
+            [showHomeMetrosButton]="showHomeMetrosButton"
+            [loading]="refreshing || initialLoading"
+            [editingAoId]="editingAoId"
+            [(editingAoName)]="aoEditNameTree"
+            [editingAoSaving]="aoEditNameSaving"
+            (searchInput)="onRegionSearchInput($event)"
+            (exploreRegion)="exploreNationRegion($event)"
+            (clearExplore)="resetHomeMetrosExplore()"
+            (clearAllRegions)="clearAllRegionsExplore()"
+            (removeExploredRegion)="removeExploredNationRegion($event)"
+            (aoSelected)="selectTreeAo($event.ao, $event.loc)"
+            (locationFocused)="panToLocation($event)"
+            (editLocation)="openLocationEditModalFromTree($event.loc, $event.event)"
+            (deleteLocation)="confirmDeleteLocation($event.loc, $event.event)"
+            (startEditAo)="startEditAoName($event.ao, $event.loc, $event.event)"
+            (saveAo)="saveAoName($event.ao, $event.loc, $event.event)"
+            (cancelEditAo)="cancelEditAoName()"
+            (deleteAo)="confirmDeleteTreeAo($event.ao, $event.loc, $event.event)">
+          </app-map-region-tree>
+
+          <app-map-ao-detail
+            *ngIf="selectedAo"
+            [ao]="selectedAo"
+            [closures]="selectedAoClosures"
+            [locationLabel]="detailPanelLocationLabel(selectedAo)"
+            [about]="detailPanelAoAbout(selectedAo)"
+            [canEditLocation]="detailEditLocation"
+            [canEditSchedule]="detailEditSchedule"
+            (back)="clearSelection()"
+            (editLocation)="openLocationEditModal()"
+            (editDay)="openDayEdit($event)">
+          </app-map-ao-detail>
+        </ng-container>
+      </div>
+    </aside>
+
+    <!-- The map -->
+    <div class="map-section" [class.placing]="pinPlacementActive">
+      <div class="map-pill" *ngIf="refreshing && !initialLoading" role="status" aria-live="polite">
         <ion-spinner name="crescent"></ion-spinner>
-        <span>Updating workouts…</span>
+        <span>Updating workouts&hellip;</span>
       </div>
 
       <!-- Drag-to-place pin mode -->
       <div class="pin-placement-banner" *ngIf="pinPlacementActive" role="dialog" aria-label="Position the pin">
         <div class="pin-placement-text">
           <strong>Position the pin</strong>
-          <span>Drag the pin or click the map — zoom in for the exact spot.</span>
+          <span>Drag the pin or click the map. Zoom in for the exact spot.</span>
         </div>
         <div class="pin-placement-actions">
-          <button type="button" class="pin-btn-confirm" (click)="confirmPinPlacement()">Use this spot</button>
           <button type="button" class="pin-btn-cancel" (click)="cancelPinPlacement()">Cancel</button>
+          <button type="button" class="pin-btn-confirm" (click)="confirmPinPlacement()">Use this spot</button>
         </div>
       </div>
+
+      <!-- Our own controls, so they match the rest of the app in light and dark -->
+      <div class="map-controls" role="group" aria-label="Map controls">
+        <div class="ctl-stack zoom">
+          <button type="button" (click)="zoomBy(1)" title="Zoom in" aria-label="Zoom in">
+            <ion-icon name="add" aria-hidden="true"></ion-icon>
+          </button>
+          <button type="button" (click)="zoomBy(-1)" title="Zoom out" aria-label="Zoom out">
+            <ion-icon name="remove" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="ctl-stack">
+          <button type="button" (click)="showEveryPin()" title="Show every AO" aria-label="Show every AO">
+            <ion-icon name="scan-outline" aria-hidden="true"></ion-icon>
+          </button>
+          <button
+            type="button"
+            *ngIf="canLocate"
+            (click)="goToMyLocation()"
+            [disabled]="locating"
+            title="Go to where I am"
+            aria-label="Go to where I am">
+            <ion-spinner name="crescent" *ngIf="locating"></ion-spinner>
+            <ion-icon name="locate-outline" *ngIf="!locating" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+      </div>
+
       <google-map #mapRef
                   width="100%" height="100%"
                   [center]="mapCenter"
@@ -48,7 +245,7 @@
                   (mapClick)="onMapClick($event)">
         <!-- Only mount markers with coords: MapMarker defaults missing position
              to Googleplex (37.42, -122.08) — shows as a stray Bay Area pin. -->
-        <ng-container *ngFor="let ao of aos">
+        <ng-container *ngFor="let ao of markerAos">
           <map-marker
             *ngIf="ao.position"
             [position]="ao.position"
@@ -66,121 +263,7 @@
       </google-map>
     </div>
 
-    <!-- Sidebar -->
-    <div class="sidebar" [class.sidebar--mobile-expanded]="mobileSidebarExpanded">
-      <!-- Mobile drag-handle / toggle strip -->
-      <button
-        type="button"
-        class="mob-handle"
-        (click)="mobileSidebarExpanded = !mobileSidebarExpanded"
-        [attr.aria-expanded]="mobileSidebarExpanded"
-        aria-label="Toggle region list">
-        <span class="mob-handle-pill" aria-hidden="true"></span>
-        <span class="mob-handle-label">
-          <ng-container *ngIf="!selectedAo">
-            {{ activeRegionsBundle.length ? (aos.length + ' location' + (aos.length !== 1 ? 's' : '')) : 'Select regions' }}
-          </ng-container>
-          <ng-container *ngIf="selectedAo">{{ detailPanelAoTitle(selectedAo) }}</ng-container>
-        </span>
-        <ion-icon
-          [name]="mobileSidebarExpanded ? 'chevron-down-outline' : 'chevron-up-outline'"
-          class="mob-handle-chevron"
-          aria-hidden="true">
-        </ion-icon>
-      </button>
-      <div class="sidebar-header">
-        <ng-container *ngIf="!selectedAo">
-          <h2>Region Overview</h2>
-          <p *ngIf="activeRegionsBundle.length">
-            {{ aos.length }} active locations across {{ activeRegionsBundle.length }} region{{ activeRegionsBundle.length !== 1 ? 's' : '' }}
-          </p>
-          <p *ngIf="!activeRegionsBundle.length" class="sidebar-header-empty-hint">
-            No regions selected. Search Nationwide regions below or load all Boise regions.
-          </p>
-        </ng-container>
-        <ng-container *ngIf="selectedAo">
-          <div class="ao-panel-header">
-            <div class="ao-panel-header-text">
-              <button
-                *ngIf="detailEditAoTitle"
-                type="button"
-                class="ao-panel-title-btn"
-                (click)="openAoMetaModal()"
-                title="Edit AO name and about">
-                {{ detailPanelAoTitle(selectedAo) }}
-              </button>
-              <span
-                *ngIf="!detailEditAoTitle"
-                class="ao-panel-title-text">
-                {{ detailPanelAoTitle(selectedAo) }}
-              </span>
-              <div class="ao-panel-region-row">
-                <span class="region-badge">{{ selectedAo.region }}</span>
-              </div>
-            </div>
-            <button
-              *ngIf="detailShowOverflowMenu"
-              type="button"
-              class="ao-detail-menu-btn"
-              [disabled]="isDeletingAo || aoSaving"
-              title="More actions"
-              aria-label="More actions"
-              (click)="openAoDetailMenu($event)">
-              <ion-icon name="ellipsis-horizontal"></ion-icon>
-            </button>
-          </div>
-        </ng-container>
-      </div>
-
-      <div class="sidebar-content">
-
-        <app-map-region-tree
-          *ngIf="!selectedAo"
-          [regions]="regionTree"
-          [error]="treeActionError"
-          [(searchQuery)]="regionSearchQuery"
-          [searchResults]="regionSearchResultsFiltered"
-          [searchLoading]="regionSearchLoading"
-          [exploredNationRegions]="exploredNationRegions"
-          [showHomeMetrosButton]="showHomeMetrosButton"
-          [loading]="refreshing || initialLoading"
-          [editingAoId]="editingAoId"
-          [(editingAoName)]="aoEditNameTree"
-          [editingAoSaving]="aoEditNameSaving"
-          (searchInput)="onRegionSearchInput($event)"
-          (exploreRegion)="exploreNationRegion($event)"
-          (clearExplore)="resetHomeMetrosExplore()"
-          (clearAllRegions)="clearAllRegionsExplore()"
-          (removeExploredRegion)="removeExploredNationRegion($event)"
-          (aoSelected)="selectTreeAo($event.ao, $event.loc)"
-          (locationFocused)="panToLocation($event)"
-          (editLocation)="openLocationEditModalFromTree($event.loc, $event.event)"
-          (deleteLocation)="confirmDeleteLocation($event.loc, $event.event)"
-          (startEditAo)="startEditAoName($event.ao, $event.loc, $event.event)"
-          (saveAo)="saveAoName($event.ao, $event.loc, $event.event)"
-          (cancelEditAo)="cancelEditAoName()"
-          (deleteAo)="confirmDeleteTreeAo($event.ao, $event.loc, $event.event)">
-        </app-map-region-tree>
-
-        <app-map-ao-detail
-          *ngIf="selectedAo"
-          [ao]="selectedAo"
-          [closures]="selectedAoClosures"
-          [locationLabel]="detailPanelLocationLabel(selectedAo)"
-          [about]="detailPanelAoAbout(selectedAo)"
-          [canEditLocation]="detailEditLocation"
-          [canEditSchedule]="detailEditSchedule"
-          (back)="clearSelection()"
-          (editLocation)="openLocationEditModal()"
-          (editDay)="openDayEdit($event)">
-        </app-map-ao-detail>
-
-      </div>
-    </div>
-
   </div>
-
-
 </ion-content>
 
 <!-- New AO modal -->

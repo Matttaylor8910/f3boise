@@ -70,6 +70,8 @@ export class LoginModalComponent implements OnInit, OnDestroy {
   pickerQuery = '';
   pickerResults: Pax[] = [];
   pickerLoading = false;
+  /** The roster couldn't be fetched, so there's nobody to pick from. */
+  pickerFailed = false;
   private allPax: Pax[] = [];
 
   /** The PAX the user says he is. */
@@ -113,10 +115,18 @@ export class LoginModalComponent implements OnInit, OnDestroy {
     if (this.mode === 'phone') {
       this.currentPhone = formatPhone(this.authService.phoneNumber);
     }
+    await this.loadRoster();
+  }
+
+  /** Fetch the roster to pick from; also the "try again" after a failure. */
+  async loadRoster() {
     this.pickerLoading = true;
+    this.pickerFailed = false;
     try {
       this.allPax = [...await this.paxService.getAllData()].sort(
           (a, b) => a.name.localeCompare(b.name));
+    } catch {
+      this.pickerFailed = true;
     } finally {
       this.pickerLoading = false;
     }

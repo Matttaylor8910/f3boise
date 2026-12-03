@@ -10,4 +10,10 @@ export class TimeFilterComponent {
   @Input() selectedTab?: string;
 
   @Output() tabChange = new EventEmitter<string>();
+
+  pick(tab: string) {
+    if (tab === this.selectedTab) return;
+    this.selectedTab = tab;
+    this.tabChange.emit(tab);
+  }
 }

@@ -3,16 +3,25 @@
 }
 
 .slack-button {
+  height: 34px;
   margin: 0;
   --border-radius: 999px;
-  --padding-start: 10px;
-  --padding-end: 12px;
+  --padding-start: 12px;
+  --padding-end: 14px;
+  font-size: 13px;
   font-weight: 600;
   text-transform: none;
   letter-spacing: 0;
+  white-space: nowrap;
 
   ion-icon {
-    font-size: 16px;
     margin-right: 6px;
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 767px) {
+  .slack-button {
+    height: 40px;
   }
 }

@@ -9,321 +9,645 @@ ion-content {
   --padding-bottom: 0;
 }
 
+button,
+a {
+  font-family: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+// The list down one side, the map filling everything else
 .map-layout {
   display: flex;
   height: 100%;
   overflow: hidden;
 }
 
-// ── Map ──────────────────────────────────────────────────────────
-.map-section {
-  flex: 1;
-  min-width: 0;
-  position: relative;
+// ── The list panel ──────────────────────────────────────────────────────
+.list-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  // the list's left edge, shared with the tree and the AO detail inside it
+  --list-pad: 32px;
+  width: 440px;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
 }
 
-/** Floating "Updating workouts…" pill while the map refreshes a region change. */
-.map-refresh-pill {
+// Lines up with the other Workouts pages' heads, so switching between the
+// three doesn't move the switcher.
+.panel-top {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 16px;
+  padding: 28px 20px 16px var(--list-pad);
+}
+
+.panel-title {
+  h1 {
+    margin: 6px 0 0;
+    font: 700 44px/0.95 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  .sub {
+    margin: 8px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+
+    strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+  }
+}
+
+.tools {
+  display: flex;
+  gap: 8px;
+}
+
+.ao-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 6px 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+
+  &:focus-within {
+    border-color: var(--accent);
+    background: var(--surface);
+  }
+
+  > ion-icon {
+    flex: none;
+    font-size: 16px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 14px var(--ion-font-family);
+
+    &::placeholder {
+      color: var(--muted);
+    }
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+
+  button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+}
+
+.tool-btn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 18px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  &.on {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+// one line of regions that scrolls sideways rather than stacking
+.region-seg {
+  flex-wrap: nowrap;
+  align-self: flex-start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    flex: none;
+    padding: 0 9px;
+    font-size: 12.5px;
+  }
+}
+
+// ── An AO picked ────────────────────────────────────────────────────────
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 32px;
+  margin: 0 0 -8px -2px;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+.ao-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ao-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ao-title {
+  display: block;
+  max-width: 100%;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: 700 36px/1 var(--font-cond);
+  letter-spacing: 0.01em;
+  text-align: left;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+
+  &.editable {
+    cursor: pointer;
+
+    ion-icon {
+      margin-left: 4px;
+      font-size: 16px;
+      color: var(--muted);
+    }
+
+    &:hover {
+      color: var(--accent-text);
+    }
+  }
+}
+
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+// ── Loading and failing ─────────────────────────────────────────────────
+.list-skeleton {
+  border-top: 1px solid var(--line-soft);
+}
+
+.sk-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 20px 14px var(--list-pad);
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  animation: sk-pulse 1.4s ease-in-out infinite;
+}
+
+.sk-a {
+  width: 45%;
+  height: 16px;
+}
+
+.sk-b {
+  width: 80%;
+}
+
+.sk-c {
+  width: 132px;
+  height: 18px;
+}
+
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
+  }
+}
+
+.load-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 4px 20px 20px var(--list-pad);
+  padding: 14px;
+  border: 1px solid rgba(var(--ion-color-danger-rgb), 0.35);
+  border-radius: 12px;
+  background: rgba(var(--ion-color-danger-rgb), 0.08);
+
+  ion-icon {
+    flex: none;
+    font-size: 20px;
+    color: var(--ion-color-danger);
+  }
+
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--text-2);
+
+    strong {
+      display: block;
+      color: var(--text);
+    }
+  }
+}
+
+// ── The map ─────────────────────────────────────────────────────────────
+.map-section {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: var(--surface-sunken);
+
+  google-map {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  // Google's own corner furniture, toned down to sit on either theme
+  ::ng-deep .gm-style-cc,
+  ::ng-deep a[href^='https://maps.google.com/maps'] img {
+    opacity: 0.75;
+  }
+}
+
+.map-controls {
   position: absolute;
-  top: 12px;
-  left: 12px;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ctl-stack {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  overflow: hidden;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 0;
+    background: transparent;
+    color: var(--text);
+    font-size: 19px;
+    cursor: pointer;
+
+    & + button {
+      border-top: 1px solid var(--line-soft);
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--surface-sunken);
+      color: var(--accent-text);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    ion-spinner {
+      width: 18px;
+      height: 18px;
+    }
+  }
+}
+
+// "Updating workouts…" while a region change reloads the pins
+.map-pill {
+  position: absolute;
+  top: 16px;
+  left: 16px;
   z-index: 5;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px 6px 10px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #d8dee6;
+  height: 36px;
+  padding: 0 14px 0 10px;
+  border: 1px solid var(--line);
   border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
-  font-size: 12px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  color: var(--text);
+  font-size: 13px;
   font-weight: 600;
-  color: #1f2937;
 
   ion-spinner {
-    width: 14px;
-    height: 14px;
-    color: #1565c0;
+    width: 16px;
+    height: 16px;
   }
 }
 
-// ── Sidebar shell ─────────────────────────────────────────────────
-.sidebar {
-  width: 380px;
-  flex-shrink: 0;
-  background: white;
-  border-left: 1px solid #e0e0e0;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-.sidebar-header {
-  padding: 18px 20px;
-  border-bottom: 1px solid #e0e0e0;
-  background: #f9f9f9;
-
-  h2 {
-    font-size: 17px;
-    font-weight: 700;
-    color: #222;
-    margin: 0 0 3px;
-  }
-
-  > p {
-    font-size: 12px;
-    color: #888;
-    margin: 0;
-  }
-
-  .sidebar-header-empty-hint {
-    font-size: 12px;
-    line-height: 1.45;
-    color: #757575;
-    margin: 0;
-  }
-}
-
-/** Selected AO: title + region in shaded header; overflow menu top-right */
-.ao-panel-header {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  justify-content: space-between;
-}
-
-.ao-panel-header-text {
-  flex: 1;
-  min-width: 0;
-}
-
-/** Selected AO title — clickable to edit org name / about */
-.ao-panel-title-btn {
-  display: block;
-  width: 100%;
-  padding: 0;
-  margin: 0;
-  border: none;
-  background: none;
-  text-align: left;
-  cursor: pointer;
-  font-size: 17px;
-  font-weight: 700;
-  color: #222;
-  line-height: 1.25;
-
-  &:hover:not(:disabled) {
-    color: #1565c0;
-    text-decoration: underline;
-  }
-}
-
-/** AO title when user cannot edit org metadata — same weight, no control chrome */
-.ao-panel-title-text {
-  display: block;
-  width: 100%;
-  padding: 0;
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: #222;
-  line-height: 1.25;
-}
-
-.ao-panel-region-row {
-  margin-top: 6px;
-}
-
-.region-badge {
-  flex-shrink: 0;
-  vertical-align: middle;
-  background: #e8f0fe;
-  color: #1a73e8;
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 10px;
-  white-space: nowrap;
-}
-
-/** Compact overflow control in shaded header (Material-adjacent ghost) */
-.ao-detail-menu-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  margin-top: 1px;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.05);
-  color: #5f6368;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  ion-icon {
-    font-size: 18px;
-  }
-
-  &:hover:not(:disabled) {
-    background: rgba(0, 0, 0, 0.09);
-    color: #202124;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #1a73e8;
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-}
-
-.sidebar-content {
-  flex: 1;
-  overflow-y: auto;
-  padding: 20px;
-}
-
-// ── Loading / error ───────────────────────────────────────────────
-.loading-overlay,
-.error-overlay {
+// ── Drag-to-place pin banner (floats over the map) ──────────────────────
+.pin-placement-banner {
   position: absolute;
-  inset: 0;
+  top: 16px;
+  left: 50%;
+  z-index: 10;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  background: white;
-  z-index: 999;
-
-  ion-icon { font-size: 42px; color: #e53935; }
-  p { font-size: 14px; color: #666; }
+  gap: 16px;
+  max-width: min(560px, calc(100% - 136px));
+  padding: 10px 10px 10px 16px;
+  border: 1px solid var(--accent-line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  transform: translateX(-50%);
 }
 
-// ── Modals ────────────────────────────────────────────────────────
+.pin-placement-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+
+  strong {
+    font-size: 14px;
+    color: var(--text);
+  }
+
+  span {
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
+}
+
+.pin-placement-actions {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+.pin-btn-confirm,
+.pin-btn-cancel {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pin-btn-confirm {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+// ── Modals: new AO, a day's workout, AO details, location ───────────────
 ion-modal {
-  --width: 380px;
-  --max-width: 92vw;
+  --width: 440px;
+  --max-width: 94vw;
   --height: auto;
-  --border-radius: 12px;
-  --box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  --max-height: 92vh;
+  --border-radius: 16px;
+  --background: var(--surface);
+  --box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
 }
 
 .modal-inner {
+  max-height: 92vh;
   padding: 24px;
   overflow-y: auto;
+  color: var(--text);
 }
 
 .modal-header {
   margin-bottom: 20px;
 
-  h3 { font-size: 18px; font-weight: 700; color: #1f2937; margin: 0 0 6px; }
+  h3 {
+    margin: 0 0 6px;
+    font: 700 28px/1 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
 }
 
 .modal-meta-id {
-  font-size: 12px;
-  color: #64748b;
   margin: 0;
-  letter-spacing: 0.02em;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
 }
 
-.modal-subtitle { font-size: 13px; color: #6b7280; margin: 0; }
+.modal-subtitle {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
 
 .modal-hint {
+  margin: 8px 0 0;
   font-size: 12px;
-  color: #9ca3af;
-  margin: 10px 0 0;
   line-height: 1.45;
+  color: var(--muted);
 }
-
-.required-star  { color: #e53935; }
 
 .form-group {
   margin-bottom: 14px;
 
   label {
     display: block;
-    font-size: 11px;
-    font-weight: 700;
-    color: #555;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 5px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-2);
+  }
+
+  .required-star {
+    color: var(--accent-text);
   }
 
   input,
   select,
   textarea {
+    box-sizing: border-box;
     width: 100%;
-    padding: 9px 11px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    font-size: 14px;
-    font-family: inherit;
-    background: white;
+    min-height: 42px;
+    padding: 9px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    outline: 0;
+    background: var(--bg-raised, var(--surface));
+    color: var(--text);
+    font: 500 14px var(--ion-font-family);
+
+    &::placeholder {
+      color: var(--dim);
+    }
 
     &:focus {
-      outline: none;
-      border-color: #2196f3;
-      box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.12);
+      border-color: var(--accent);
     }
   }
 
   textarea {
-    resize: vertical;
     line-height: 1.45;
-    min-height: 88px;
-    box-sizing: border-box;
+    resize: vertical;
   }
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: 12px;
 }
 
 .save-error {
-  font-size: 12px;
-  color: #c62828;
-  background: #ffebee;
-  border: 1px solid #ef9a9a;
-  border-radius: 4px;
-  padding: 7px 10px;
   margin-bottom: 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--ion-color-danger-rgb), 0.35);
+  border-radius: 10px;
+  background: rgba(var(--ion-color-danger-rgb), 0.08);
+  color: var(--ion-color-danger);
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 .modal-buttons {
   display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
   gap: 8px;
   margin-top: 20px;
+
+  button {
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .btn-save {
+    flex: 1;
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-delete {
+    border-color: rgba(var(--ion-color-danger-rgb), 0.4);
+    color: var(--ion-color-danger);
+  }
+
+  .btn-cancel:hover:not(:disabled) {
+    border-color: var(--line-hover);
+  }
 }
 
-.btn-save, .btn-cancel, .btn-delete {
-  flex: 1;
-  padding: 10px;
-  border: none;
-  border-radius: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
-}
-
-.btn-save   { background: #2196f3; color: white; &:hover:not(:disabled) { background: #1976d2; } }
-.btn-delete { background: #f44336; color: white; &:hover:not(:disabled) { background: #d32f2f; } }
-.btn-cancel { background: #e0e0e0; color: #333;  &:hover:not(:disabled) { background: #d0d0d0; } }
-
-// ── Edit location: place search ───────────────────────────────────
+// ── Place search (inside the location forms) ────────────────────────────
 .place-search {
   position: relative;
 }
@@ -335,15 +659,15 @@ ion-modal {
 
   > ion-icon {
     position: absolute;
-    left: 11px;
+    left: 12px;
     font-size: 15px;
-    color: #9ca3af;
+    color: var(--muted);
     pointer-events: none;
   }
 
   input {
-    padding-left: 34px;
-    padding-right: 34px;
+    padding-left: 36px;
+    padding-right: 36px;
   }
 
   ion-spinner {
@@ -351,45 +675,51 @@ ion-modal {
     right: 10px;
     width: 16px;
     height: 16px;
-    color: #2196f3;
   }
 }
 
 .place-suggestions {
   position: absolute;
-  top: calc(100% - 18px); // overlap the hint line, hug the input
-  left: 0;
+  top: 70px;
   right: 0;
+  left: 0;
   z-index: 20;
-  background: white;
-  border: 1px solid #d8dee6;
-  border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+  overflow-y: auto;
 
   button {
     display: flex;
     align-items: flex-start;
-    gap: 9px;
-    width: 100%;
-    padding: 9px 12px;
-    border: none;
-    background: none;
-    cursor: pointer;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 0;
+    border-top: 1px solid var(--line-soft);
+    background: transparent;
+    color: var(--text);
     text-align: left;
-    font-family: inherit;
+    cursor: pointer;
 
-    &.highlighted { background: #f1f7fe; }
+    &:first-child {
+      border-top: 0;
+    }
+
+    &.highlighted {
+      background: var(--surface-sunken);
+    }
 
     ion-icon {
-      flex-shrink: 0;
+      flex: none;
       margin-top: 2px;
-      font-size: 14px;
-      color: #64748b;
+      font-size: 15px;
+      color: var(--muted);
     }
   }
-
-  button + button { border-top: 1px solid #f1f5f9; }
 }
 
 .place-suggestion-text {
@@ -399,277 +729,304 @@ ion-modal {
 }
 
 .place-main {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  color: #1f2937;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .place-secondary {
-  font-size: 11.5px;
-  color: #6b7280;
+  font-size: 12px;
+  color: var(--muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-// ── Edit location: pin row + advanced ─────────────────────────────
+// ── The pin's coordinates ───────────────────────────────────────────────
 .pin-row {
-  margin: 2px 0 12px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
 }
 
 .pin-row-main {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 
   > ion-icon {
-    font-size: 14px;
-    color: #e53935;
-    flex-shrink: 0;
+    flex: none;
+    font-size: 16px;
+    color: var(--accent-text);
   }
 }
 
 .pin-coords {
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 12px;
-  color: #1f2937;
   flex: 1;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
 
-  &--empty { color: #9ca3af; font-style: italic; }
+  &--empty {
+    font-weight: 500;
+    color: var(--muted);
+  }
 }
 
-.pin-adjust-btn {
+.pin-adjust-btn,
+.pin-reset-btn {
   display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  padding: 5px 10px;
-  border: 1px solid #bbdefb;
-  border-radius: 6px;
-  background: #e3f2fd;
-  color: #1565c0;
-  font-size: 12px;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
   font-weight: 600;
-  font-family: inherit;
   cursor: pointer;
-  transition: background 0.15s;
 
-  &:hover:not(:disabled) { background: #d2e8fb; }
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
+  ion-icon {
+    font-size: 15px;
+    color: var(--accent-text);
+  }
 
-  ion-icon { font-size: 13px; }
+  ion-spinner {
+    width: 13px;
+    height: 13px;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--line-hover);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 }
 
 .pin-status {
-  margin: 7px 0 0;
-  font-size: 11.5px;
+  margin: 8px 0 0;
+  font-size: 12px;
   line-height: 1.4;
-  color: #6b7280;
+  color: var(--muted);
 }
 
 .advanced-toggle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-bottom: 10px;
-  padding: 2px 0;
-  border: none;
+  min-height: 32px;
+  margin-bottom: 8px;
+  padding: 0;
+  border: 0;
   background: none;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-  color: #64748b;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
 
-  &:hover { color: #1f2937; }
-
-  ion-icon { font-size: 12px; }
+  &:hover {
+    color: var(--text);
+  }
 }
 
 .advanced-section {
   margin-bottom: 12px;
-  padding: 12px 12px 12px;
-  border: 1px dashed #d8dee6;
-  border-radius: 8px;
 
-  .form-row { margin-bottom: 4px; }
-  .form-group { margin-bottom: 8px; }
-}
+  .form-row {
+    margin-bottom: 4px;
+  }
 
-.pin-reset-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 11px;
-  border: 1px solid #d8dee6;
-  border-radius: 6px;
-  background: white;
-  color: #374151;
-  font-size: 12px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  &:hover:not(:disabled) { background: #f3f4f6; }
-  &:disabled { opacity: 0.6; cursor: not-allowed; }
-
-  ion-spinner { width: 13px; height: 13px; }
-}
-
-// ── Drag-to-place pin banner (floats over the map) ────────────────
-.pin-placement-banner {
-  position: absolute;
-  top: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  max-width: min(560px, calc(100% - 24px));
-  padding: 10px 12px 10px 16px;
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid #d8dee6;
-  border-radius: 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-}
-
-.pin-placement-text {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-
-  strong { font-size: 13px; color: #1f2937; }
-  span   { font-size: 12px; color: #6b7280; }
-}
-
-.pin-placement-actions {
-  display: flex;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.pin-btn-confirm,
-.pin-btn-cancel {
-  padding: 8px 14px;
-  border: none;
-  border-radius: 7px;
-  font-size: 12.5px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.pin-btn-confirm {
-  background: #2196f3;
-  color: white;
-  &:hover { background: #1976d2; }
-}
-
-.pin-btn-cancel {
-  background: #eceff1;
-  color: #374151;
-  &:hover { background: #d9dee3; }
-}
-
-@media (max-width: 640px) {
-  .pin-placement-banner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    text-align: center;
-
-    .pin-placement-actions { justify-content: center; }
+  .form-group {
+    margin-bottom: 8px;
   }
 }
 
-// ── Mobile drag-handle (hidden on desktop) ────────────────────────
+// The phone handle steps aside until there's a phone
 .mob-handle {
   display: none;
 }
 
-// ── Responsive: mobile bottom-sheet layout ────────────────────────
-@media (max-width: 640px) {
+// ── A narrower window: the panel gives the map more of the room ─────────
+@media (max-width: 1439px) {
+  .list-panel {
+    width: 400px;
+  }
+}
+
+@media (max-width: 1279px) {
+  .list-panel {
+    width: 368px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .list-panel {
+    --list-pad: 20px;
+    width: 340px;
+  }
+
+  .panel-top {
+    padding: 20px 16px 14px var(--list-pad);
+  }
+}
+
+// ── Phones: the map on top, the list in a sheet over its lower half ─────
+@media (max-width: 767px) {
   .map-layout {
-    flex-direction: column;
+    flex-direction: column-reverse;
   }
 
   .map-section {
     flex: 1;
-    min-height: 160px; // always show some map
+    min-height: 160px;
   }
 
-  .sidebar {
+  .list-panel {
+    --list-pad: 16px;
     width: 100%;
-    flex-shrink: 0;
-    height: 44px; // collapsed: just the handle strip
-    border-left: none;
-    border-top: 1px solid #e0e0e0;
-    overflow: hidden;
-    transition: height 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    height: 56px; // closed: just the handle
+    border-top: 1px solid var(--line);
+    border-right: 0;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.1);
+    z-index: 6;
+    transition: height 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 
-    &.sidebar--mobile-expanded {
-      height: 60vh;
+    &.expanded {
+      height: 58%;
     }
   }
 
-  .sidebar-content {
-    padding: 12px 16px;
-  }
-
   .mob-handle {
+    position: relative;
     display: flex;
+    flex: none;
     align-items: center;
     gap: 8px;
     width: 100%;
-    height: 44px;
-    padding: 0 16px;
-    border: none;
-    background: #f9f9f9;
-    border-bottom: 1px solid #e0e0e0;
-    cursor: pointer;
+    height: 56px;
+    padding: 12px 16px 0;
+    border: 0;
+    background: transparent;
+    color: var(--text);
     text-align: left;
-    flex-shrink: 0;
+    cursor: pointer;
+
+    ion-icon {
+      flex: none;
+      font-size: 18px;
+      color: var(--muted);
+    }
   }
 
   .mob-handle-pill {
-    display: block;
-    flex-shrink: 0;
-    width: 32px;
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 36px;
     height: 4px;
     border-radius: 2px;
-    background: #ccc;
+    background: var(--line-hover);
+    transform: translateX(-50%);
   }
 
   .mob-handle-label {
     flex: 1;
-    font-size: 13px;
-    font-weight: 600;
-    color: #333;
-    white-space: nowrap;
+    min-width: 0;
+    font: 700 20px/1 var(--font-cond);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .mob-handle-chevron {
-    flex-shrink: 0;
-    font-size: 16px;
-    color: #888;
+  // the handle already names what's listed
+  .panel-title,
+  .ao-head-text .ao-title {
+    display: none;
+  }
+
+  .panel-top {
+    gap: 10px;
+    padding: 4px 14px 12px var(--list-pad);
+  }
+
+  .detail-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .back-link {
+    min-height: 40px;
+    margin: 0;
+  }
+
+  .ao-head {
+    align-items: center;
+  }
+
+  .ao-head-text .eyebrow {
+    display: none;
+  }
+
+  .region-seg button {
+    height: 38px;
+  }
+
+  .map-controls {
+    top: 12px;
+    right: 12px;
+  }
+
+  // the pin banner takes the top of a phone's map
+  .placing .map-controls {
+    top: 132px;
+  }
+
+  // two fingers do the zooming on a phone
+  .ctl-stack.zoom {
+    display: none;
+  }
+
+  .ctl-stack button {
+    width: 44px;
+    height: 44px;
+  }
+
+  .pin-placement-banner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    max-width: calc(100% - 24px);
+    width: calc(100% - 24px);
+    top: 12px;
+    text-align: center;
+
+    .pin-placement-actions {
+      justify-content: center;
+    }
+
+    .pin-btn-confirm,
+    .pin-btn-cancel {
+      flex: 1;
+      height: 42px;
+    }
+  }
+
+  .modal-buttons .btn-save {
+    flex-basis: 100%;
   }
 }

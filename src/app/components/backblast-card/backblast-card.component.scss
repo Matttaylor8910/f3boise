@@ -1,15 +1,174 @@
-ion-card {
-  height: 100%;
-  width: 500px;
+:host {
+  display: block;
+  min-width: 0;
+}
 
-  ion-card-subtitle {
-    margin-top: -4px;
+.bb {
+  min-height: 64px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &:hover .bb-go {
+    color: var(--accent-text);
+    transform: translateX(2px);
   }
 }
 
-@media (max-width: 800px) {
-  ion-card {
-    width: 100%;
-    margin-left: 0;
+// The date reads as a block: a big day number with the month and weekday
+// stacked beside it, so a column of rows scans like a calendar.
+.bb-date {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: 96px;
+}
+
+.bb-day {
+  min-width: 34px;
+  font: 700 34px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  text-align: right;
+  color: var(--text);
+}
+
+.bb-when {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font: 600 13px/1 var(--font-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.bb-month {
+  color: var(--accent-text);
+}
+
+.bb-weekday {
+  color: var(--dim);
+}
+
+.bb-ao {
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.bb-end {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bb-faces {
+  display: flex;
+  align-items: center;
+
+  app-pax-avatar {
+    display: block;
+    margin-left: -8px;
+    border: 2px solid var(--surface);
+    border-radius: 50%;
+    background: var(--surface-3);
+
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+
+.bb-more {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+}
+
+.bb-count {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 62px;
+}
+
+.bb-n {
+  font: 700 24px/1 var(--font-cond);
+  color: var(--text);
+}
+
+.bb-unit {
+  font: 600 12px/1 var(--font-cond);
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.bb-go {
+  flex: none;
+  font-size: 16px;
+  color: var(--line-hover);
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+// Hovering a row keeps the avatar rings matched to what is behind them
+.bb:hover .bb-faces app-pax-avatar {
+  border-color: var(--surface-sunken);
+}
+
+@media (max-width: 899px) {
+  .bb-more {
+    display: none;
+  }
+
+  .bb-faces app-pax-avatar:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .bb-date {
+    gap: 6px;
+    width: 74px;
+  }
+
+  .bb-day {
+    min-width: 28px;
+    font-size: 28px;
+  }
+
+  .bb-when {
+    font-size: 12px;
+  }
+
+  .bb-faces,
+  .bb-go {
+    display: none;
+  }
+
+  // count over the FNG badge, so the title keeps the width
+  .bb-end {
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 4px;
+  }
+
+  .bb-count {
+    min-width: 0;
+  }
+
+  .bb-fng {
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bb-go {
+    transition: none;
   }
 }

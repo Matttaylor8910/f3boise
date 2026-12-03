@@ -1,29 +1,30 @@
-<div class="date-range-picker-container">
-  <!-- Filter buttons container -->
-  <div class="filter-buttons">
-    <ion-button
-      *ngFor="let preset of presets"
-      [class.active]="selectedPreset === preset.value && !hasCustomRange"
-      fill="outline"
-      (click)="onPresetSelect(preset.value)">
-      {{ preset.label }}
-    </ion-button>
+<div class="seg range" role="group" aria-label="Date range">
+  <button
+    type="button"
+    *ngFor="let preset of presets"
+    [class.on]="selectedPreset === preset.value && !hasCustomRange"
+    [attr.aria-pressed]="selectedPreset === preset.value && !hasCustomRange"
+    (click)="onPresetSelect(preset.value)">
+    {{ preset.label }}
+  </button>
 
-    <!-- Custom date range button/chip -->
-    <ion-chip
+  <!-- custom range: opens the picker; once set it names the dates and can be cleared -->
+  <span class="custom" [class.on]="hasCustomRange">
+    <button
+      type="button"
+      [class.on]="hasCustomRange"
+      [attr.aria-pressed]="hasCustomRange"
+      (click)="openCustomDatePicker($event)">
+      <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+      {{ hasCustomRange ? customRangeLabel : 'Custom' }}
+    </button>
+    <button
+      type="button"
+      class="clear"
       *ngIf="hasCustomRange"
-      class="custom-range-chip"
-      (click)="openCustomDatePicker($event)">
-      <ion-label>{{ customRangeLabel }}</ion-label>
-      <ion-icon name="close-circle" (click)="clearCustomRange(); $event.stopPropagation()"></ion-icon>
-    </ion-chip>
-    <ion-button
-      *ngIf="!hasCustomRange"
-      fill="outline"
-      class="custom-range-button"
-      (click)="openCustomDatePicker($event)">
-      <ion-icon name="calendar-outline" slot="start"></ion-icon>
-      Custom Range
-    </ion-button>
-  </div>
+      aria-label="Clear custom range"
+      (click)="clearCustomRange(); $event.stopPropagation()">
+      <ion-icon name="close" aria-hidden="true"></ion-icon>
+    </button>
+  </span>
 </div>

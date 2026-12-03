@@ -4,10 +4,13 @@ import {IonInfiniteScroll, ModalController} from '@ionic/angular';
 import * as moment from 'moment';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {LoginModalComponent} from 'src/app/components/login-modal/login-modal.component';
+import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
 import {AuthService} from 'src/app/services/auth.service';
 import {BackblastService} from 'src/app/services/backblast.service';
+import {ChallengeStanding, ChallengeStandingsService} from 'src/app/services/challenge-standings.service';
 import {ChallengesService} from 'src/app/services/challenges.service';
 import {CurrentPaxService, MyAo} from 'src/app/services/current-pax.service';
+import {EventsService, soonLabel, timeLabel} from 'src/app/services/events.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {PreblastHcService} from 'src/app/services/preblast-hc.service';
 import {QService} from 'src/app/services/q.service';
@@ -32,6 +35,9 @@ const OPEN_SLOT_DAYS = 14;
 /** How many open slots / recent backblasts to show on the personal cards. */
 const PERSONAL_LIST_SIZE = 5;
 
+/** How long to wait on the first load before offering a retry. */
+const LOAD_TIMEOUT_MS = 20000;
+
 type FirebaseUser = any;
 
 /** The signed-in PAX's own numbers for the top of the page. */
@@ -50,20 +56,9 @@ interface OpenSlot {
   route: string;
   date: string;
   dateLabel: string;
-}
-
-interface ChallengeStanding {
-  id: string;
-  name: string;
-  metricLabel: string;
-  value: number;
-  goal?: number;
-  /** A yes/no metric: the label already says done or not. */
-  done?: boolean;
-  pct: number;
-  rank: number;
-  total: number;
-  joined: boolean;
+  weekday: string;
+  dayNum: string;
+  month: string;
 }
 
 interface MyBackblast {
@@ -76,12 +71,20 @@ interface MyBackblast {
   title: string|null;
 }
 
-interface MetricTally {
-  bds: number;
-  aos: Set<string>;
-  qs: number;
-  doubleDowns: number;
+/** An upcoming region event, trimmed to what the home tile shows. */
+interface NextEvent {
+  id: string;
+  title: string;
+  month: string;
+  dayNum: string;
+  weekday: string;
+  time: string;
+  location: string;
+  soon: string;
 }
+
+/** How many events the home tile lists. */
+const NEXT_EVENTS = 4;
 
 interface PulseStat {
   value: string;
@@ -136,6 +139,37 @@ interface TimelineEvent {
   title?: string|null;
 }
 
+/** Beatdowns that start at the same time, shown as one band. */
+interface UpcomingSlot {
+  /** "5:15", or "TBD" when the calendar has no time. */
+  hour: string;
+  meridiem: string;
+  bds: UpcomingBd[];
+}
+
+/** A day of upcoming beatdowns, grouped by start time. */
+interface UpcomingGroup {
+  day: 'today'|'tomorrow';
+  label: string;
+  count: number;
+  /** How many still have no Q. */
+  open: number;
+  slots: UpcomingSlot[];
+}
+
+/** One day of the activity feed. */
+interface ActivityDay {
+  date: string;
+  label: string;
+  weekday: string;
+  dayNum: string;
+  month: string;
+  /** Called out across the top of the day. */
+  milestones: TimelineEvent[];
+  /** Everything else that happened. */
+  events: TimelineEvent[];
+}
+
 @Component({
   selector: 'app-dashboard',
   templateUrl: './dashboard.page.html',
@@ -145,15 +179,21 @@ export class DashboardPage implements OnInit, OnDestroy {
   @ViewChild(IonInfiniteScroll) infiniteScroll?: IonInfiniteScroll;
 
   loaded = false;
+  /** The data didn't come back; offer another go instead of loading forever. */
+  failed = false;
 
   pulse: PulseStat[] = [];
   /** The rest of today's beatdowns, then tomorrow's. */
   upcoming: UpcomingDay[] = [];
+  /** `upcoming`, banded by start time for the page. */
+  upcomingGroups: UpcomingGroup[] = [];
   milestoneWatch: MilestoneWatchItem[] = [];
   familyGrowers: FamilyGrower[] = [];
 
   private timeline: TimelineEvent[] = [];
   visibleEvents: TimelineEvent[] = [];
+  /** `visibleEvents`, a band per day. */
+  activityDays: ActivityDay[] = [];
 
   // the personal half of the page, only when a signed-in user maps to a PAX
   user: FirebaseUser|null = null;
@@ -163,12 +203,33 @@ export class DashboardPage implements OnInit, OnDestroy {
   myAos: MyAo[] = [];
   /** `upcoming`, filtered to the AOs where they post. */
   upcomingMine: UpcomingDay[] = [];
+  upcomingMineGroups: UpcomingGroup[] = [];
+  /** Routes of the beatdowns at their AOs, to mark them in the full list. */
+  private mineRoutes = new Set<string>();
   openSlots: OpenSlot[] = [];
+
+  /** More open Q slots than beatdowns coming up at the viewer's AOs. */
+  get slotsLead(): boolean {
+    const upNext =
+        this.upcomingMineGroups.reduce((sum, g) => sum + g.count, 0);
+    return this.openSlots.length > upNext;
+  }
   standings: ChallengeStanding[] = [];
   recentMine: MyBackblast[] = [];
 
+  /** The next few things on the region's calendar. */
+  nextEvents: NextEvent[] = [];
+
+  // the header: "Thursday, December 3" over "Morning, Backslash."
+  todayLabel = '';
+  greeting = '';
+  /** Ticks each minute while the page is showing; see refreshClock. */
+  private clock?: ReturnType<typeof setInterval>;
+  readonly year = new Date().getFullYear();
+
   private authSubscription?: Subscription;
   private paxSubscription?: Subscription;
+  private eventsSubscription?: Subscription;
 
   constructor(
       public readonly utilService: UtilService,
@@ -180,11 +241,34 @@ export class DashboardPage implements OnInit, OnDestroy {
       private readonly currentPaxService: CurrentPaxService,
       private readonly qService: QService,
       private readonly challengesService: ChallengesService,
+      private readonly challengeStandingsService: ChallengeStandingsService,
       private readonly preblastHcService: PreblastHcService,
       private readonly modalController: ModalController,
+      private readonly eventsService: EventsService,
   ) {}
 
   ngOnInit() {
+    this.setGreeting();
+    this.eventsSubscription =
+        this.eventsService.getUpcoming(NEXT_EVENTS).subscribe({
+          next: events => {
+            this.nextEvents = events.map(e => {
+              const start = moment(e.start);
+              return {
+                id: e.id || '',
+                title: e.title,
+                month: start.format('MMM'),
+                dayNum: start.format('D'),
+                weekday: start.format('ddd'),
+                time: timeLabel(e),
+                location: e.location || '',
+                soon: soonLabel(e),
+              };
+            });
+          },
+          // the rest of the page doesn't depend on the calendar
+          error: () => this.nextEvents = [],
+        });
     this.authSubscription = this.authService.authState$.subscribe(user => {
       this.user = user;
     });
@@ -198,10 +282,46 @@ export class DashboardPage implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.authSubscription?.unsubscribe();
     this.paxSubscription?.unsubscribe();
+    this.eventsSubscription?.unsubscribe();
+    clearInterval(this.clock);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
+  /** The page stays alive between visits, so refresh this on each one. */
+  private setGreeting() {
+    const now = moment();
+    this.todayLabel = now.format('dddd, MMMM D');
+    const hour = now.hour();
+    this.greeting =
+        hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+  }
+
   async ionViewDidEnter() {
+    this.setGreeting();
+    clearInterval(this.clock);
+    this.clock = setInterval(() => this.refreshClock(false), 60_000);
+    await this.load();
+  }
+
+  async load() {
+    this.failed = false;
+    // The http service never settles a failed request, so a timer stands in
+    // for the error. A slow load that lands later still shows.
+    let timer: ReturnType<typeof setTimeout>|undefined;
+    const timeout = new Promise<never>((resolve, reject) => {
+      timer = setTimeout(() => reject(new Error('timed out')), LOAD_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([this.loadRegion(), timeout]);
+    } catch (e) {
+      // keep what's already on screen if an earlier visit loaded fine
+      this.failed = !this.loaded;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  private async loadRegion() {
     const [allBds] = await Promise.all([
       this.loadAllBds(),
       this.loadUpcoming(),
@@ -213,6 +333,7 @@ export class DashboardPage implements OnInit, OnDestroy {
     this.buildTimeline(allBds);
 
     this.visibleEvents = this.timeline.slice(0, PAGE_SIZE);
+    this.activityDays = this.toActivityDays(this.visibleEvents);
     this.loaded = true;
 
     // the upcoming list is ready now, so the personal filter of it can run
@@ -227,17 +348,48 @@ export class DashboardPage implements OnInit, OnDestroy {
   }
 
   ionViewWillLeave() {
+    clearInterval(this.clock);
     document.removeEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   private readonly onVisibilityChange = () => {
-    if (document.visibilityState === 'visible') this.loadUpcomingHcs();
+    if (document.visibilityState === 'visible') this.refreshClock();
   };
+
+  /**
+   * Keeps the date and greeting honest on a page left open or a PWA brought
+   * back from the background. A new day reloads everything, since "today"
+   * and "tomorrow" have moved; otherwise just the HCs are re-read.
+   */
+  private refreshClock(hcs = true) {
+    const before = this.todayLabel;
+    this.setGreeting();
+    if (this.todayLabel !== before) {
+      this.load();
+    } else if (hcs) {
+      this.loadUpcomingHcs();
+    }
+  }
 
   async openLoginModal() {
     const modal = await this.modalController.create({
       component: LoginModalComponent,
       cssClass: 'login-modal',
+    });
+    await modal.present();
+  }
+
+  /** The celebration sheet for a PAX crossing a century of beatdowns. */
+  async openMilestone(event: TimelineEvent) {
+    const modal = await this.modalController.create({
+      component: MilestoneModalComponent,
+      cssClass: 'milestone-modal',
+      componentProps: {
+        paxName: event.paxName,
+        milestone: event.milestone,
+        date: event.date,
+        backblastId: event.backblastId,
+      },
     });
     await modal.present();
   }
@@ -258,6 +410,8 @@ export class DashboardPage implements OnInit, OnDestroy {
       this.myWeek = undefined;
       this.myAos = [];
       this.upcomingMine = [];
+      this.upcomingMineGroups = [];
+      this.mineRoutes = new Set();
       this.openSlots = [];
       this.standings = [];
       this.recentMine = [];
@@ -326,6 +480,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   private filterUpcomingMine() {
     if (this.myAos.length === 0) {
       this.upcomingMine = [];
+      this.upcomingMineGroups = [];
+      this.mineRoutes = new Set();
       return;
     }
     const mine = new Set(this.myAos.map(ao => ao.name));
@@ -340,6 +496,70 @@ export class DashboardPage implements OnInit, OnDestroy {
                            this.utilService.normalizeName(bd.ao).toLowerCase())),
                  }))
             .filter(day => day.bds.length > 0);
+    this.upcomingMineGroups = this.toGroups(this.upcomingMine);
+    this.mineRoutes = new Set(this.upcomingMine.reduce(
+        (all, day) => all.concat(day.bds.map(bd => bd.route)), [] as string[]));
+  }
+
+  isMine(bd: UpcomingBd): boolean {
+    return this.mineRoutes.has(bd.route);
+  }
+
+  /**
+   * Bands each day's beatdowns by start time. The beatdown objects are the
+   * same ones, so HCs filled in later still show.
+   */
+  private toGroups(days: UpcomingDay[]): UpcomingGroup[] {
+    return days.map(day => {
+      const slots: UpcomingSlot[] = [];
+      let lastTime: string|undefined;
+      for (const bd of day.bds) {  // already in start-time order
+        if (bd.time !== lastTime) {
+          const [hour, meridiem] = (bd.time || '').split(' ');
+          slots.push({hour: hour || 'TBD', meridiem: meridiem || '', bds: []});
+          lastTime = bd.time;
+        }
+        slots[slots.length - 1].bds.push(bd);
+      }
+      return {
+        // getUpcoming only ever returns these two
+        day: day.day === 'today' ? 'today' : 'tomorrow',
+        label: day.label,
+        count: day.bds.length,
+        open: day.bds.filter(bd => !bd.q).length,
+        slots,
+      };
+    });
+  }
+
+  private toActivityDays(events: TimelineEvent[]): ActivityDay[] {
+    const days: ActivityDay[] = [];
+    for (const event of events) {  // newest first, a day's events together
+      let day = days[days.length - 1];
+      if (!day || day.date !== event.date) {
+        const date = moment(event.date);
+        day = {
+          date: event.date,
+          label: this.utilService.getRelativeDate(event.date),
+          weekday: date.format('ddd'),
+          dayNum: date.format('D'),
+          month: date.format('MMM'),
+          milestones: [],
+          events: [],
+        };
+        days.push(day);
+      }
+      (event.type === 'milestone' ? day.milestones : day.events).push(event);
+    }
+    return days;
+  }
+
+  trackByDate(index: number, day: {date: string}) {
+    return day.date;
+  }
+
+  trackByEvent(index: number, event: TimelineEvent) {
+    return `${event.type}:${event.backblastId}:${event.paxName ?? ''}`;
   }
 
   private findRecentAtMyAos(allBds: Backblast[]): MyBackblast[] {
@@ -382,165 +602,16 @@ export class DashboardPage implements OnInit, OnDestroy {
                    route: slot.ao.toLowerCase(),
                    date: slot.date,
                    dateLabel: moment(slot.date).format('ddd, MMM D'),
+                   weekday: moment(slot.date).format('ddd'),
+                   dayNum: moment(slot.date).format('D'),
+                   month: moment(slot.date).format('MMM'),
                  }));
   }
 
   /** Where this PAX stands in every challenge that is running right now. */
   private async loadStandings(name: string, allBds: Backblast[]) {
-    const today = moment().startOf('day');
-    const challenges = await firstValueFrom(this.challengesService.getChallenges());
-    const current = challenges.filter(challenge => {
-      return !challenge.isPrivate &&
-          moment(challenge.startDate).startOf('day').isSameOrBefore(today) &&
-          moment(challenge.endDate).startOf('day').isSameOrAfter(today);
-    });
-
-    const standings: ChallengeStanding[] = [];
-    for (const challenge of current) {
-      const standing = await this.calculateStanding(name, challenge, allBds);
-      if (standing) standings.push(standing);
-    }
-    this.standings = standings;
-  }
-
-  private async calculateStanding(
-      name: string, challenge: Challenge,
-      allBds: Backblast[]): Promise<ChallengeStanding|undefined> {
-    if (!challenge.id) return undefined;
-    const lower = name.toLowerCase();
-    const start = moment(challenge.startDate).startOf('day');
-    const end = moment(challenge.endDate).endOf('day');
-    const inRange = (date: string) => {
-      const m = moment(date);
-      return m.isSameOrAfter(start, 'day') && m.isSameOrBefore(end, 'day');
-    };
-
-    const tallies = new Map<string, MetricTally>();
-    const tally = (pax: string) => {
-      const key = pax.toLowerCase();
-      const entry = tallies.get(key) ??
-          {bds: 0, aos: new Set<string>(), qs: 0, doubleDowns: 0};
-      tallies.set(key, entry);
-      return entry;
-    };
-
-    for (const bd of allBds) {
-      if (!inRange(bd.date)) continue;
-      for (const pax of bd.pax) {
-        const entry = tally(pax);
-        entry.bds++;
-        entry.aos.add(bd.ao.toLowerCase());
-      }
-      for (const q of bd.qs ?? []) tally(q).qs++;
-    }
-    if (challenge.metrics.doubleDowns) {
-      const dds = await this.backblastService.getAllData(BBType.DOUBLEDOWN);
-      for (const dd of dds) {
-        if (!inRange(dd.date)) continue;
-        for (const pax of dd.pax) tally(pax).doubleDowns++;
-      }
-    }
-
-    // when joining is required, only participants count (and rank)
-    let joined = true;
-    let eligible: Set<string>|undefined;
-    if (challenge.requireJoining !== false) {
-      const participants =
-          await firstValueFrom(this.challengesService.getParticipants(challenge.id));
-      eligible = new Set(
-          participants.map(p => (p.paxName ?? '').toLowerCase()).filter(n => !!n));
-      joined = eligible.has(lower);
-    }
-
-    const metric = challenge.sortBy ?? ChallengeMetric.BDS;
-
-    // a self-reported metric is scored from what PAX logged, not from BDs
-    const custom = (challenge.customMetrics ?? []).find(m => m.id === metric);
-    const logged = new Map<string, number>();
-    if (custom) {
-      const logs =
-          await firstValueFrom(this.challengesService.getLogs(challenge.id));
-      const paxNames = new Map<string, string>();
-      logs.forEach(log => {
-        if (log.paxName) {
-          paxNames.set(log.userId.toLowerCase(), log.paxName.toLowerCase());
-        }
-      });
-      this.challengesService.customMetricTotals(challenge, logs)
-          .forEach((scores, userId) => {
-            const pax = paxNames.get(userId);
-            if (pax) logged.set(pax, scores[custom.id] ?? 0);
-          });
-      // PAX who only logged still need a row to rank
-      logged.forEach((value, pax) => tally(pax));
-    }
-
-    const valueOf = (entry: MetricTally, key: string): number => {
-      if (custom) return logged.get(key) ?? 0;
-      switch (metric) {
-        case ChallengeMetric.UNIQUE_AOS:
-          return entry.aos.size;
-        case ChallengeMetric.QS:
-          return entry.qs;
-        case ChallengeMetric.DOUBLE_DOWNS:
-          return entry.doubleDowns;
-        default:
-          return entry.bds;
-      }
-    };
-
-    const ranked = Array.from(tallies.entries())
-                       .filter(([key]) => !eligible || eligible.has(key))
-                       .map(([key, entry]) => ({key, value: valueOf(entry, key)}))
-                       .filter(entry => entry.value > 0)
-                       .sort((a, b) => b.value - a.value);
-    const mine = tallies.get(lower);
-    const value = mine ? valueOf(mine, lower) : 0;
-    const rank = ranked.findIndex(entry => entry.key === lower) + 1;
-    const goalKey = String(metric) as keyof NonNullable<Challenge['goals']>;
-    const goal = custom ? custom.goal :
-                          challenge.goals ? challenge.goals[goalKey] : undefined;
-
-    // a yes/no reads as done or not, never as "1 of 1"
-    if (custom?.type === 'done') {
-      return {
-        id: challenge.id,
-        name: challenge.name,
-        metricLabel: `${custom.name}: ${value > 0 ? 'done' : 'not yet'}`,
-        value,
-        goal: 1,
-        pct: value > 0 ? 100 : 0,
-        rank,
-        total: ranked.length,
-        joined,
-        done: true,
-      };
-    }
-
-    return {
-      id: challenge.id,
-      name: challenge.name,
-      metricLabel: custom ? custom.name : this.metricLabel(metric),
-      value,
-      goal,
-      pct: goal ? Math.min(100, value / goal * 100) : 0,
-      rank,
-      total: ranked.length,
-      joined,
-    };
-  }
-
-  private metricLabel(metric: ChallengeMetric|string): string {
-    switch (metric) {
-      case ChallengeMetric.UNIQUE_AOS:
-        return 'unique AOs';
-      case ChallengeMetric.QS:
-        return 'Qs';
-      case ChallengeMetric.DOUBLE_DOWNS:
-        return 'double downs';
-      default:
-        return 'posts';
-    }
+    this.standings =
+        await this.challengeStandingsService.getStandings(name, allBds);
   }
 
   goToPax(name: string) {
@@ -554,6 +625,7 @@ export class DashboardPage implements OnInit, OnDestroy {
   loadMore(event: any) {
     this.visibleEvents =
         this.timeline.slice(0, this.visibleEvents.length + PAGE_SIZE);
+    this.activityDays = this.toActivityDays(this.visibleEvents);
     event.target.complete();
     if (this.visibleEvents.length >= this.timeline.length) {
       event.target.disabled = true;
@@ -566,6 +638,7 @@ export class DashboardPage implements OnInit, OnDestroy {
    */
   private async loadUpcoming() {
     this.upcoming = await this.upcomingBdService.getUpcoming();
+    this.upcomingGroups = this.toGroups(this.upcoming);
   }
 
   /** Every upcoming beatdown, today's and tomorrow's. */
@@ -720,7 +793,7 @@ export class DashboardPage implements OnInit, OnDestroy {
                      .map(name => name.trim().toLowerCase())
                      .filter(name => name.length > 0);
       if (qs.includes(lower) || bd.hcs.includes(lower)) {
-        return {ao: bd.ao, when: bd.day};
+        return {ao: bd.ao, when: bd.day === 'today' ? 'today' : 'tomorrow'};
       }
     }
     return undefined;

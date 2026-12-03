@@ -1,63 +1,164 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
+      <ion-back-button defaultHref="/backblasts"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ backblast?.title }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button color="primary" (click)="goToRandomBackblast()">
-        I'm feeling lucky
-      </ion-button>
-    </ion-buttons>
+    <ion-title>Backblast</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div
-    *ngIf="backblast; else loading"
-    class="backblast-container"
-  >
-    <h2>Date</h2>
-    <h4>{{ backblast.date }}</h4>
-    <h2>AO</h2>
-    <h4>
-      <a routerLink="/ao/{{ ao }}">
-        {{ ao }}
+  <div class="page" *ngIf="backblast; else waiting">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a routerLink="/backblasts">
+        <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+        All backblasts
       </a>
-    </h4>
-    <h2>Q</h2>
-    <div>
-      <app-pax-chip
-        *ngFor="let q of backblast.qs"
-        [name]="q">
-      </app-pax-chip>
-    </div>
-    <h2>PAX ({{ backblast.pax.length }})</h2>
-    <div>
-      <app-pax-chip
-        *ngFor="let name of backblast.pax"
-        [name]="name">
-      </app-pax-chip>
-    </div>
-    <ng-container *ngIf="backblast.fngs.length > 0">
-      <h2>FNGs ({{ backblast.fngs.length }})</h2>
-      <div>
-        <app-pax-chip
-          *ngFor="let fng of backblast.fngs"
-          [name]="fng">
-        </app-pax-chip>
-      </div>
-    </ng-container>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/ao/{{ ao }}">{{ ao }}</a>
+    </nav>
 
-    <div [innerHTML]="moleskine"></div>
+    <header class="page-head">
+      <div class="head-main">
+        <div class="eyebrow accent">{{ dateLabel }}</div>
+        <h1>{{ title }}</h1>
+        <p class="sub">
+          <a class="ao-link" routerLink="/ao/{{ ao }}">{{ ao }}</a>
+          <ng-container *ngIf="backblast.qs.length">
+            &middot; {{ backblast.qs.length === 1 ? 'Q' : 'Qs' }}
+            <ng-container *ngFor="let q of backblast.qs; let last = last">
+              <a class="q-link" routerLink="/pax/{{ q }}">{{ utilService.normalizeName(q) }}</a><ng-container *ngIf="!last">, </ng-container>
+            </ng-container>
+          </ng-container>
+        </p>
+      </div>
+      <div class="actions">
+        <button type="button" class="lucky" (click)="goToRandomBackblast()">
+          <ion-icon name="shuffle" aria-hidden="true"></ion-icon>
+          I'm feeling lucky
+        </button>
+      </div>
+    </header>
+
+    <!-- One sheet: the write-up on the left, who was there on the right -->
+    <div class="sheet" [class.no-story]="!backblast.moleskine && !storyPending">
+      <article class="story" *ngIf="backblast.moleskine || storyPending" [attr.aria-busy]="!backblast.moleskine">
+        <div class="eyebrow">Moleskine</div>
+        <div class="prose" *ngIf="backblast.moleskine" [innerHTML]="moleskine"></div>
+        <div class="story-wait" *ngIf="!backblast.moleskine" aria-label="Loading the moleskine">
+          <span></span><span></span><span></span><span></span>
+        </div>
+      </article>
+
+      <aside class="facts" aria-label="Who posted">
+        <div class="facts-inner">
+        <div class="numbers">
+          <div class="number">
+            <span class="n">{{ backblast.pax.length }}</span>
+            <span class="eyebrow">PAX</span>
+          </div>
+          <div class="number">
+            <span class="n">{{ backblast.qs.length }}</span>
+            <span class="eyebrow">{{ backblast.qs.length === 1 ? 'Q' : 'Qs' }}</span>
+          </div>
+          <div class="number" [class.has-fngs]="backblast.fngs.length > 0">
+            <span class="n">{{ backblast.fngs.length }}</span>
+            <span class="eyebrow">{{ backblast.fngs.length === 1 ? 'FNG' : 'FNGs' }}</span>
+          </div>
+        </div>
+
+        <p class="no-story-note" *ngIf="!backblast.moleskine && !storyPending">
+          No moleskine was written for this one, just the roll call.
+        </p>
+
+        <!-- a century crossed here; opens its celebration -->
+        <div class="milestones" *ngIf="milestones.length > 0">
+          <button type="button" class="ms-chip" *ngFor="let m of milestones" (click)="openMilestone(m)">
+            <span class="ms-chip-num">{{ m.milestone }}</span>
+            <span class="ms-chip-text">
+              <span class="t">{{ utilService.normalizeName(m.name) }} hit {{ m.milestone }} beatdowns</span>
+              <span class="d">At this beatdown</span>
+            </span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+
+        <h2 class="eyebrow list-label">PAX ({{ backblast.pax.length }})</h2>
+        <ul class="people">
+          <li *ngFor="let person of people; trackBy: trackByName">
+            <a class="person" routerLink="/pax/{{ person.name }}">
+              <app-pax-avatar [name]="person.name" [size]="32"></app-pax-avatar>
+              <span class="person-name">{{ utilService.normalizeName(person.name) }}</span>
+              <span class="badge accent" *ngIf="person.isQ">Q</span>
+              <span class="badge green" *ngIf="person.isFng">FNG</span>
+            </a>
+          </li>
+        </ul>
+        <p class="none" *ngIf="people.length === 0">Nobody was tagged on this one.</p>
+
+        <ng-container *ngIf="backblast.fngs.length > 0">
+          <h2 class="eyebrow list-label">FNGs ({{ backblast.fngs.length }})</h2>
+          <ul class="people">
+            <li *ngFor="let fng of backblast.fngs">
+              <a class="person fng" routerLink="/pax/{{ fng }}">
+                <app-pax-avatar [name]="fng" [size]="32"></app-pax-avatar>
+                <span class="person-name">{{ utilService.normalizeName(fng) }}</span>
+                <span class="badge green">FNG</span>
+              </a>
+            </li>
+          </ul>
+        </ng-container>
+        </div>
+      </aside>
+    </div>
+
+    <!-- The beatdowns either side of this one at the same AO -->
+    <nav class="neighbors" aria-label="More from this AO" *ngIf="older || newer">
+      <a class="neighbor" *ngIf="older" routerLink="/backblasts/{{ older.id }}">
+        <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+        <span class="neighbor-text">
+          <span class="eyebrow">Previous at {{ ao }}</span>
+          <span class="neighbor-title">{{ older.title }}</span>
+          <span class="neighbor-date">{{ older.date }}</span>
+        </span>
+      </a>
+      <span class="neighbor blank" *ngIf="!older">
+        <span class="neighbor-text">
+          <span class="eyebrow">Previous at {{ ao }}</span>
+          <span class="neighbor-date">This is the first one on record.</span>
+        </span>
+      </span>
+      <a class="neighbor next" *ngIf="newer" routerLink="/backblasts/{{ newer.id }}">
+        <span class="neighbor-text">
+          <span class="eyebrow">Next at {{ ao }}</span>
+          <span class="neighbor-title">{{ newer.title }}</span>
+          <span class="neighbor-date">{{ newer.date }}</span>
+        </span>
+        <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+      </a>
+      <span class="neighbor next blank" *ngIf="!newer">
+        <span class="neighbor-text">
+          <span class="eyebrow">Next at {{ ao }}</span>
+          <span class="neighbor-date">This is the latest one.</span>
+        </span>
+      </span>
+    </nav>
   </div>
 </ion-content>
 
-<!-- loading spinner -->
-<ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
-    <ion-spinner></ion-spinner>
+<!-- loading spinner, or a way out when the backblast isn't there -->
+<ng-template #waiting>
+  <div class="page">
+    <div class="spinner-container" *ngIf="!failed">
+      <h2>Loading...</h2>
+      <ion-spinner></ion-spinner>
+    </div>
+    <section class="panel" *ngIf="failed">
+      <div class="empty-note">
+        That backblast could not be loaded.
+        <a routerLink="/backblasts">Back to all backblasts</a>
+      </div>
+    </section>
   </div>
 </ng-template>

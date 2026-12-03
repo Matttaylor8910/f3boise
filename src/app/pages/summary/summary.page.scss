@@ -1,170 +1,441 @@
-.month-card {
-  width: 100%;
-
-  .pax-avatars {
-    display: flex;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-
-    a {
-      margin: 4px 4px 0 0;
-      position: relative;
-
-      &:hover::after {
-        content: attr(data-tooltip);
-        position: absolute;
-        bottom: 100%;
-        left: 50%;
-        transform: translateX(-50%);
-        padding: 4px 8px;
-        background: var(--ion-color-dark);
-        color: white;
-        border-radius: 4px;
-        font-size: 12px;
-        white-space: nowrap;
-        z-index: 1000;
-        margin-bottom: 4px;
-      }
-    }
-  }
-}
-
-.milestone-group {
-  display: flex;
-  align-items: center;
-
-  .milestone-label {
-    display: inline-block;
-    background: rgba(var(--ion-color-primary-rgb), 0.18);
-    color: var(--ion-color-primary);
-    padding: 2px 8px;
-    border-radius: 4px;
-    margin: 4px;
-    font-weight: bold;
-  }
-
-  .pax-avatars {
-    margin-right: 8px;
-  }
-}
-
-.vq-groups {
-  margin: 8px 0;
-}
-
-.vq-entry {
-  display: flex;
-  align-items: center;
-  margin: 8px 0;
-
-  .vq-details {
-    margin-left: 8px;
-    font-size: 0.9em;
-  }
-}
-
-.first-vq-badge {
-  display: inline-block;
-  background: var(--ion-color-success);
-  color: white;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 0.8em;
-  margin-left: 8px;
-}
-
-.date-range-controls {
-  padding: 16px;
-  background: var(--ion-color-light);
-  margin-bottom: 16px;
-
-  .date-inputs {
-    display: flex;
-    gap: 16px;
-    margin-top: 8px;
-
-    ion-item {
-      flex: 1;
-    }
-  }
-}
-
-.date-range-stats {
-  padding: 16px;
-
-  ion-card {
-    margin: 0;
-
-    ion-card-content {
-      h3 {
-        margin-top: 16px;
-        margin-bottom: 8px;
-        color: var(--ion-color-primary);
-      }
-
-      p {
-        margin: 4px 0;
-      }
-    }
-  }
-}
-
 .hidden {
   display: none !important;
 }
 
-.loading-fixed {
-  position: absolute !important;
-}
-
-.pretty-card {
-  background: var(--ion-card-background, #fff);
-  border-radius: 16px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
-  padding: 32px 24px 24px 24px;
-  margin: 24px auto 32px auto;
-  max-width: 700px;
-}
-
-.date-inputs {
+.months {
   display: flex;
-  gap: 32px;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.loading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+// Custom range: two dates and a line saying what they do, on one row
+.range-bar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+  padding: 16px 20px;
+}
+
+.date-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  input {
+    width: 190px;
+    max-width: 100%;
+    height: 42px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-sunken);
+    color: var(--text);
+    color-scheme: light dark;
+    font: 600 15px var(--ion-font-family);
+    font-variant-numeric: tabular-nums;
+
+    &:focus-visible {
+      outline: 0;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+  }
+}
+
+.range-note {
+  flex: 1 1 240px;
+  margin: 0;
+  padding-bottom: 11px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+// One month. Open to overflow so an avatar's name tag isn't clipped.
+.month {
+  overflow: visible;
+
+  .panel-head {
+    align-items: flex-start;
+
+    h2 {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      font-size: 30px;
+    }
+  }
+}
+
+.copy,
+.more-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 16px;
+    color: var(--muted);
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.more {
+  display: flex;
   justify-content: center;
 }
 
-.date-input-group {
+// The month's numbers in one strip
+.stats {
+  display: grid;
+  // --n is how many numbers the period has, so they share one row
+  grid-template-columns: repeat(var(--n, 6), minmax(0, 1fr));
+  border-top: 1px solid var(--line-soft);
+  background: var(--surface-sunken);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 20px;
+  box-shadow: inset -1px 0 0 var(--line-soft);
+
+  &:last-child {
+    box-shadow: none;
+  }
+}
+
+.stat-n {
+  font: 700 34px/1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.stat-l {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.stat-d {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+
+  &.up {
+    color: var(--green);
+  }
+}
+
+// A named group on the left, the PAX in it filling the rest
+.group {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 8px 24px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.group-label {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  flex: 1;
+  min-width: 0;
+
+  h3 {
+    margin: 0;
+    font: 700 20px/1.1 var(--font-cond);
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  p {
+    margin: 3px 0 0;
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--muted);
+  }
 }
 
-.date-label {
-  font-weight: 600;
-  font-size: 1.1em;
-  margin-bottom: 8px;
-  color: var(--ion-text-color);
-  letter-spacing: 0.02em;
+.group-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
 }
 
-.pretty-date-input {
+.text-button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  &:disabled {
+    color: var(--dim);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  &.tight {
+    flex: none;
+    flex-wrap: nowrap;
+    gap: 0;
+
+    a + a {
+      margin-left: -8px;
+    }
+  }
+
+  a {
+    position: relative;
+    display: block;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    // the PAX's name on hover
+    &:hover::after {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      z-index: 10;
+      transform: translateX(-50%);
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--text);
+      color: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+    }
+  }
+}
+
+.by-ao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   width: 100%;
-  padding: 12px 16px;
-  border: 1.5px solid rgba(var(--ion-color-primary-rgb), 0.35);
-  border-radius: 8px;
-  font-size: 1.1em;
-  background: var(--ion-color-light);
-  color: var(--ion-text-color);
-  transition: border-color 0.2s, box-shadow 0.2s;
-  outline: none;
 }
 
-.pretty-date-input:focus {
-  border-color: var(--ion-color-primary);
-  box-shadow: 0 0 0 2px rgba(var(--ion-color-primary-rgb), 0.25);
-  background: var(--ion-card-background, #fff);
+.by-ao-row {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 16px;
 }
 
-.show-more {
-  padding: 8px 16px 32px;
+.by-ao-name {
+  font-size: 14px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.by-ao-n {
+  margin-left: 4px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+// Milestones and VQs: one line each, in as many columns as fit
+.items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px 12px;
+  width: 100%;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg-raised, var(--surface));
+}
+
+.item-n {
+  flex: none;
+  min-width: 44px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font: 700 18px/1.1 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.item-text {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+@media (max-width: 1279px) {
+  .stat {
+    padding: 14px 8px 14px 16px;
+  }
+
+  .stat-l {
+    letter-spacing: 0.04em;
+  }
+}
+
+@media (max-width: 767px) {
+  .months {
+    gap: 16px;
+  }
+
+  .range-bar {
+    padding: 14px 16px;
+  }
+
+  .date-field {
+    flex: 1 1 130px;
+
+    input {
+      width: 100%;
+    }
+  }
+
+  .range-note {
+    flex-basis: 100%;
+    padding-bottom: 0;
+  }
+
+  .month .panel-head h2 {
+    font-size: 26px;
+  }
+
+  // two rows, the second stretched to the same width as the first
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    flex: 1 1 calc(100% / var(--half, 4));
+    padding: 12px 4px 12px 16px;
+    box-shadow: none;
+  }
+
+  .stat-n {
+    font-size: 26px;
+  }
+
+  .stat-l {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  .month .panel-head {
+    flex-wrap: nowrap;
+  }
+
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px 16px;
+  }
+
+  // the label reads as one line: name, what it means, any toggle at the end
+  .group-label {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+
+    p {
+      margin: 0;
+    }
+
+    .text-button {
+      margin-left: auto;
+    }
+  }
+
+  .text-button {
+    min-height: 40px;
+  }
+
+  .by-ao-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .items {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

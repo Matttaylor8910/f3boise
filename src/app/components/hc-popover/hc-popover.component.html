@@ -1,11 +1,14 @@
 <ng-template #rows>
-  <ion-list lines="none">
-    <ion-item button detail="false" *ngFor="let name of names" (click)="goToPax(name)">
-      <app-pax-avatar slot="start" [name]="name" [size]="32"></app-pax-avatar>
-      <ion-label>{{ utilService.normalizeName(name) }}</ion-label>
-      <span slot="end" class="q-badge" *ngIf="isQ(name)">Q</span>
-    </ion-item>
-  </ion-list>
+  <ul class="pax-rows">
+    <li *ngFor="let name of names">
+      <button type="button" class="pax-row" (click)="goToPax(name)">
+        <app-pax-avatar [name]="name" [size]="32"></app-pax-avatar>
+        <span class="pax-name">{{ utilService.normalizeName(name) }}</span>
+        <span class="badge accent" *ngIf="isQ(name)">Q</span>
+        <ion-icon name="chevron-forward" class="go" aria-hidden="true"></ion-icon>
+      </button>
+    </li>
+  </ul>
 </ng-template>
 
 <ng-container *ngIf="sheet; else popover">

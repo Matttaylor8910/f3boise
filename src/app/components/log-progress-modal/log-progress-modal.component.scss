@@ -13,7 +13,7 @@
   }
 
   .hint {
-    color: var(--ion-color-medium);
+    color: var(--muted);
     font-size: 14px;
     margin: 16px 0 24px;
   }
@@ -27,7 +27,7 @@
     font-size: 12px;
     text-transform: uppercase;
     letter-spacing: 0.5px;
-    color: var(--ion-color-medium);
+    color: var(--muted);
     margin-bottom: 2px;
   }
 
@@ -38,15 +38,16 @@
 
   .you {
     font-weight: 400;
-    color: var(--ion-color-medium);
+    color: var(--muted);
   }
 }
 
 .pax-picker {
   margin-bottom: 8px;
   padding: 8px 12px 4px;
-  border-radius: 10px;
-  background: rgba(var(--ion-color-primary-rgb), 0.06);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
 
   .pax-picker-head {
     display: flex;
@@ -63,7 +64,7 @@
   ion-searchbar {
     padding: 4px 0;
     --box-shadow: none;
-    --background: var(--ion-background-color);
+    --background: var(--surface);
   }
 
   .pax-results {
@@ -84,14 +85,14 @@
   .pax-empty {
     margin: 4px 0 8px;
     font-size: 14px;
-    color: var(--ion-color-medium);
+    color: var(--muted);
   }
 }
 
 .join-note {
   margin: 0 0 8px;
   font-size: 14px;
-  color: var(--ion-color-primary);
+  color: var(--accent-text);
 }
 
 .date-item {
@@ -102,12 +103,14 @@
   .date-input {
     width: 100%;
     margin-top: 8px;
-    padding: 8px;
-    border: 1px solid rgba(var(--ion-color-medium-rgb), 0.5);
-    border-radius: 4px;
-    font-size: 16px;
-    background: var(--ion-background-color);
-    color: var(--ion-text-color);
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid var(--line-2);
+    border-radius: 10px;
+    font: 500 16px var(--ion-font-family);
+    font-variant-numeric: tabular-nums;
+    background: var(--surface);
+    color: var(--text);
     color-scheme: light dark;
   }
 }
@@ -123,7 +126,7 @@
 
     p {
       font-size: 14px;
-      color: var(--ion-color-medium);
+      color: var(--muted);
     }
   }
 }
@@ -138,12 +141,19 @@
   text-align: right;
   --padding-start: 10px;
   --padding-end: 10px;
-  --background: var(--ion-background-color);
-  border: 1px solid rgba(var(--ion-color-medium-rgb), 0.5);
-  border-radius: 4px;
+  --background: var(--surface);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
 }
 
 .note-item {
   --padding-start: 0;
   margin-top: 8px;
+}
+
+.submit {
+  --border-radius: 12px;
+  min-height: 48px;
+  font-weight: 700;
 }

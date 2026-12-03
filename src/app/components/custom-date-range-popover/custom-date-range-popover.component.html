@@ -1,10 +1,10 @@
 <div class="custom-date-popover">
   <div class="popover-header">
-    <h3>Select Date Range</h3>
+    <h3>Custom range</h3>
   </div>
   <div class="popover-content">
     <div class="date-input-group">
-      <label for="popoverStartDate" class="date-label">Start Date</label>
+      <label for="popoverStartDate" class="date-label">From</label>
       <input
         id="popoverStartDate"
         type="date"
@@ -13,7 +13,7 @@
         class="date-input" />
     </div>
     <div class="date-input-group">
-      <label for="popoverEndDate" class="date-label">End Date</label>
+      <label for="popoverEndDate" class="date-label">To</label>
       <input
         id="popoverEndDate"
         type="date"
@@ -24,7 +24,7 @@
     </div>
   </div>
   <div class="popover-actions">
-    <ion-button fill="clear" (click)="clear()">Clear</ion-button>
-    <ion-button (click)="apply()" [disabled]="!startDate || !endDate">Apply</ion-button>
+    <button type="button" class="btn" (click)="clear()">Clear</button>
+    <button type="button" class="btn primary" (click)="apply()" [disabled]="!startDate || !endDate">Apply</button>
   </div>
 </div>

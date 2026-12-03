@@ -1,15 +1,23 @@
 <nav class="tab-bar" *ngIf="visible" aria-label="Main">
-  <button
-    type="button"
+  <a
     class="tab"
     *ngFor="let tab of tabs"
     [class.active]="tab.isActive"
-    (click)="go(tab)">
-    <ion-icon [name]="tab.isActive ? tab.activeIcon : tab.icon"></ion-icon>
-    <span>{{ tab.label }}</span>
-  </button>
-  <button type="button" class="tab" (click)="openMenu()">
-    <ion-icon name="ellipsis-horizontal"></ion-icon>
-    <span>More</span>
+    [attr.aria-current]="tab.isActive ? 'page' : null"
+    [href]="tab.route"
+    (click)="go(tab, $event)">
+    <span class="icon"><ion-icon [name]="tab.isActive ? tab.activeIcon : tab.icon" aria-hidden="true"></ion-icon></span>
+    <span class="label">{{ tab.label }}</span>
+  </a>
+  <!-- everything else lives in the side menu -->
+  <button
+    type="button"
+    class="tab"
+    [class.active]="moreActive"
+    [attr.aria-expanded]="menuOpen"
+    aria-label="More: open the menu"
+    (click)="openMenu()">
+    <span class="icon"><ion-icon [name]="moreActive ? 'grid' : 'grid-outline'" aria-hidden="true"></ion-icon></span>
+    <span class="label">More</span>
   </button>
 </nav>

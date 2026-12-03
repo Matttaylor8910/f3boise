@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -6,131 +6,173 @@
     </ion-buttons>
     <ion-title>Stats</ion-title>
   </ion-toolbar>
-  <ion-toolbar>
-    <ion-searchbar
-      mode="ios"
-      [(ngModel)]="query"
-      placeholder="Find a PAX or an AO"
-      [debounce]="150"
-      (ionInput)="search()"
-      (ionClear)="clearSearch()">
-    </ion-searchbar>
-  </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <div class="directory">
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">Stats</div>
+        <h1>Find the numbers</h1>
+        <p class="sub">
+          <strong>{{ aoCount }}</strong> AOs across <strong>{{ regions.length }}</strong> regions.
+          Pick one for its leaderboards, Qs and history.
+        </p>
+      </div>
+    </header>
+
+    <!-- The sidebar has the search on a wide window; this one is for when
+         it's tucked away, so there are never two on screen. -->
+    <label class="finder">
+      <ion-icon name="search" aria-hidden="true"></ion-icon>
+      <span class="sr">Find a PAX or an AO</span>
+      <input
+        type="search"
+        placeholder="Find a PAX or an AO"
+        autocomplete="off"
+        enterkeyhint="search"
+        [(ngModel)]="query"
+        (input)="search()"
+        (keydown.escape)="clearSearch()" />
+      <button type="button" class="finder-clear" *ngIf="query" (click)="clearSearch()" aria-label="Clear search">
+        <ion-icon name="close" aria-hidden="true"></ion-icon>
+      </button>
+    </label>
 
     <!-- search results replace the directory while typing -->
-    <ng-container *ngIf="query.trim(); else browse">
-      <ion-card class="section-card">
-        <ion-card-header>
-          <ion-card-title>Results</ion-card-title>
-          <ion-card-subtitle *ngIf="!searchLoading">
-            {{ results.length === 0 ? 'Nothing matches "' + query.trim() + '"' : results.length + (results.length === 1 ? ' match' : ' matches') }}
-          </ion-card-subtitle>
-        </ion-card-header>
-        <div class="search-loading" *ngIf="searchLoading">
-          <ion-spinner name="crescent"></ion-spinner>
+    <section class="panel" *ngIf="query.trim(); else browse" aria-live="polite">
+      <div class="panel-head">
+        <div>
+          <h2>Results</h2>
+          <p *ngIf="!searchLoading && results.length > 0">
+            {{ results.length }} {{ results.length === 1 ? 'match' : 'matches' }} for "{{ query.trim() }}"
+          </p>
         </div>
-        <ion-list *ngIf="!searchLoading && results.length > 0">
-          <ion-item *ngFor="let result of results" button detail="true" (click)="go(result.route)">
-            <ion-icon slot="start" [name]="result.kind === 'PAX' ? 'person-outline' : 'location-outline'" class="result-icon"></ion-icon>
-            <ion-label>
-              <h2>{{ result.name }}</h2>
-              <p>{{ result.kind }}</p>
-            </ion-label>
-          </ion-item>
-        </ion-list>
-      </ion-card>
-    </ng-container>
+        <button type="button" class="link-button" (click)="clearSearch()">Clear</button>
+      </div>
+      <div class="search-loading" *ngIf="searchLoading">
+        <ion-spinner name="crescent"></ion-spinner>
+      </div>
+      <ng-container *ngIf="!searchLoading">
+        <a class="row" *ngFor="let result of results" [routerLink]="result.route">
+          <ion-icon class="row-icon" [name]="result.kind === 'PAX' ? 'person-outline' : 'location-outline'" aria-hidden="true"></ion-icon>
+          <div class="row-main">
+            <div class="t">{{ result.name }}</div>
+          </div>
+          <span class="badge" [class.accent]="result.kind === 'AO'">{{ result.kind }}</span>
+        </a>
+        <div class="empty-note" *ngIf="results.length === 0">
+          No PAX or AO matches "{{ query.trim() }}". Try an F3 name, or part of one.
+        </div>
+      </ng-container>
+    </section>
 
     <ng-template #browse>
-      <!-- the signed-in PAX's own AOs -->
-      <ion-card class="section-card" *ngIf="pax">
-        <ion-card-header>
-          <ion-card-title>My AOs</ion-card-title>
-          <ion-card-subtitle>Where {{ utilService.normalizeName(pax.name) }} posts most, last 90 days</ion-card-subtitle>
-        </ion-card-header>
-        <div class="chip-row">
-          <ion-chip *ngFor="let ao of myAos" (click)="go('/ao/' + ao.name)">
-            <ion-label>{{ ao.normalizedName }}</ion-label>
-          </ion-chip>
-          <ion-chip outline (click)="go('/pax/' + pax.name.toLowerCase())">
-            <ion-icon name="person-outline"></ion-icon>
-            <ion-label>My stats</ion-label>
-          </ion-chip>
-        </div>
-      </ion-card>
+      <!-- stats that span more than one AO -->
+      <nav class="views" aria-label="Region-wide stats">
+        <a class="view" *ngFor="let view of views" [routerLink]="view.route">
+          <span class="view-icon"><ion-icon [name]="view.icon" aria-hidden="true"></ion-icon></span>
+          <span class="view-text">
+            <span class="view-title">{{ view.title }}</span>
+            <span class="view-detail">{{ view.detail }}</span>
+          </span>
+          <ion-icon class="view-go" name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </nav>
 
-      <!-- region-wide views -->
-      <ion-card class="section-card">
-        <ion-list>
-          <ion-item button detail="true" (click)="go('/ao/all')">
-            <ion-icon slot="start" name="globe-outline" class="result-icon"></ion-icon>
-            <ion-label>
-              <h2>All of Boise</h2>
-              <p>Every AO and region, all time</p>
-            </ion-label>
-          </ion-item>
-          <ion-item button detail="true" (click)="go('/dd/all')">
-            <ion-icon slot="start" name="layers-outline" class="result-icon"></ion-icon>
-            <ion-label>
-              <h2>Double Downs</h2>
-              <p>Stats for the second workout of the day</p>
-            </ion-label>
-          </ion-item>
-          <ion-item button detail="true" (click)="go('/ao/all/kotter')">
-            <ion-icon slot="start" name="call-outline" class="result-icon"></ion-icon>
-            <ion-label>
-              <h2>Kotter report</h2>
-              <p>Who hasn't posted in a while and could use a call</p>
-            </ion-label>
-          </ion-item>
-        </ion-list>
-      </ion-card>
+      <!-- the signed-in PAX's own AOs -->
+      <section class="panel band mine" *ngIf="pax">
+        <div class="band-label">
+          <div class="eyebrow accent">Yours</div>
+          <h2>{{ utilService.normalizeName(pax.name) }}</h2>
+          <p>Top AOs, last 90 days</p>
+          <a class="band-link" routerLink="/pax/{{ pax.name.toLowerCase() }}">
+            My stats <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
+        </div>
+        <div class="tiles" *ngIf="myAos.length > 0; else noPosts">
+          <a class="tile" *ngFor="let ao of myAos" routerLink="/ao/{{ ao.name }}">
+            <ng-container
+              *ngTemplateOutlet="tileBody; context: {name: ao.normalizedName, meets: meetsFor(ao.name), posts: ao.posts, recent: recentFor(ao.name)}">
+            </ng-container>
+          </a>
+        </div>
+        <ng-template #noPosts>
+          <div class="empty-note">No posts on record yet. Your AOs show up here after your first backblast.</div>
+        </ng-template>
+      </section>
 
       <!-- every region and its AOs -->
-      <div class="tiles">
-        <ion-card class="section-card" *ngFor="let region of regions">
-          <ion-card-header>
-            <ion-card-title>
-              <a [routerLink]="region.route">{{ region.name }}</a>
-            </ion-card-title>
-            <ion-card-subtitle>{{ region.aos.length }} AOs &middot; <a [routerLink]="region.route">region stats</a></ion-card-subtitle>
-          </ion-card-header>
-          <ion-list>
-            <ion-item *ngFor="let ao of region.aos" button detail="false" (click)="go(ao.route)">
-              <ion-label>{{ ao.normalizedName }}</ion-label>
-            </ion-item>
-          </ion-list>
-        </ion-card>
-      </div>
+      <section class="panel band" *ngFor="let region of regions">
+        <div class="band-label">
+          <h2><a [routerLink]="region.route">{{ region.name }}</a></h2>
+          <p>{{ region.aos.length }} AOs</p>
+          <a class="band-link" [routerLink]="region.route">
+            Region stats <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
+          <!-- posts a week across the region, oldest on the left -->
+          <div class="band-trend" *ngIf="region.weekly as weekly">
+            <span class="spark big" role="img" [attr.aria-label]="weekly.label" [title]="weekly.label">
+              <span *ngFor="let bar of weekly.bars; let last = last" [class.latest]="last" [style.height.%]="bar.pct"></span>
+            </span>
+            <span class="band-trend-label">
+              <strong>{{ weekly.bars[weekly.bars.length - 1].pax }}</strong> posts last week
+            </span>
+          </div>
+        </div>
+        <div class="tiles">
+          <a class="tile" *ngFor="let ao of region.aos" [routerLink]="ao.route">
+            <ng-container *ngTemplateOutlet="tileBody; context: {name: ao.normalizedName, meets: ao.meets, recent: ao.recent}"></ng-container>
+          </a>
+        </div>
+      </section>
 
       <!-- the odd ones out -->
-      <ion-card class="section-card">
-        <ion-list>
-          <ion-item *ngFor="let ao of regionAgnostic" button detail="true" (click)="go(ao.route)">
-            <ion-label>
-              <h2>{{ ao.normalizedName }}</h2>
-              <p>Region agnostic, counts toward every region</p>
-            </ion-label>
-          </ion-item>
-          <ion-item button detail="false" (click)="showDiscontinued = !showDiscontinued">
-            <ion-label>
-              <h2>Discontinued AOs</h2>
-              <p>Closed, but their history is still here</p>
-            </ion-label>
-            <ion-icon slot="end" [name]="showDiscontinued ? 'chevron-up' : 'chevron-down'"></ion-icon>
-          </ion-item>
-          <ng-container *ngIf="showDiscontinued">
-            <ion-item *ngFor="let ao of discontinued" button detail="false" class="nested" (click)="go(ao.route)">
-              <ion-label>{{ ao.normalizedName }}</ion-label>
-            </ion-item>
-          </ng-container>
-        </ion-list>
-      </ion-card>
+      <section class="panel band quiet">
+        <div class="band-label">
+          <h2>Other AOs</h2>
+          <p>Outside the four regions, or closed with their history kept</p>
+        </div>
+        <div class="tiles">
+          <a class="tile" *ngFor="let ao of regionAgnostic" [routerLink]="ao.route">
+            <span class="tile-top">
+              <span class="tile-name">{{ ao.normalizedName }}</span>
+            </span>
+            <span class="tile-sub">Region agnostic, counts toward every region</span>
+          </a>
+          <a class="tile closed" *ngFor="let ao of discontinued" [routerLink]="ao.route">
+            <span class="tile-top">
+              <span class="tile-name">{{ ao.normalizedName }}</span>
+            </span>
+            <span class="tile-sub">Closed, but its history is still here</span>
+          </a>
+        </div>
+      </section>
     </ng-template>
-
   </div>
 </ion-content>
+
+<!-- One AO: its name, what kind of workout, and the days it meets -->
+<ng-template #tileBody let-name="name" let-meets="meets" let-posts="posts" let-recent="recent">
+  <span class="tile-top">
+    <span class="tile-name">{{ name }}</span>
+    <span class="tile-num" *ngIf="posts">{{ posts }} {{ posts === 1 ? 'post' : 'posts' }}</span>
+    <span class="tile-trend" *ngIf="!posts && (recent || meets?.avgPax)">
+      <!-- attendance at the latest beatdowns, oldest on the left -->
+      <span class="spark" *ngIf="recent" role="img" [attr.aria-label]="recent.label" [title]="recent.label">
+        <span *ngFor="let bar of recent.bars; let last = last" [class.latest]="last" [style.height.%]="bar.pct"></span>
+      </span>
+      <span class="tile-num" *ngIf="meets?.avgPax" title="Average PAX per beatdown">avg {{ meets.avgPax }}</span>
+    </span>
+  </span>
+  <span class="tile-sub" *ngIf="meets">
+    {{ meets.type }}<ng-container *ngIf="meets.city"> &middot; {{ meets.city }}</ng-container>
+  </span>
+  <span class="tile-sub" *ngIf="!meets && schedulesLoaded">Not on the weekly schedule</span>
+  <span class="tile-when" *ngIf="meets">
+    <span class="days" role="img" [attr.aria-label]="'Meets ' + meets.dayNames">
+      <span *ngFor="let on of meets.days; let i = index" [class.on]="on" aria-hidden="true">{{ dayLetters[i] }}</span>
+    </span>
+    <span class="tile-time">{{ meets.times }}</span>
+  </span>
+</ng-template>

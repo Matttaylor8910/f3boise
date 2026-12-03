@@ -1,14 +1,16 @@
-import {Component} from '@angular/core';
+import {Component, HostListener} from '@angular/core';
 import {SidebarService} from 'src/app/services/sidebar.service';
 
+/** The menu button in a page toolbar; only there when the sidebar isn't. */
 @Component({
   selector: 'app-sidebar-toggle',
   template: `
     <ion-button
       *ngIf="isMobile"
       fill="clear"
+      aria-label="Open menu"
       (click)="toggleSidebar()">
-      <ion-icon slot="icon-only" name="menu"></ion-icon>
+      <ion-icon slot="icon-only" name="menu" aria-hidden="true"></ion-icon>
     </ion-button>
   `,
   styles: [`
@@ -17,19 +19,17 @@ import {SidebarService} from 'src/app/services/sidebar.service';
     }
 
     ion-button {
-      --color: var(--ion-color-light, #fff);
+      --color: var(--text);
     }
   `]
 })
 export class SidebarToggleComponent {
-  isMobile = false;
+  isMobile = window.innerWidth < 1024;
 
-  constructor(private readonly sidebarService: SidebarService) {
-    this.checkMobile();
-    window.addEventListener('resize', () => this.checkMobile());
-  }
+  constructor(private readonly sidebarService: SidebarService) {}
 
-  private checkMobile() {
+  @HostListener('window:resize')
+  checkMobile() {
     this.isMobile = window.innerWidth < 1024;
   }
 

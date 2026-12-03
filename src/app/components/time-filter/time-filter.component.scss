@@ -1,36 +1,26 @@
-.segment-container {
-  ion-segment {
-    margin: 20px 0;
+:host {
+  display: block;
+  max-width: 100%;
+}
 
-    ion-segment-button {
-      --color: #aaa;
-      --color-checked: #ee6059;;
+// too many ranges for the screen: swipe along the track instead of wrapping
+.seg {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 
-      &.segment-button-checked {
-        font-weight: bold;
-      }
-    }
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    flex: none;
   }
 }
 
-.select-container {
-  opacity: 0;
-  height: 0;
-
-  ion-select {
-    font-size: 18px;
-    width: 100%;
-  }
-}
-
-@media(max-width: 350px) {
-  .segment-container {
-    opacity: 0;
-    height: 0;
-  }
-  .select-container {
-    opacity: 1;
-    height: initial;
-    padding: 0 16px 16px;
+@media (max-width: 767px) {
+  .seg button {
+    height: 38px;
   }
 }

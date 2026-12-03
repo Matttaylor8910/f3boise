@@ -5,11 +5,12 @@ import {filter, Subscription} from 'rxjs';
 interface WorkoutsView {
   label: string;
   route: string;
+  icon: string;
 }
 
 /**
  * Segment bar that ties the "where and when" pages together: tomorrow's
- * beatdowns, the Q line up, the calendar and the AO map.
+ * beatdowns, the Q line up and the AO map.
  *
  * Plain buttons rather than ion-segment: Ionic keeps visited pages alive in
  * the router outlet, and a segment on a cached page would hold on to
@@ -22,10 +23,9 @@ interface WorkoutsView {
 })
 export class WorkoutsNavComponent implements OnInit, OnDestroy {
   views: WorkoutsView[] = [
-    {label: 'Tomorrow', route: '/tomorrow'},
-    {label: 'Q Line Up', route: '/q-line-up'},
-    {label: 'Calendar', route: '/calendar'},
-    {label: 'Map', route: '/map'},
+    {label: 'Tomorrow', route: '/tomorrow', icon: 'sunny-outline'},
+    {label: 'Q Line Up', route: '/q-line-up', icon: 'calendar-outline'},
+    {label: 'Map', route: '/map', icon: 'map-outline'},
   ];
 
   /** The highlighted route: the URL, or the tap that's about to become it. */

@@ -14,11 +14,30 @@ interface GridCell {
   text?: string;
   backblastId?: string;
   count?: number;
+  /** Letter colour that stays readable on top of `color`. */
+  ink?: string;
+  /** 1-5, how busy the day was next to the busiest (heatmap only). */
+  level?: number;
+  /** What a screen reader says for the day. */
+  label?: string;
 }
 
 interface LegendItem {
   name: string;
   color: string;
+  count: number;
+}
+
+interface MonthLabel {
+  col: number;
+  label: string;
+}
+
+interface Tip {
+  text: string;
+  x: number;
+  y: number;
+  below: boolean;
 }
 
 interface TimePeriod {
@@ -32,11 +51,8 @@ const MAX_YEAR = moment().year();
 const THIS_PAST_YEAR = -1;
 const FORMAT = 'YYYY/MM/DD';
 
-// shades of green from lightest to darkest
-const HEATMAP_COLORS = [
-  '#e0f8e0', '#c8f0c8', '#b0e8b0', '#98e098', '#80d880', '#68d068', '#50c850',
-  '#38c038', '#20b820', '#08b008'
-];
+// the heatmap steps from faint to full accent; the colours live in the scss
+const HEATMAP_LEVELS = 5;
 
 @Component({
   selector: 'app-year-grid',
@@ -58,13 +74,28 @@ export class YearGridComponent implements OnInit, OnChanges {
   grid: (GridCell|undefined)[][] = [];
   legend: LegendItem[] = [];
 
+  /** How many week columns the grid has, for the css grid. */
+  cols = 0;
+  months: MonthLabel[] = [];
+  readonly weekdays = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
+  readonly levels = Array.from({length: HEATMAP_LEVELS}, (_, i) => i + 1);
+
+  /** One line about the range on screen, e.g. "128 beatdowns · 24 Qs". */
+  summary = '';
+
+  /** The hover label, placed over the day the pointer is on. */
+  tip?: Tip;
+
   /** The backblasts behind each day in the current range. */
   private dayBds = new Map<string, Backblast[]>();
 
   @ViewChild('gridContainer', {static: false})
   gridContainer?: ElementRef<HTMLDivElement>;
 
-  constructor(private readonly modalController: ModalController) {}
+  constructor(
+      private readonly modalController: ModalController,
+      private readonly host: ElementRef<HTMLElement>,
+  ) {}
 
   ngOnInit() {
     this.calculateThisPastYear();
@@ -98,7 +129,10 @@ export class YearGridComponent implements OnInit, OnChanges {
     const years = new Set<number>();
     const aos = new Set<string>();
     const aoColorMap = new Map<string, string>();
+    const aoCounts = new Map<string, number>();
     let largestPaxCount = 0;
+    let bdCount = 0;
+    let qCount = 0;
 
     if (this.bds) {
       for (let bd of this.bds) {
@@ -109,6 +143,8 @@ export class YearGridComponent implements OnInit, OnChanges {
         if (this.inRange(m.format(FORMAT), start, end)) {
           const date = m.format(FORMAT);
           dayBds.set(date, [...(dayBds.get(date) ?? []), bd]);
+          bdCount++;
+          const day = m.format('ddd, MMM D');
 
           // PAX grid
           if (this.name) {
@@ -116,7 +152,8 @@ export class YearGridComponent implements OnInit, OnChanges {
             const lowerName = this.name.toLowerCase();
             const text =
                 bd.qs.some(q => q.toLowerCase() === lowerName) ? 'Q' : '';
-            const popover = date;
+            if (text) qCount++;
+            const popover = `${day} · ${bd.ao}${text ? ' · Q' : ''}`;
 
             // load the color for this ao, and save it to to a map for future
             // bds at the same ao
@@ -126,8 +163,17 @@ export class YearGridComponent implements OnInit, OnChanges {
               aoColorMap.set(bd.ao, color);
             }
 
-            bdMap.set(date, {text, popover, color, date, backblastId: bd.id});
+            bdMap.set(date, {
+              text,
+              popover,
+              color,
+              date,
+              backblastId: bd.id,
+              ink: readableInk(color),
+              label: popover,
+            });
             aos.add(bd.ao);
+            aoCounts.set(bd.ao, (aoCounts.get(bd.ao) ?? 0) + 1);
           }
 
           // non-PAX grid
@@ -142,7 +188,7 @@ export class YearGridComponent implements OnInit, OnChanges {
 
             // show the # of PAX in the popover and leave the text blank
             const text = '';
-            const popover = `${count} PAX`;
+            const popover = `${day} · ${count} PAX`;
 
             // keep track of the largest count
             if (count > largestPaxCount) {
@@ -151,7 +197,8 @@ export class YearGridComponent implements OnInit, OnChanges {
 
             // set the color to a blank string, we will set colors based on
             // total counts at the end
-            bdMap.set(date, {text, popover, color: '', date, count});
+            bdMap.set(
+                date, {text, popover, color: '', date, count, label: popover});
           }
         }
       }
@@ -176,22 +223,42 @@ export class YearGridComponent implements OnInit, OnChanges {
       // calculate non-PAX grid colors for cells with
       if (cell && !this.name) {
         const paxCount = cell.count || 0;
-        cell.color = this.getHeatmapColor(paxCount, largestPaxCount);
+        cell.level = this.getHeatmapLevel(paxCount, largestPaxCount);
       }
 
       grid[current.day()].push(cell ?? {date});
       current = current.add(1, 'day');
     }
 
-    // set the legend based on the AOs shown
-    this.legend = Array.from(aos.values()).sort().map(name => {
-      return {name, color: aoColorMap.get(name)!};
-    });
+    // set the legend based on the AOs shown, the most visited first
+    this.legend = Array.from(aos.values())
+                      .map(name => ({
+                             name,
+                             color: aoColorMap.get(name)!,
+                             count: aoCounts.get(name) ?? 0,
+                           }))
+                      .sort(
+                          (a, b) => b.count - a.count ||
+                              a.name.localeCompare(b.name));
+
+    const plural = (n: number, word: string) =>
+        `${n} ${word}${n === 1 ? '' : 's'}`;
+    if (bdCount === 0) {
+      this.summary = 'No beatdowns in this stretch';
+    } else if (this.name) {
+      this.summary = `${plural(bdCount, 'beatdown')} · ${plural(qCount, 'Q')}`;
+    } else {
+      this.summary = `${plural(bdCount, 'beatdown')} on ${
+          plural(dayBds.size, 'day')}`;
+    }
 
     // set the grid and years options
     this.grid = grid;
+    this.cols = Math.max(...grid.map(row => row.length));
+    this.months = this.buildMonthLabels(grid);
+    this.tip = undefined;
     this.dayBds = dayBds;
-    this.years = Array.from(years.values());
+    this.years = Array.from(years.values()).sort((a, b) => b - a);
     this.yearOptions = [
       {name: 'This Past Year', year: THIS_PAST_YEAR},
       ...this.years.map(year => ({name: String(year), year})),
@@ -295,10 +362,58 @@ export class YearGridComponent implements OnInit, OnChanges {
   }
 
 
-  private getHeatmapColor(count: number, max: number): string {
-    // Calculate the index of the color based on the count, returning a lighter
-    // color the closer the count is to 0, darker the closer it is to "max"
-    const index = Math.floor((count / max) * (HEATMAP_COLORS.length - 1));
-    return HEATMAP_COLORS[index];
+  /** 1 for the quietest days up to HEATMAP_LEVELS for the busiest. */
+  private getHeatmapLevel(count: number, max: number): number {
+    if (max <= 0) return 1;
+    const level = Math.ceil((count / max) * HEATMAP_LEVELS);
+    return Math.min(HEATMAP_LEVELS, Math.max(1, level));
   }
+
+  /** A month name over the first week column that starts in that month. */
+  private buildMonthLabels(grid: (GridCell|undefined)[][]): MonthLabel[] {
+    const labels: MonthLabel[] = [];
+    const cols = Math.max(...grid.map(row => row.length));
+    let lastMonth = -1;
+    for (let col = 0; col < cols; col++) {
+      const first = grid.map(row => row[col]).find(cell => !!cell);
+      if (!first) continue;
+      const m = moment(first.date, FORMAT);
+      if (m.month() !== lastMonth) {
+        labels.push({col, label: m.format('MMM')});
+        lastMonth = m.month();
+      }
+    }
+    // a sliver of a month at the very start would sit on top of the next one
+    if (labels.length > 1 && labels[1].col - labels[0].col < 3) labels.shift();
+    return labels;
+  }
+
+  showTip(cell: GridCell, event: Event) {
+    if (!cell.popover) return;
+    const host = this.host.nativeElement.getBoundingClientRect();
+    const box = (event.target as HTMLElement).getBoundingClientRect();
+    // keep the label inside the card when the day is near an edge
+    const x = Math.min(
+        Math.max(box.left + box.width / 2 - host.left, 90), host.width - 90);
+    const below = box.top - host.top < 40;
+    const y = below ? box.bottom - host.top + 6 : box.top - host.top - 6;
+    this.tip = {text: cell.popover, x, y, below};
+  }
+
+  hideTip() {
+    this.tip = undefined;
+  }
+
+  trackByIndex(index: number): number {
+    return index;
+  }
+}
+
+/** Dark ink on light AO colours, white on dark ones. */
+function readableInk(color: string): string {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(color.trim())?.[1];
+  if (!hex) return '#fff';
+  const [r, g, b] = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16));
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return luminance > 0.6 ? '#12161c' : '#fff';
 }

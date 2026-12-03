@@ -21,12 +21,12 @@ import {DateRangePickerComponent} from './date-range-picker/date-range-picker.co
 import {DayDetailModalComponent} from './day-detail-modal/day-detail-modal.component';
 import {DayOfWeekHeatmapComponent} from './day-of-week-heatmap/day-of-week-heatmap.component';
 import {DuosGridComponent} from './duos-grid/duos-grid.component';
-import {GoogleFormModalComponent} from './google-form-modal/google-form-modal.component';
 import {HcListComponent} from './hc-list/hc-list.component';
 import {HcPopoverComponent} from './hc-popover/hc-popover.component';
 import {HeaderComponent} from './header/header.component';
 import {LogProgressModalComponent} from './log-progress-modal/log-progress-modal.component';
 import {LoginModalComponent} from './login-modal/login-modal.component';
+import {MilestoneModalComponent} from './milestone-modal/milestone-modal.component';
 import {PhoneVerifyComponent} from './phone-verify/phone-verify.component';
 import {PaxAvatarComponent} from './pax-avatar/pax-avatar.component';
 import {PaxChipComponent} from './pax-chip/pax-chip.component';
@@ -80,6 +80,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     HcPopoverComponent,
     HeaderComponent,
     LoginModalComponent,
+    MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
     PaxChipComponent,
@@ -112,7 +113,6 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     RegionalGrowthStatsComponent,
     YouVsYouComponent,
     BeatdownBreakdownBannerComponent,
-    GoogleFormModalComponent,
     QDepthChartComponent,
     DayOfWeekHeatmapComponent,
     RegionMapComponent,
@@ -142,6 +142,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     HcPopoverComponent,
     HeaderComponent,
     LoginModalComponent,
+    MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
     PaxChipComponent,
@@ -174,7 +175,6 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     RegionalGrowthStatsComponent,
     YouVsYouComponent,
     BeatdownBreakdownBannerComponent,
-    GoogleFormModalComponent,
     QDepthChartComponent,
     DayOfWeekHeatmapComponent,
     RegionMapComponent,

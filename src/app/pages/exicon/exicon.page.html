@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -6,77 +6,107 @@
     </ion-buttons>
     <ion-title>Exicon</ion-title>
   </ion-toolbar>
-  <ion-toolbar>
-    <ion-searchbar
-      mode="ios"
-      (ionInput)="onSearch($event)"
-      placeholder="Search"
-    ></ion-searchbar>
-  </ion-toolbar>
-  <ion-toolbar *ngIf="selectedCategories.length > 0">
-    <div class="filters">
-      <ion-chip *ngFor="let category of selectedCategories">
-        <ion-label>{{ category }}</ion-label>
-        <ion-icon name="close" (click)="removeCategory(category)"></ion-icon>
-      </ion-chip>
-    </div>
-  </ion-toolbar>
 </ion-header>
 
 <ion-content>
+  <div class="page">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">The F3 exercise glossary</div>
+        <h1>Exicon</h1>
+        <p class="sub">
+          <strong>{{ allExercises.length }}</strong> exercises and routines to call at your next Q
+          &middot; <strong>{{ describedCount }}</strong> with a how-to
+        </p>
+      </div>
+    </header>
 
-  <!-- Table -->
-  <ion-grid class="desktop">
-    <ion-row class="header-row">
-      <ion-col size="3"><strong>Title</strong></ion-col>
-      <ion-col size="6"><strong>Description</strong></ion-col>
-      <ion-col size="3"><strong>Categories</strong></ion-col>
-    </ion-row>
-    <ion-row *ngFor="let exercise of displayedExercises">
-      <ion-col size="3">
-        {{ exercise.title }}
-      </ion-col>
-      <ion-col size="6">
-        {{ exercise.description }}
-      </ion-col>
-      <ion-col size="3">
-        <ion-chip
-          color="primary"
-          *ngFor="let cat of exercise.categories"
-          (click)="addCategory(cat.label)"
-        >
-          {{ cat.label }}
-        </ion-chip>
-      </ion-col>
-    </ion-row>
-  </ion-grid>
+    <div class="filters">
+      <div class="chips" role="group" aria-label="Filter by category">
+        <button type="button" class="chip" [class.on]="selectedCategories.length === 0" [attr.aria-pressed]="selectedCategories.length === 0" (click)="clearCategories()">
+          All
+        </button>
+        <button
+          type="button"
+          class="chip"
+          *ngFor="let category of categories"
+          [class.on]="isSelected(category.label)"
+          [attr.aria-pressed]="isSelected(category.label)"
+          (click)="toggleCategory(category.label)">
+          <span class="cap">{{ category.label }}</span> <span class="n">{{ category.count }}</span>
+        </button>
+        <button type="button" class="chip how-to" [class.on]="describedOnly" [attr.aria-pressed]="describedOnly" (click)="toggleDescribed()">
+          <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>With a how-to <span class="n">{{ describedCount }}</span>
+        </button>
+      </div>
+    </div>
 
-  <ion-list class="mobile">
-    <ion-item *ngFor="let exercise of displayedExercises">
-      <ion-label class="ion-text-wrap">
-        <h2>{{ exercise.title }}</h2>
-        <p>{{ exercise.description }}</p>
-        <div>
-          <ion-chip
-            *ngFor="let cat of exercise.categories"
-            (click)="addCategory(cat.label)"
-            color="primary"
-          >
-            {{ cat.label }}
-          </ion-chip>
+    <!-- Search and the alphabet stay in reach while the list scrolls -->
+    <div class="tools">
+      <div class="tools-row">
+        <label class="search">
+          <ion-icon name="search" aria-hidden="true"></ion-icon>
+          <span class="sr-only">Search the exicon</span>
+          <input
+            #search
+            type="search"
+            inputmode="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            placeholder="Search exercises: merkin, coupon, bear crawl..."
+            (input)="onSearch(search.value)" />
+          <button type="button" class="clear" *ngIf="searchQuery" (click)="clearSearch(search)" aria-label="Clear search">
+            <ion-icon name="close" aria-hidden="true"></ion-icon>
+          </button>
+        </label>
+        <div class="count" aria-live="polite">
+          <strong>{{ filteredExercises.length }}</strong>
+          {{ filtered ? 'of ' + allExercises.length : 'entries' }}
+          <button type="button" class="link-btn" *ngIf="filtered" (click)="resetAll(search)">Reset</button>
         </div>
-      </ion-label>
-    </ion-item>
-  </ion-list>
+      </div>
 
-  <!-- Infinite Scroll -->
-  <ion-infinite-scroll
-    threshold="100px"
-    (ionInfinite)="loadMore($event)"
-  >
-    <ion-infinite-scroll-content
-      loadingSpinner="bubbles"
-      loadingText="Loading more..."
-    ></ion-infinite-scroll-content>
-  </ion-infinite-scroll>
+      <nav class="alphabet" aria-label="Jump to a letter">
+        <button
+          type="button"
+          *ngFor="let letter of letters"
+          [disabled]="!liveLetters.has(letter)"
+          [attr.aria-label]="letter === '#' ? 'Numbers' : letter"
+          (click)="jumpTo(letter)">
+          {{ letter }}
+        </button>
+      </nav>
+    </div>
+
+    <section
+      class="letter"
+      *ngFor="let group of groups; trackBy: trackByGroup"
+      [id]="anchor(group.letter)"
+      [attr.aria-label]="group.letter === '#' ? 'Numbers' : group.letter">
+      <div class="letter-mark" aria-hidden="true">
+        <span class="glyph">{{ group.letter }}</span>
+        <span class="letter-count">{{ group.entries.length }}</span>
+      </div>
+      <dl class="entries">
+        <div class="entry" *ngFor="let entry of group.entries; trackBy: trackByEntry" [class.bare]="!entry.description">
+          <dt>{{ entry.title }}</dt>
+          <dd class="how" *ngIf="entry.description">{{ entry.description }}</dd>
+          <dd class="tags" *ngIf="entry.categories.length > 0">
+            <button
+              type="button"
+              *ngFor="let category of entry.categories"
+              [class.on]="isSelected(category)"
+              [attr.aria-label]="'Filter by ' + category"
+              (click)="addCategory(category)">{{ category }}</button>
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="panel empty-note" *ngIf="groups.length === 0">
+      <strong>Nothing in the exicon matches that.</strong>
+      Try a shorter word, or
+      <button type="button" class="link-btn" (click)="resetAll(search)">clear the filters</button>.
+    </div>
+  </div>
 </ion-content>

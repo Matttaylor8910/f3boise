@@ -15,6 +15,7 @@ import {BackblastService} from '../../../services/backblast.service';
 import {ChallengesService} from '../../../services/challenges.service';
 import {CurrentPaxService} from '../../../services/current-pax.service';
 import {PaxService} from '../../../services/pax.service';
+import {boardValue, buildBoard, challengeTimeline, ChallengeTimeline, columnGoal, formatScore, goalCompletionPercent, paxNameForUser, rankedByLabel, rankedByPhrase, totalGoal} from '../challenge-board';
 
 /** How many check-ins the feed shows before "Show all". */
 const CHECK_INS_PREVIEW = 25;
@@ -40,17 +41,23 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   leaderboard: ChallengeLeaderboardEntry[] = [];
   /** Each leaderboard row's rank; level PAX share one. */
   ranks: number[] = [];
-  timeline?: {
-    state: 'upcoming'|'active'|'ended'; label: string; detail: string;
-    remaining: string;
-    percent: number;
-  };
+  timeline?: ChallengeTimeline;
+  /** Each row's share of the goals, 0-100; all 0 when there are none. */
+  percents: number[] = [];
+  hasGoals = false;
+  /** PAX who have covered every goal. */
+  finished = 0;
+  /** The top row's score on the ranking metric. */
+  leaderScore = '';
+  /** The viewer's place on the board; 0 when he isn't on it. */
+  myRank = 0;
+  myPercent = 0;
+  myScore = '';
   /** What PAX have logged against the challenge's custom metrics. */
   logs: ChallengeLog[] = [];
   /** One leaderboard column per tracked metric, built-in then custom. */
   columns: Array<{key: string; label: string; goal?: number; custom: boolean}> =
       [];
-  /** The latest check-ins, newest first, worded for the feed. */
   /** Every check-in, newest first, worded for the feed. */
   private allCheckIns: CheckInRow[] = [];
   /** The ones on screen: filtered to the viewer's own, and trimmed. */
@@ -194,194 +201,43 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   async loadLeaderboard() {
     if (!this.challenge) {
       this.leaderboard = [];
+      this.ranks = [];
+      this.summarize();
       return;
     }
 
     // If requireJoining is true, need at least one participant
     if (this.challenge.requireJoining !== false && !this.participants.length) {
       this.leaderboard = [];
+      this.ranks = [];
+      this.summarize();
       return;
     }
 
     this.isLoading = true;
 
     try {
-      const startDate = moment(this.challenge.startDate);
-      const endDate = moment(this.challenge.endDate).endOf('day');
-
-      // Get all backblasts in the date range
-      const allBackblasts = await this.backblastService.getAllData();
-      const filteredBackblasts = allBackblasts.filter(bb => {
-        const bbDate = moment(bb.date);
-        return bbDate.isSameOrAfter(startDate, 'day') &&
-            bbDate.isSameOrBefore(endDate, 'day');
-      });
-
-      // Get all double downs in the date range
-      let allDoubleDowns: Backblast[] = [];
-      let filteredDoubleDowns: Backblast[] = [];
-      if (this.challenge.metrics.doubleDowns) {
-        allDoubleDowns =
-            await this.backblastService.getAllData(BBType.DOUBLEDOWN);
-        filteredDoubleDowns = allDoubleDowns.filter(dd => {
-          const ddDate = moment(dd.date);
-          return ddDate.isSameOrAfter(startDate, 'day') &&
-              ddDate.isSameOrBefore(endDate, 'day');
-        });
-      }
-
-      // Get all PAX data for name mapping
+      const challenge = this.challenge;
+      const backblasts = await this.backblastService.getAllData();
+      const doubleDowns = challenge.metrics.doubleDowns ?
+          await this.backblastService.getAllData(BBType.DOUBLEDOWN) :
+          [];
       const allPax = await this.paxService.loadPaxData();
-      const paxMap = new Map<string, string>();
-      allPax.forEach(pax => {
-        paxMap.set(pax.name.toLowerCase(), pax.name);
+
+      const board = buildBoard({
+        challenge,
+        columns: this.columns,
+        participants: this.participants,
+        logs: this.logs,
+        customTotals:
+            this.challengesService.customMetricTotals(challenge, this.logs),
+        backblasts,
+        doubleDowns,
+        allPax,
       });
-
-      // Calculate metrics for each participant
-      const leaderboardMap = new Map<string, ChallengeLeaderboardEntry>();
-      const paxNameToUserIdMap = new Map<string, string>();
-
-      if (this.challenge.requireJoining !== false) {
-        // Require joining mode: only process participants
-        // Initialize entries for all participants
-        this.participants.forEach(participant => {
-          const paxName = this.getPaxNameForUser(participant.userId, allPax);
-          leaderboardMap.set(participant.userId, {
-            userId: participant.userId,
-            paxName,
-            bds: 0,
-            uniqueAos: 0,
-            qs: 0,
-            doubleDowns: 0,
-          });
-        });
-
-        // Create a map of PAX name to participant userId for quick lookup
-        this.participants.forEach(participant => {
-          const paxName = participant.paxName ||
-              this.getPaxNameForUser(participant.userId, allPax);
-          if (paxName) {
-            paxNameToUserIdMap.set(paxName.toLowerCase(), participant.userId);
-          }
-        });
-      } else {
-        // Auto-include mode: process all PAX with email
-        // Build map from PAX name to userId (email)
-        allPax.forEach(pax => {
-          if (pax.email) {
-            paxNameToUserIdMap.set(
-                pax.name.toLowerCase(), pax.email.toLowerCase());
-          }
-        });
-
-        // Initialize entries for all PAX with email
-        allPax.forEach(pax => {
-          if (pax.email) {
-            leaderboardMap.set(pax.email.toLowerCase(), {
-              userId: pax.email.toLowerCase(),
-              paxName: pax.name,
-              bds: 0,
-              uniqueAos: 0,
-              qs: 0,
-              doubleDowns: 0,
-            });
-          }
-        });
-      }
-
-      // Calculate metrics from backblasts
-      const uniqueAosMap = new Map<string, Set<string>>();
-
-      for (const backblast of filteredBackblasts) {
-        // Count BDs and unique AOs for each participant
-        for (const paxName of backblast.pax) {
-          const normalizedPaxName = paxName.toLowerCase();
-          const userId = paxNameToUserIdMap.get(normalizedPaxName);
-
-          if (userId) {
-            const entry = leaderboardMap.get(userId);
-            if (entry) {
-              if (this.challenge.metrics.bds) {
-                entry.bds++;
-              }
-              if (this.challenge.metrics.uniqueAos) {
-                if (!uniqueAosMap.has(userId)) {
-                  uniqueAosMap.set(userId, new Set());
-                }
-                uniqueAosMap.get(userId)!.add(backblast.ao.toLowerCase());
-                entry.uniqueAos = uniqueAosMap.get(userId)!.size;
-              }
-            }
-          }
-        }
-
-        // Count Qs for each participant
-        if (this.challenge.metrics.qs) {
-          for (const qName of backblast.qs) {
-            const normalizedQName = qName.toLowerCase();
-            const userId = paxNameToUserIdMap.get(normalizedQName);
-
-            if (userId) {
-              const entry = leaderboardMap.get(userId);
-              if (entry) {
-                entry.qs++;
-              }
-            }
-          }
-        }
-      }
-
-      // Count Double Downs for each participant
-      if (this.challenge.metrics.doubleDowns) {
-        for (const doubleDown of filteredDoubleDowns) {
-          for (const paxName of doubleDown.pax) {
-            const normalizedPaxName = paxName.toLowerCase();
-            const userId = paxNameToUserIdMap.get(normalizedPaxName);
-
-            if (userId) {
-              const entry = leaderboardMap.get(userId);
-              if (entry) {
-                entry.doubleDowns++;
-              }
-            }
-          }
-        }
-      }
-
-      // Add what PAX logged by hand for the custom metrics
-      const entriesByLowerId = new Map<string, ChallengeLeaderboardEntry>();
-      leaderboardMap.forEach(
-          (entry, userId) => entriesByLowerId.set(userId.toLowerCase(), entry));
-      this.challengesService.customMetricTotals(this.challenge, this.logs)
-          .forEach((scores, userId) => {
-            let entry = entriesByLowerId.get(userId);
-            if (!entry && this.challenge!.requireJoining === false) {
-              // Logged by someone the PAX list doesn't know by email
-              const log = this.logs.find(l => l.userId.toLowerCase() === userId);
-              entry = {
-                userId: log?.userId ?? userId,
-                paxName: log?.paxName,
-                bds: 0,
-                uniqueAos: 0,
-                qs: 0,
-                doubleDowns: 0,
-              };
-              leaderboardMap.set(entry.userId, entry);
-            }
-            if (entry) entry.custom = scores;
-          });
-
-      // Convert to array
-      let leaderboard = Array.from(leaderboardMap.values());
-
-      // Without joining, everyone with a score is on the board
-      if (this.challenge.requireJoining === false) {
-        leaderboard = leaderboard.filter(
-            entry =>
-                this.columns.some(col => this.getValue(entry, col.key) > 0));
-      }
-      this.leaderboard = leaderboard;
-      this.sortLeaderboard();
+      this.leaderboard = board.entries;
+      this.ranks = board.ranks;
+      this.summarize();
     } catch (error) {
       console.error('Error loading leaderboard:', error);
       await this.showToast('Failed to load leaderboard', 'danger');
@@ -395,15 +251,33 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     return this.challenge?.requireJoining !== false;
   }
 
-  sortLeaderboard() {
-    this.leaderboard.sort((a, b) => this.compareEntries(a, b));
-    // PAX who are level share a rank
-    this.ranks = [];
-    this.leaderboard.forEach((entry, i) => {
-      const level = i > 0 &&
-          this.compareEntries(this.leaderboard[i - 1], entry) === 0;
-      this.ranks.push(level ? this.ranks[i - 1] : i + 1);
-    });
+  /** The viewer's row: signed in, or the PAX picked on this device. */
+  isMe(entry: ChallengeLeaderboardEntry): boolean {
+    return this.myIds.has(entry.userId.toLowerCase()) ||
+        (!!entry.paxName && this.myIds.has(entry.paxName.toLowerCase()));
+  }
+
+  /** The numbers above the board: who's done, who leads, where you stand. */
+  private summarize() {
+    const hasGoals = this.getTotalGoal() > 0;
+    this.hasGoals = hasGoals;
+    this.percents = this.leaderboard.map(
+        entry => Math.floor(this.getGoalCompletionPercent(entry)));
+    this.finished = hasGoals ?
+        this.leaderboard
+            .filter(entry => this.getGoalCompletionPercent(entry) >= 100)
+            .length :
+        0;
+    const leader = this.leaderboard[0];
+    this.leaderScore = leader && this.challenge ?
+        this.formatValue(leader, this.challenge.sortBy) :
+        '';
+    const mine = this.leaderboard.findIndex(entry => this.isMe(entry));
+    this.myRank = mine >= 0 ? this.ranks[mine] : 0;
+    this.myPercent = mine >= 0 ? this.percents[mine] : 0;
+    this.myScore = mine >= 0 && this.challenge ?
+        this.formatValue(this.leaderboard[mine], this.challenge.sortBy) :
+        '';
   }
 
   isCurrentUser(entry: ChallengeLeaderboardEntry): boolean {
@@ -413,90 +287,27 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
 
   /** Where today falls in the challenge's run. */
   private buildTimeline() {
-    if (!this.challenge) {
-      this.timeline = undefined;
-      return;
-    }
-    const start = moment(this.challenge.startDate).startOf('day');
-    const end = moment(this.challenge.endDate).startOf('day');
-    const today = moment().startOf('day');
-    const totalDays = end.diff(start, 'days') + 1;
-
-    if (today.isBefore(start)) {
-      const days = start.diff(today, 'days');
-      this.timeline = {
-        state: 'upcoming',
-        label: 'Upcoming',
-        detail: days === 1 ? 'Starts tomorrow' : `Starts in ${days} days`,
-        remaining: `${totalDays} days long`,
-        percent: 0,
-      };
-    } else if (today.isAfter(end)) {
-      this.timeline = {
-        state: 'ended',
-        label: 'Ended',
-        detail: `Ended ${end.format('MMM D')}`,
-        remaining: '',
-        percent: 100,
-      };
-    } else {
-      const day = today.diff(start, 'days') + 1;
-      const left = end.diff(today, 'days');
-      this.timeline = {
-        state: 'active',
-        label: 'Live',
-        detail: `Day ${day} of ${totalDays}`,
-        remaining: left === 0 ? 'Last day' :
-            left === 1         ? '1 day left' :
-                                 `${left} days left`,
-        percent: Math.round((day / totalDays) * 100),
-      };
-    }
+    this.timeline =
+        this.challenge ? challengeTimeline(this.challenge) : undefined;
   }
 
 
-  /** Leaderboard order: goal completion first when there are goals. */
-  private compareEntries(
-      a: ChallengeLeaderboardEntry, b: ChallengeLeaderboardEntry): number {
-    if (!this.challenge) return 0;
-    if (this.getTotalGoal() > 0) {
-      const aPct = this.getGoalCompletionPercent(a);
-      const bPct = this.getGoalCompletionPercent(b);
-      if (bPct !== aPct) return bPct - aPct;
-      const aMinBds = this.getMinBdsToComplete(a);
-      const bMinBds = this.getMinBdsToComplete(b);
-      // Lower = closer to done = ranks higher
-      if (aMinBds !== bMinBds) return aMinBds - bMinBds;
-    }
-    const sortBy = this.challenge.sortBy;
-    return this.getValue(b, sortBy) - this.getValue(a, sortBy);
-  }
 
   /** A PAX's score on a metric, built-in or custom. */
   getValue(entry: ChallengeLeaderboardEntry, key: string): number {
-    switch (key) {
-      case 'bds':
-      case 'uniqueAos':
-      case 'qs':
-      case 'doubleDowns':
-        return entry[key] || 0;
-      default:
-        return entry.custom?.[key] || 0;
-    }
+    return boardValue(entry, key);
   }
 
   /** The goal set for a tracked metric, or 0 when it has none. */
   getGoal(key: string): number {
-    const goal = this.columns.find(col => col.key === key)?.goal;
-    return goal && goal > 0 ? goal : 0;
+    return columnGoal(this.columns, key);
   }
 
   /** Short enough to sit inside the progress ring. */
   formatValue(entry: ChallengeLeaderboardEntry, key: string): string {
     const value = this.getValue(entry, key);
     if (this.isDoneMetric(key)) return value > 0 ? '\u2713' : '\u2013';
-    if (value >= 10000) return `${Math.round(value / 100) / 10}k`;
-    return String(Math.round(value * 10) / 10);
+    return formatScore(value);
   }
 
   /** A one-time yes/no metric: shown as a tick, not a number. */
@@ -509,59 +320,14 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     return column.key;
   }
 
-  /**
-   * Aggregated goal completion % per pax. Each metric contributes up to its
-   * goal (excess doesn't inflate %). E.g. 50 BDs, 10 AOs, 6 Qs → 66 total.
-   * 20 BDs, 3 AOs, 10 Qs → min(20,50)+min(3,10)+min(10,6) = 29/66.
-   */
+  /** Share of all the goals a PAX has covered; see challenge-board. */
   getGoalCompletionPercent(entry: ChallengeLeaderboardEntry): number {
-    const total = this.getTotalGoal();
-    if (total <= 0) return 0;
-
-    let cappedSum = 0;
-    for (const col of this.columns) {
-      const goal = this.getGoal(col.key);
-      if (goal > 0) {
-        cappedSum += Math.min(this.getValue(entry, col.key), goal);
-      }
-    }
-
-    return (cappedSum / total) * 100;
-  }
-
-  /**
-   * Minimum BDs needed to complete all goals (each goal increments at most once
-   * per BD). Max of remaining per metric. Lower = closer to done = ranks higher.
-   * Custom metrics don't come from BDs, so they aren't counted here.
-   */
-  getMinBdsToComplete(entry: ChallengeLeaderboardEntry): number {
-    if (!this.challenge?.goals) return 0;
-
-    let maxMinBds = 0;
-    const metrics: Array<'bds'|'uniqueAos'|'qs'|'doubleDowns'> =
-        ['bds', 'uniqueAos', 'qs', 'doubleDowns'];
-
-    for (const metric of metrics) {
-      const goal = this.challenge.goals[metric];
-      if (!goal || goal <= 0 || !this.challenge.metrics[metric]) continue;
-
-      const value = entry[metric] || 0;
-      const remaining = Math.max(0, goal - Math.min(value, goal));
-
-      // BDs, AOs, Qs: 1 per BD. DoubleDowns: 1 DD = 2 BDs.
-      const minBdsForMetric =
-          metric === 'doubleDowns' ? remaining * 2 : remaining;
-
-      maxMinBds = Math.max(maxMinBds, minBdsForMetric);
-    }
-
-    return maxMinBds;
+    return goalCompletionPercent(this.columns, entry);
   }
 
   /** Sum of all goal targets for metrics that are tracked and have goals. */
   getTotalGoal(): number {
-    return this.columns.reduce(
-        (total, col) => total + this.getGoal(col.key), 0);
+    return totalGoal(this.columns);
   }
 
   trackByLeaderboardEntry(index: number, entry: ChallengeLeaderboardEntry):
@@ -570,16 +336,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   }
 
   getPaxNameForUser(userId: string, allPax: any[]): string|undefined {
-    // Try to find PAX by email first
-    const pax =
-        allPax.find(p => p.email?.toLowerCase() === userId.toLowerCase());
-    if (pax) return pax.name;
-
-    // Check participants for stored paxName
-    const participant = this.participants.find(p => p.userId === userId);
-    if (participant?.paxName) return participant.paxName;
-
-    return undefined;
+    return paxNameForUser(userId, allPax, this.participants);
   }
 
   /** Signed in, but the confirmation link was never clicked. */
@@ -835,12 +592,17 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
 
   getSortByLabel(): string {
     if (!this.challenge) return '';
-    if (this.getTotalGoal() > 0) {
-      return 'Goal completion %';
-    }
-    return this.columns.find(col => col.key === this.challenge!.sortBy)
-               ?.label ??
-        this.challenge.sortBy;
+    return rankedByLabel(this.challenge, this.columns);
+  }
+
+  /** The ranking metric, worded for the middle of a sentence. */
+  get rankedBy(): string {
+    return this.challenge ? rankedByPhrase(this.challenge, this.columns) : '';
+  }
+
+  /** How many headline tiles are showing, so an odd one can run full width. */
+  get kpiCount(): number {
+    return 2 + (this.leaderboard.length > 0 ? 1 : 0) + (this.myRank > 0 ? 1 : 0);
   }
 
   /** Word the newest check-ins for the feed under the leaderboard. */
@@ -934,6 +696,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
         ids.filter((id): id is string => !!id).map(id => id.toLowerCase()));
     if (this.myIds.size === 0) this.checkInsMine = false;
     this.applyCheckInFilter();
+    this.summarize();
   }
 
   /** The PAX who posted it, or the challenge creator, may change or remove it. */

@@ -4,12 +4,14 @@ import {QLineUp, Workout} from 'types';
 
 import {canonicalAoName} from '../../../constants';
 
+import {BackblastService} from './backblast.service';
+import {MilestoneService, PaxMilestone} from './milestone.service';
 import {PreblastHcService} from './preblast-hc.service';
 import {QService} from './q.service';
 import {UtilService} from './util.service';
 import {WorkoutService} from './workout.service';
 
-export type BdDay = 'today'|'tomorrow';
+export type BdDay = 'today'|'tomorrow'|'later';
 
 const DATE_FORMAT = 'YYYY-MM-DD';
 /** A workout with a start but no end on the calendar is assumed this long. */
@@ -38,6 +40,11 @@ export interface UpcomingBd {
    * until `fillHcs` has run.
    */
   hcs: string[];
+  /**
+   * PAX due to cross a century here: the Q or an HC who is one post away.
+   * Empty until `fillHcs` has run.
+   */
+  milestones: PaxMilestone[];
 }
 
 /** One day's beatdowns, in start-time order. */
@@ -67,6 +74,8 @@ export class UpcomingBdService {
       private readonly qService: QService,
       private readonly preblastHcService: PreblastHcService,
       private readonly utilService: UtilService,
+      private readonly backblastService: BackblastService,
+      private readonly milestoneService: MilestoneService,
   ) {}
 
   /**
@@ -120,6 +129,49 @@ export class UpcomingBdService {
   }
 
   /**
+   * `count` days starting `skip` days past the day after tomorrow, one entry
+   * per day that has a beatdown, with the Q and closures from the Q line up
+   * (one request for the whole span). HCs are left out: preblasts go up the
+   * day before.
+   */
+  async getDaysAfterTomorrow(skip: number, count: number):
+      Promise<UpcomingDay[]> {
+    const workouts = await this.workoutService.getAllData();
+    const first = moment().add(2 + skip, 'days');
+    const last = first.clone().add(count - 1, 'days');
+
+    // without the line up the days still list, just with no Qs
+    const lineup = new Map<string, QLineUp>();
+    try {
+      const slots = await this.qService.getQLineUp(
+          first.format(DATE_FORMAT), last.format(DATE_FORMAT));
+      for (const slot of slots) {
+        lineup.set(`${slot.date}|${canonicalAoName(slot.ao)}`, slot);
+      }
+    } catch (e) {
+    }
+
+    const days: UpcomingDay[] = [];
+    for (let i = 0; i < count; i++) {
+      const date = first.clone().add(i, 'days');
+      const dateString = date.format(DATE_FORMAT);
+      const dayKey = date.format('ddd');
+      const bds: UpcomingBd[] = [];
+      for (const workout of workouts) {
+        if (this.timesOn(workout, dayKey) === undefined) continue;
+        const slot =
+            lineup.get(`${dateString}|${this.workoutService.aoKey(workout)}`);
+        if (slot?.closed) continue;
+        const qs = slot?.qs ?? [];
+        const coQs = qs.slice(1).map(name => name.toLowerCase());
+        bds.push(this.toBd(workout, 'later', date, qs[0] ?? null, coQs));
+      }
+      if (bds.length > 0) days.push(this.toDay('later', date, bds));
+    }
+    return days;
+  }
+
+  /**
    * Fills in who has HC'd on each beatdown's preblast. One request per day
    * present, cached briefly by the HC service, so this is cheap to call
    * again; calling it again replaces the list, so a PAX who took their HC
@@ -135,6 +187,40 @@ export class UpcomingBdService {
     for (const bd of bds) {
       const hcs = hcsByDate.get(bd.date)?.get(bd.route) ?? new Set<string>();
       bd.hcs = Array.from(new Set([...bd.coQs, ...hcs])).sort();
+    }
+    await this.fillMilestones(bds);
+  }
+
+  /**
+   * Marks the beatdowns where a century should land: the Q or an HC is one
+   * post short. Only today and tomorrow, since further out they may well get
+   * there sooner somewhere else. A PAX committed to more than one beatdown
+   * is marked on the earliest.
+   */
+  private async fillMilestones(bds: UpcomingBd[]): Promise<void> {
+    let due: Map<string, number>;
+    try {
+      due = this.milestoneService.oneAway(
+          await this.backblastService.getAllData());
+    } catch (e) {
+      return;  // the callout is a nicety; the lineup stands without it
+    }
+
+    const soon = bds.filter(bd => bd.day !== 'later')
+                     .sort(
+                         (a, b) => a.date.localeCompare(b.date) ||
+                             a.start.localeCompare(b.start));
+    const placed = new Set<string>();
+    for (const bd of soon) {
+      bd.milestones = [];
+      for (const name of [bd.q, ...bd.hcs]) {
+        const lower = name?.trim().toLowerCase();
+        if (!lower || placed.has(lower)) continue;
+        const milestone = due.get(lower);
+        if (!milestone) continue;
+        placed.add(lower);
+        bd.milestones.push({name: lower, milestone});
+      }
     }
   }
 
@@ -193,6 +279,7 @@ export class UpcomingBdService {
       icon: workout.icon,
       coQs,
       hcs: [...coQs],
+      milestones: [],
     };
   }
 
@@ -202,7 +289,8 @@ export class UpcomingBdService {
     return {
       day,
       date: date.format(DATE_FORMAT),
-      label: `${prefix} · ${date.format('ddd, MMM D')}`,
+      label: day === 'later' ? date.format('dddd, MMM D') :
+                               `${prefix} · ${date.format('ddd, MMM D')}`,
       bds: bds.sort((a, b) => (a.start || 'z').localeCompare(b.start || 'z')),
     };
   }

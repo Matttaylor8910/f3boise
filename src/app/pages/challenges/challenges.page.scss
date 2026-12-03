@@ -1,165 +1,534 @@
-.challenges-container {
-  padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
+@use './btn' as *;
 
-  .header-section {
-    margin-bottom: 24px;
+.btn {
+  @include btn;
 
-    h2 {
-      margin: 0 0 8px 0;
-      font-size: 28px;
-      font-weight: 600;
-    }
+  &.primary {
+    @include btn-primary;
+  }
+}
 
-    .past-challenges-link {
-      display: inline-block;
-      color: #ee6059;
-      cursor: pointer;
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.page-head .prompt {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  ion-icon {
+    font-size: 12px;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.active {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  &.upcoming {
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+}
+
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+
+  &.done span {
+    background: var(--green);
+  }
+}
+
+// One challenge: what it is on the left, who's winning on the right
+.challenge {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.ch-main {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px 24px;
+
+  h2 {
+    margin: -4px 0 0;
+    font: 700 34px/1 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+
+    a {
+      color: var(--text);
       text-decoration: none;
-      font-size: 16px;
-      margin-bottom: 8px;
-      transition: opacity 0.2s;
 
       &:hover {
-        opacity: 0.8;
-        text-decoration: underline;
+        color: var(--accent-text);
       }
-    }
 
-    .sign-in-prompt {
-      color: var(--ion-color-medium);
-      margin: 0;
-
-      a {
-        color: var(--ion-color-primary);
-        cursor: pointer;
-        text-decoration: underline;
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 4px;
       }
     }
   }
 
-  .empty-state {
-    text-align: center;
-    padding: 60px 20px;
-    color: var(--ion-color-medium);
+  .description {
+    display: -webkit-box;
+    margin: -4px 0 0;
+    max-width: 68ch;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--text-2);
+    white-space: pre-line;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
 
-    ion-icon {
-      font-size: 64px;
-      margin-bottom: 16px;
-      opacity: 0.5;
+.ch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+
+  .dates {
+    margin-left: 2px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+}
+
+.timeline {
+  .bar {
+    height: 8px;
+    border-radius: 4px;
+
+    span {
+      min-width: 8px;
     }
 
-    h3 {
-      margin: 0 0 8px 0;
-      font-size: 20px;
-    }
-
-    p {
-      margin: 0;
-      font-size: 14px;
+    &.upcoming span {
+      min-width: 0;
     }
   }
 
-  .challenges-list {
+  .timeline-labels {
     display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-2);
 
-  .participants-chip {
-    --background: var(--ion-color-light);
-    --color: var(--ion-text-color);
-    margin: 0;
-
-    ion-icon {
-      font-size: 16px;
-      margin-right: 4px;
-    }
-  }
-
-  .challenge-card {
-    margin: 0;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-
-    &:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-    }
-
-    .card-header-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      width: 100%;
-      position: relative;
-
-      .card-title-section {
-        flex: 1;
-
-        .title-row {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          flex-wrap: wrap;
-          margin-bottom: 4px;
-
-          .private-chip {
-            margin: 0;
-            font-size: 12px;
-            height: 24px;
-
-            ion-icon {
-              font-size: 14px;
-              margin-right: 4px;
-            }
-          }
-        }
-      }
-
-      .participants-chip {
-        position: absolute;
-        top: 0;
-        right: 0;
-        margin: 0;
-      }
-    }
-
-    .description {
-      margin: 0 0 16px 0;
-      color: var(--ion-text-color);
-      line-height: 1.5;
-      white-space: pre-line;
-    }
-
-    .challenge-details {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--ion-color-light);
-
-      .detail-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        color: var(--ion-color-medium);
-        font-size: 14px;
-
-        ion-icon {
-          font-size: 18px;
-        }
-
-        strong {
-          color: var(--ion-text-color);
-        }
-      }
+    span:last-child:not(:first-child) {
+      font-weight: 500;
+      color: var(--muted);
     }
   }
 }
 
-ion-spinner {
-  display: block;
-  margin: 40px auto;
+.tracking {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  .eyebrow {
+    margin-right: 4px;
+    font-size: 11px;
+  }
+}
+
+.metric-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  .metric-goal {
+    font-weight: 500;
+    color: var(--muted);
+
+    &::before {
+      content: '\00b7';
+      margin-right: 6px;
+    }
+  }
+}
+
+.ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+.ch-board {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px 0 14px;
+  border-left: 1px solid var(--line-soft);
+  background: var(--surface-sunken);
+}
+
+.ch-board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 0 20px 10px;
+
+  .ch-board-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+}
+
+.ch-board-loading {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+}
+
+.ch-board-empty {
+  flex: 1;
+  margin: 0;
+  padding: 24px 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+// Each PAX is a row card on the sunken board: a rank medal, who, and the
+// score, with the progress drawn along the card's bottom edge.
+.ch-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0 14px;
+  list-style: none;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 50px;
+    padding: 0 14px 0 10px;
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    background: var(--surface);
+    overflow: hidden;
+    transition: border-color 0.15s;
+
+    &:hover {
+      border-color: var(--line-hover);
+    }
+
+    &.me {
+      border-color: var(--accent-line);
+      background: var(--surface-featured);
+    }
+
+    // his own row, pulled up from further down the board
+    &.gap {
+      margin-top: 8px;
+    }
+  }
+
+  .rank {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    font: 700 15px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+
+    // the podium gets medals; gold only once there's something to lead with
+    &.podium {
+      background: var(--surface-sunken);
+      color: var(--text-2);
+    }
+
+    &.first {
+      background: var(--gold-soft);
+      box-shadow: inset 0 0 0 1px var(--gold-line);
+      color: var(--gold);
+    }
+  }
+
+  app-pax-avatar {
+    flex: none;
+  }
+
+  .who {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: capitalize;
+    text-decoration: none;
+    color: var(--text);
+
+    &.plain {
+      text-transform: none;
+    }
+  }
+
+  a.who:hover {
+    color: var(--accent-text);
+  }
+
+  .badge {
+    flex: none;
+  }
+
+  // along the bottom edge of the card, the full width of it
+  .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    border-radius: 0;
+    background: transparent;
+
+    span {
+      border-radius: 0 3px 3px 0;
+    }
+  }
+
+  .score {
+    flex: none;
+    margin-left: auto;
+    padding-left: 8px;
+    font: 700 20px var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    color: var(--text);
+
+    &.zero {
+      color: var(--dim);
+    }
+
+    &.done {
+      color: var(--green);
+    }
+  }
+}
+
+.ch-board-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  margin: 10px 14px 0;
+  border: 1px dashed var(--line-hover);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--text-2);
+
+  ion-icon {
+    font-size: 14px;
+    color: var(--accent-text);
+  }
+
+  &:hover {
+    border-color: var(--accent-line);
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.nothing {
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+
+  ion-icon {
+    font-size: 40px;
+    color: var(--dim);
+  }
+
+  h2 {
+    margin: 0;
+    font: 700 28px var(--font-cond);
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0 0 12px;
+    color: var(--muted);
+  }
+}
+
+// Quieter: one line each
+.past {
+  .when {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: 44px;
+    font-family: var(--font-cond);
+    text-transform: uppercase;
+    line-height: 1;
+
+    .mon {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-2);
+    }
+
+    .yr {
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--dim);
+    }
+  }
+
+  .t ion-icon {
+    margin-left: 4px;
+    font-size: 13px;
+    vertical-align: -1px;
+    color: var(--dim);
+  }
+
+  .row-end span {
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .chev {
+    flex: none;
+    font-size: 16px;
+    color: var(--dim);
+  }
+
+  a.row:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .challenge {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ch-board {
+    border-left: 0;
+    border-top: 1px solid var(--line-soft);
+  }
+}
+
+@media (max-width: 767px) {
+  .page-head .actions,
+  .page-head .actions .btn {
+    width: 100%;
+  }
+
+  .btn {
+    height: 44px;
+  }
+
+  .ch-main {
+    padding: 16px;
+
+    h2 {
+      font-size: 28px;
+    }
+  }
+
+  .ch-actions .btn {
+    flex: 1;
+  }
+
+  .ch-board-head {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .ch-rows {
+    padding: 0 12px;
+  }
+
+  .ch-board-more {
+    margin: 10px 12px 0;
+  }
 }

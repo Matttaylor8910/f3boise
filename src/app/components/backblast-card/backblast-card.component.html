@@ -1,39 +1,36 @@
-<ion-card
-  routerLink="/backblasts/{{backblast.id}}"
->
-  <ion-card-header>
-    <ion-card-title class="space-between">
-      <div>{{ backblast.title }}
-      </div>
-      <ion-chip>
-        {{ backblast.pax.length }}
-        <ion-icon name="people"></ion-icon>
-      </ion-chip>
-    </ion-card-title>
-    <ion-card-subtitle class="space-between">
-      <div>
-        {{ backblast.date }} @ {{ backblast.ao }}
-      </div>
-    </ion-card-subtitle>
-  </ion-card-header>
-  <ion-card-content>
-    <div>
-      <strong>
-        {{ backblast.qs.length === 1 ? 'Q:' : 'Qs:' }}
-      </strong>
-      <app-pax-chip
-        *ngFor="let q of backblast.qs"
-        [name]="q">
-      </app-pax-chip>
+<a class="row bb" routerLink="/backblasts/{{ backblast.id }}" [attr.aria-label]="label">
+  <div class="bb-date" aria-hidden="true">
+    <span class="bb-day">{{ day }}</span>
+    <span class="bb-when">
+      <span class="bb-month">{{ month }}</span>
+      <span class="bb-weekday">{{ weekday }}</span>
+    </span>
+  </div>
+
+  <div class="row-main">
+    <div class="t">{{ heading }}</div>
+    <div class="d">
+      <span class="bb-ao">{{ backblast.ao }}</span>
+      <ng-container *ngIf="qNames"> &middot; Q {{ qNames }}</ng-container>
     </div>
-    <div>
-      <strong>
-        PAX:
-      </strong>
-      <app-pax-chip
-        *ngFor="let name of backblast.pax"
-        [name]="name">
-      </app-pax-chip>
-    </div>
-  </ion-card-content>
-</ion-card>
+  </div>
+
+  <div class="row-end bb-end" aria-hidden="true">
+    <span class="badge green bb-fng" *ngIf="backblast.fngs.length">
+      {{ backblast.fngs.length }} {{ backblast.fngs.length === 1 ? 'FNG' : 'FNGs' }}
+    </span>
+    <span class="bb-faces" *ngIf="faces.length">
+      <app-pax-avatar
+        *ngFor="let name of faces; trackBy: trackByName"
+        [name]="name"
+        [size]="28"
+      ></app-pax-avatar>
+      <span class="bb-more" *ngIf="more > 0">+{{ more }}</span>
+    </span>
+    <span class="bb-count">
+      <span class="bb-n">{{ backblast.pax.length }}</span>
+      <span class="bb-unit">PAX</span>
+    </span>
+    <ion-icon name="chevron-forward" class="bb-go"></ion-icon>
+  </div>
+</a>

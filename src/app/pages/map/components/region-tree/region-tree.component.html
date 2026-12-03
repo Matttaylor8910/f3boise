@@ -1,272 +1,292 @@
-<div class="region-tree">
+<div class="tree">
 
-  <div class="region-explorer">
-    <label class="region-explorer-label" for="nationRegionSearch">Nationwide regions</label>
-    <input
-      id="nationRegionSearch"
-      type="search"
-      class="region-explorer-input"
-      [ngModel]="searchQuery"
-      (ngModelChange)="onSearchInput($event)"
-      placeholder="Search any F3 region (e.g. Denver, Everett)…"
-      autocomplete="off"
-    />
-    <div class="region-explorer-loading" *ngIf="searchLoading">
-      <ion-spinner name="crescent"></ion-spinner>
+  <!-- Which regions are on the map: the Boise four, or any F3 region added -->
+  <section class="explorer" *ngIf="explorerOpen || !exploredNationRegions.length" aria-label="Regions on the map">
+    <label class="explorer-label" for="nationRegionSearch">Regions on the map</label>
+    <div class="field">
+      <ion-icon name="earth-outline" aria-hidden="true"></ion-icon>
+      <input
+        id="nationRegionSearch"
+        type="search"
+        [ngModel]="searchQuery"
+        (ngModelChange)="onSearchInput($event)"
+        placeholder="Add any F3 region, e.g. Denver"
+        autocomplete="off"
+      />
+      <ion-spinner name="crescent" *ngIf="searchLoading"></ion-spinner>
     </div>
-    <div class="region-explorer-empty" *ngIf="!exploredNationRegions.length">
-      <p class="region-explorer-empty-text">
-        No regions are selected. Add regions from search above, or load all Boise regions.
-      </p>
+
+    <div class="hits" *ngIf="searchResults.length">
       <button
         type="button"
-        class="region-explorer-empty-cta"
+        class="hit"
+        *ngFor="let r of searchResults"
+        (click)="exploreRegion.emit(r)"
+        [disabled]="loading">
+        <span class="hit-name">{{ r.name }}</span>
+        <span class="hit-meta" *ngIf="r.parentOrgName">{{ r.parentOrgName }}</span>
+        <span class="hit-meta" *ngIf="r.aoCount != null">{{ r.aoCount }} AOs</span>
+      </button>
+    </div>
+
+    <p class="explorer-empty" *ngIf="!exploredNationRegions.length">
+      No regions are on the map. Add one above, or bring back the Boise regions.
+    </p>
+
+    <div class="chips" role="list" aria-label="Regions on the map" *ngIf="exploredNationRegions.length">
+      <div class="chip" *ngFor="let r of exploredNationRegions" role="listitem">
+        <span class="chip-label">{{ r.name }}<span class="chip-id">id {{ r.id }}</span></span>
+        <button
+          type="button"
+          class="chip-remove"
+          (click)="removeExploredRegion.emit(r.id)"
+          [disabled]="loading"
+          [title]="'Remove ' + r.name"
+          [attr.aria-label]="'Remove ' + r.name">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+    </div>
+
+    <div class="explorer-actions">
+      <button
+        *ngIf="showHomeMetrosButton"
+        type="button"
+        class="text-btn accent"
         (click)="clearExplore.emit()"
         [disabled]="loading">
         All Boise regions
       </button>
-    </div>
-    <div class="region-explorer-added" *ngIf="exploredNationRegions.length">
-      <div class="region-explorer-chips" role="list" aria-label="Added regions">
-        <div class="region-chip" *ngFor="let r of exploredNationRegions" role="listitem">
-          <span class="region-chip-label">
-            {{ r.name }}<span class="region-chip-id"> · id {{ r.id }}</span>
-          </span>
-          <button
-            type="button"
-            class="region-chip-remove"
-            (click)="removeExploredRegion.emit(r.id)"
-            [disabled]="loading"
-            [title]="'Remove ' + r.name"
-            [attr.aria-label]="'Remove ' + r.name">
-            <ion-icon name="close-outline" aria-hidden="true"></ion-icon>
-          </button>
-        </div>
-      </div>
-      <div class="region-explorer-actions">
-        <button
-          *ngIf="showHomeMetrosButton"
-          type="button"
-          class="region-explorer-clear-all"
-          (click)="clearExplore.emit()"
-          [disabled]="loading">
-          All Boise regions
-        </button>
-        <button
-          type="button"
-          class="region-explorer-clear-regions"
-          (click)="clearAllRegions.emit()"
-          [disabled]="loading">
-          Clear regions
-        </button>
-      </div>
-    </div>
-    <div class="region-search-results" *ngIf="searchResults.length">
       <button
+        *ngIf="exploredNationRegions.length"
         type="button"
-        class="region-search-hit"
-        *ngFor="let r of searchResults"
-        (click)="exploreRegion.emit(r)"
+        class="text-btn"
+        (click)="clearAllRegions.emit()"
         [disabled]="loading">
-        <span class="region-hit-name">{{ r.name }}</span>
-        <span class="region-hit-meta" *ngIf="r.parentOrgName">{{ r.parentOrgName }}</span>
-        <span class="region-hit-meta" *ngIf="r.aoCount != null">{{ r.aoCount }} AOs</span>
+        Clear regions
       </button>
     </div>
-  </div>
+  </section>
 
-  <!-- Global tree error -->
-  <div class="tree-error" *ngIf="error">
-    <ion-icon name="alert-circle-outline"></ion-icon>
+  <div class="tree-error" *ngIf="error" role="alert">
+    <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
     {{ error }}
   </div>
 
-  <div class="tree-region" *ngFor="let region of regions">
-    <div class="tree-region-header" (click)="region.expanded = !region.expanded">
-      <ion-icon [name]="region.expanded ? 'chevron-down-outline' : 'chevron-forward-outline'" class="tree-chevron"></ion-icon>
-      <span class="tree-region-name">{{ region.regionName }}</span>
-      <span class="tree-region-count">{{ region.locations.length }}</span>
-    </div>
+  <p class="none" *ngIf="nothingMatches">
+    No AO matches &ldquo;{{ filterText }}&rdquo;.
+  </p>
 
-    <div class="tree-region-body" *ngIf="region.expanded">
-      <div class="tree-location" *ngFor="let loc of region.locations">
+  <ng-container *ngFor="let region of regions">
+    <section class="region" *ngIf="regionVisible(region)">
+      <button
+        type="button"
+        class="region-head"
+        [attr.aria-expanded]="region.expanded || filtering"
+        (click)="region.expanded = !region.expanded">
+        <ion-icon [name]="region.expanded || filtering ? 'chevron-down' : 'chevron-forward'" aria-hidden="true"></ion-icon>
+        <span class="region-name">{{ region.regionName }}</span>
+        <span class="region-count">{{ region.locations.length }}</span>
+      </button>
 
-        <!-- Single AO: compact row → opens AO detail; location name as subtitle -->
-        <div *ngIf="loc.aos.length === 1"
-             class="tree-location-header tree-location-header--single-ao"
-             [class.tree-location-header--no-coords]="missingMapCoords(loc)"
-             (click)="onLocationRowClick(loc)">
-          <span class="tree-loc-chevron-spacer" aria-hidden="true"></span>
-          <div class="tree-location-info">
-            <span class="tree-location-name"
-                  [class.unnamed]="headerIsUnnamed(loc)">
-              {{ headerLabel(loc) }}
-              <span class="tree-ao-id" *ngIf="loc.aos[0]?.orgId">ao {{ loc.aos[0].orgId }}</span>
-            </span>
-            <span class="tree-location-secondary"
-                  *ngIf="subtitleSingleAo(loc)">
-              {{ subtitleSingleAo(loc) }}
-            </span>
-            <span class="tree-location-addr" *ngIf="loc.address">{{ loc.address }}</span>
-            <div class="ao-dot-row" *ngIf="loc.aos[0]?.dots?.length">
-              <span
-                *ngFor="let d of loc.aos[0].dots"
-                class="ao-dot"
-                [class.ao-dot--closed]="d.closed"
-                [title]="d.displayDate + (d.closed ? ' · ' + (d.text || 'Closed') : '')">
-              </span>
-            </div>
-            <div class="tree-loc-no-coords" *ngIf="missingMapCoords(loc)">
-              <ion-icon name="location-outline"></ion-icon>
-              <span>No lat/lng on this location — not shown on the map until coordinates are set.</span>
-            </div>
-            <div class="tree-loc-no-workouts"
-                 *ngIf="loc.aos[0]?.events?.length === 0">
-              <ion-icon name="warning-outline"></ion-icon>
-              <span>No workouts on file — open this AO and add weekly events.</span>
-            </div>
-          </div>
-          <div class="tree-loc-actions"
-               *ngIf="loc.permEditLocation || loc.permDeleteLocation"
-               (click)="$event.stopPropagation()">
-            <button *ngIf="loc.permEditLocation"
+      <div class="region-body" *ngIf="region.expanded || filtering">
+        <ng-container *ngFor="let loc of region.locations">
+          <div class="loc" *ngIf="locMatches(loc)" [class.no-pin]="missingMapCoords(loc)">
+
+            <!-- One AO at the pin: the row opens it -->
+            <div class="item" *ngIf="loc.aos.length === 1">
+              <button type="button" class="item-main" (click)="onLocationRowClick(loc)">
+                <span class="item-title" [class.unnamed]="headerIsUnnamed(loc)">{{ headerLabel(loc) }}</span>
+                <span class="item-sub" *ngIf="subtitleSingleAo(loc) || loc.address">
+                  <ng-container *ngIf="subtitleSingleAo(loc)">{{ subtitleSingleAo(loc) }}</ng-container>
+                  <ng-container *ngIf="subtitleSingleAo(loc) && loc.address"> &middot; </ng-container>
+                  <ng-container *ngIf="loc.address">{{ loc.address }}</ng-container>
+                </span>
+                <span class="item-meta">
+                  <span class="week" *ngIf="loc.aos[0].events.length" [attr.aria-label]="'Meets ' + daysLabel(loc.aos[0])">
+                    <span
+                      *ngFor="let d of weekOf(loc.aos[0])"
+                      class="wd"
+                      [class.on]="d.on"
+                      aria-hidden="true">{{ d.letter }}</span>
+                  </span>
+                  <span class="time" *ngIf="firstTime(loc.aos[0])">{{ firstTime(loc.aos[0]) }}</span>
+                  <span class="dots" *ngIf="loc.aos[0].dots.length" aria-hidden="true">
+                    <span
+                      *ngFor="let d of loc.aos[0].dots"
+                      class="dot"
+                      [class.closed]="d.closed"
+                      [title]="d.displayDate + (d.closed ? ' · ' + (d.text || 'Closed') : '')">
+                    </span>
+                  </span>
+                </span>
+                <span class="warn" *ngIf="missingMapCoords(loc)">
+                  <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                  No pin yet, so it isn't on the map.
+                </span>
+                <span class="warn" *ngIf="loc.aos[0].events.length === 0">
+                  <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+                  No workouts on file. Open it to add the weekly schedule.
+                </span>
+              </button>
+              <div class="item-side">
+                <span class="id" *ngIf="loc.aos[0].orgId">ao {{ loc.aos[0].orgId }}</span>
+                <span class="acts" *ngIf="loc.permEditLocation || loc.permDeleteLocation">
+                  <button
+                    *ngIf="loc.permEditLocation"
                     type="button"
-                    class="tree-action-btn"
+                    class="icon-btn"
                     (click)="editLocation.emit({ loc: loc, event: $event })"
-                    title="Edit location">
-              <ion-icon name="pencil-outline"></ion-icon>
-            </button>
-            <button *ngIf="loc.permDeleteLocation"
+                    title="Edit location"
+                    aria-label="Edit location">
+                    <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                  <button
+                    *ngIf="loc.permDeleteLocation"
                     type="button"
-                    class="tree-action-btn tree-action-btn--danger"
+                    class="icon-btn danger"
                     (click)="deleteLocation.emit({ loc: loc, event: $event })"
-                    title="Delete location">
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
-          </div>
-        </div>
-
-        <!-- 0 or 2+ AOs: expandable row -->
-        <div *ngIf="loc.aos.length !== 1"
-             class="tree-location-header"
-             [class.tree-location-header--no-coords]="missingMapCoords(loc)"
-             (click)="onLocationRowClick(loc)">
-          <ion-icon [name]="loc.expanded ? 'chevron-down-outline' : 'chevron-forward-outline'" class="tree-chevron tree-chevron--sm"></ion-icon>
-          <div class="tree-location-info">
-            <span class="tree-location-name"
-                  [class.unnamed]="headerIsUnnamed(loc)">
-              {{ headerLabel(loc) }}
-            </span>
-            <span class="tree-location-addr" *ngIf="loc.address">{{ loc.address }}</span>
-            <div class="tree-loc-no-coords" *ngIf="missingMapCoords(loc)">
-              <ion-icon name="location-outline"></ion-icon>
-              <span>No lat/lng — AOs below won’t appear on the map until coordinates are set.</span>
+                    title="Delete location"
+                    aria-label="Delete location">
+                    <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                </span>
+              </div>
             </div>
-          </div>
-          <span class="tree-loc-badge"
-                [class.warn]="loc.aos.length === 0"
-                [class.multi]="loc.aos.length > 1">
-            {{ loc.aos.length }} AO{{ loc.aos.length !== 1 ? 's' : '' }}
-          </span>
-          <div class="tree-loc-actions"
-               *ngIf="loc.permEditLocation || loc.permDeleteLocation"
-               (click)="$event.stopPropagation()">
-            <button *ngIf="loc.permEditLocation"
-                    type="button"
-                    class="tree-action-btn"
-                    (click)="editLocation.emit({ loc: loc, event: $event })"
-                    title="Edit location">
-              <ion-icon name="pencil-outline"></ion-icon>
-            </button>
-            <button *ngIf="loc.permDeleteLocation"
-                    type="button"
-                    class="tree-action-btn tree-action-btn--danger"
-                    (click)="deleteLocation.emit({ loc: loc, event: $event })"
-                    title="Delete location">
-              <ion-icon name="trash-outline"></ion-icon>
-            </button>
-          </div>
-        </div>
 
-        <!-- AO list (multi-AO or empty location only) -->
-        <div class="tree-ao-list" *ngIf="loc.aos.length !== 1 && loc.expanded">
-          <div class="tree-ao"
-               *ngFor="let ao of loc.aos"
-               [class.no-events]="ao.events.length === 0"
-               [class.tree-ao--no-map-pin]="missingMapCoords(loc)"
-               (click)="aoSelected.emit({ ao: ao, loc: loc })">
-            <div class="tree-ao-header">
-              <span class="tree-ao-name">{{ ao.name }}</span>
-              <span class="tree-ao-id">ao {{ ao.orgId }}</span>
-              <div class="tree-ao-actions"
-                   *ngIf="ao.permRenameAo || ao.permDeleteAo"
-                   (click)="$event.stopPropagation()">
-                <button *ngIf="ao.permRenameAo"
+            <!-- No AO, or several, at the pin: the row opens the list of them -->
+            <div class="item" *ngIf="loc.aos.length !== 1">
+              <button
+                type="button"
+                class="item-main"
+                [attr.aria-expanded]="loc.expanded"
+                (click)="onLocationRowClick(loc)">
+                <span class="item-title" [class.unnamed]="headerIsUnnamed(loc)">
+                  <ion-icon [name]="loc.expanded ? 'chevron-down' : 'chevron-forward'" aria-hidden="true"></ion-icon>
+                  {{ headerLabel(loc) }}
+                </span>
+                <span class="item-sub" *ngIf="loc.address">{{ loc.address }}</span>
+                <span class="warn" *ngIf="missingMapCoords(loc)">
+                  <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                  No pin yet, so these AOs aren't on the map.
+                </span>
+              </button>
+              <div class="item-side">
+                <span class="badge" [class.gold]="loc.aos.length === 0" [class.accent]="loc.aos.length > 1">
+                  {{ loc.aos.length }} {{ loc.aos.length === 1 ? 'AO' : 'AOs' }}
+                </span>
+                <span class="acts" *ngIf="loc.permEditLocation || loc.permDeleteLocation">
+                  <button
+                    *ngIf="loc.permEditLocation"
+                    type="button"
+                    class="icon-btn"
+                    (click)="editLocation.emit({ loc: loc, event: $event })"
+                    title="Edit location"
+                    aria-label="Edit location">
+                    <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                  <button
+                    *ngIf="loc.permDeleteLocation"
+                    type="button"
+                    class="icon-btn danger"
+                    (click)="deleteLocation.emit({ loc: loc, event: $event })"
+                    title="Delete location"
+                    aria-label="Delete location">
+                    <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                  </button>
+                </span>
+              </div>
+            </div>
+
+            <div class="sub-list" *ngIf="loc.aos.length !== 1 && loc.expanded">
+              <div class="sub-ao" *ngFor="let ao of loc.aos">
+                <div class="item">
+                  <button type="button" class="item-main" (click)="aoSelected.emit({ ao: ao, loc: loc })">
+                    <span class="item-title small">{{ ao.name }}</span>
+                    <span class="events" *ngIf="ao.events.length > 0">
+                      <span class="event" *ngFor="let ev of ao.events">
+                        <span class="event-day">{{ ev.dayOfWeek | titlecase }}</span>
+                        <span *ngIf="ev.startTime">{{ formatTime(ev.startTime) }}</span>
+                        <span class="event-type" *ngIf="ev.eventTypeName">{{ ev.eventTypeName }}</span>
+                      </span>
+                    </span>
+                    <span class="warn" *ngIf="ao.events.length === 0">
+                      <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+                      No workouts on file. Open it to add the weekly schedule.
+                    </span>
+                    <span class="item-meta" *ngIf="ao.dots.length">
+                      <span class="dots" aria-hidden="true">
+                        <span
+                          *ngFor="let d of ao.dots"
+                          class="dot"
+                          [class.closed]="d.closed"
+                          [title]="d.displayDate + (d.closed ? ' · ' + (d.text || 'Closed') : '')">
+                        </span>
+                      </span>
+                    </span>
+                  </button>
+                  <div class="item-side">
+                    <span class="id">ao {{ ao.orgId }}</span>
+                    <span class="acts" *ngIf="ao.permRenameAo || ao.permDeleteAo">
+                      <button
+                        *ngIf="ao.permRenameAo"
                         type="button"
-                        class="tree-action-btn"
+                        class="icon-btn"
                         (click)="startEditAo.emit({ ao: ao, loc: loc, event: $event })"
-                        title="Rename AO">
-                  <ion-icon name="pencil-outline"></ion-icon>
-                </button>
-                <button *ngIf="ao.permDeleteAo"
+                        title="Rename AO"
+                        aria-label="Rename AO">
+                        <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                      <button
+                        *ngIf="ao.permDeleteAo"
                         type="button"
-                        class="tree-action-btn tree-action-btn--danger"
+                        class="icon-btn danger"
                         (click)="deleteAo.emit({ ao: ao, loc: loc, event: $event })"
-                        title="Delete AO">
-                  <ion-icon name="trash-outline"></ion-icon>
-                </button>
-              </div>
-            </div>
+                        title="Delete AO"
+                        aria-label="Delete AO">
+                        <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+                      </button>
+                    </span>
+                  </div>
+                </div>
 
-            <!-- Inline AO rename form -->
-            <div class="tree-location-rename tree-ao-rename"
-                 *ngIf="editingAoId === ao.orgId"
-                 (click)="$event.stopPropagation()">
-              <input class="tree-rename-input"
-                     [ngModel]="editingAoName"
-                     (ngModelChange)="onEditingAoNameChange($event)"
-                     placeholder="AO name"
-                     (keydown.enter)="saveAo.emit({ ao: ao, loc: loc, event: $event })"
-                     (keydown.escape)="cancelEditAo.emit()"
-                     autofocus />
-              <button class="tree-rename-btn tree-rename-btn--save"
-                      [disabled]="editingAoSaving || !editingAoName.trim()"
-                      (click)="saveAo.emit({ ao: ao, loc: loc, event: $event })"
-                      title="Save">
-                <ion-icon name="checkmark-outline"></ion-icon>
-              </button>
-              <button class="tree-rename-btn tree-rename-btn--cancel"
-                      (click)="cancelEditAo.emit()"
-                      title="Cancel">
-                <ion-icon name="close-outline"></ion-icon>
-              </button>
-            </div>
-            <div class="tree-ao-events" *ngIf="ao.events.length > 0">
-              <div class="tree-event" *ngFor="let ev of ao.events">
-                <span class="tree-event-day">{{ ev.dayOfWeek | titlecase }}</span>
-                <span class="tree-event-time" *ngIf="ev.startTime">{{ ev.startTime }}</span>
-                <span class="tree-event-type" *ngIf="ev.eventTypeName">{{ ev.eventTypeName }}</span>
+                <!-- Inline AO rename -->
+                <div class="rename" *ngIf="editingAoId === ao.orgId">
+                  <input
+                    [ngModel]="editingAoName"
+                    (ngModelChange)="onEditingAoNameChange($event)"
+                    placeholder="AO name"
+                    aria-label="AO name"
+                    (keydown.enter)="saveAo.emit({ ao: ao, loc: loc, event: $event })"
+                    (keydown.escape)="cancelEditAo.emit()"
+                    autofocus />
+                  <button
+                    type="button"
+                    class="icon-btn save"
+                    [disabled]="editingAoSaving || !editingAoName.trim()"
+                    (click)="saveAo.emit({ ao: ao, loc: loc, event: $event })"
+                    title="Save"
+                    aria-label="Save name">
+                    <ion-icon name="checkmark" aria-hidden="true"></ion-icon>
+                  </button>
+                  <button
+                    type="button"
+                    class="icon-btn"
+                    (click)="cancelEditAo.emit()"
+                    title="Cancel"
+                    aria-label="Cancel rename">
+                    <ion-icon name="close" aria-hidden="true"></ion-icon>
+                  </button>
+                </div>
               </div>
-            </div>
-            <div class="tree-loc-no-workouts" *ngIf="ao.events.length === 0">
-              <ion-icon name="warning-outline"></ion-icon>
-              <span>No workouts on file — open this AO and add weekly events.</span>
-            </div>
-            <div class="ao-dot-row" *ngIf="ao.dots?.length">
-              <span
-                *ngFor="let d of ao.dots"
-                class="ao-dot"
-                [class.ao-dot--closed]="d.closed"
-                [title]="d.displayDate + (d.closed ? ' · ' + (d.text || 'Closed') : '')">
-              </span>
+
+              <p class="sub-empty" *ngIf="loc.aos.length === 0">
+                <ion-icon name="warning-outline" aria-hidden="true"></ion-icon> No AOs at this location
+              </p>
             </div>
           </div>
-
-          <div class="tree-ao-empty" *ngIf="loc.aos.length === 0">
-            <ion-icon name="warning-outline"></ion-icon> No AOs at this location
-          </div>
-        </div>
+        </ng-container>
       </div>
-    </div>
-  </div>
+    </section>
+  </ng-container>
 </div>

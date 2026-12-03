@@ -1,4 +1,4 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
@@ -9,92 +9,232 @@
 </ion-header>
 
 <ion-content>
-  <div class="lineup">
-    <!-- how to sign up, and what the colours mean -->
-    <div class="lineup-intro">
-      <div class="lineup-intro-text">
+  <div class="page">
+    <app-workouts-nav class="in-page"></app-workouts-nav>
+
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">{{ weekLabel }} &middot; {{ rangeLabel }}</div>
         <h1>Who's got the Q</h1>
-        <p>
-          Tap an open slot to claim it in Slack, or run
-          <a href="https://docs.google.com/document/d/1hPpxsF7Zi2frYCTAs4skRielxEF23XcSSdXpje-LMzM" target="_blank" rel="noopener">/post-q-sheet</a>
-          in the AO channel.
+        <p class="sub" *ngIf="loading">Reading the line up&hellip;</p>
+        <p class="sub" *ngIf="!loading && !failed && slotCount > 0">
+          <strong>{{ filledCount }}</strong> of <strong>{{ slotCount }}</strong> beatdowns have a Q
+          <ng-container *ngIf="openCount > 0">
+            &middot; <strong class="open">{{ openCount }}</strong> open
+          </ng-container>
+          <ng-container *ngIf="soonCount > 0">
+            &middot; <strong class="open">{{ soonCount }}</strong> {{ soonCount === 1 ? 'needs' : 'need' }} a Q in the next two days
+          </ng-container>
+          <ng-container *ngIf="openCount === 0">&middot; every one is covered</ng-container>
         </p>
-        <div class="legend">
-          <span class="legend-item"><span class="swatch taken"></span>Q'd</span>
-          <span class="legend-item"><span class="swatch open"></span>Open</span>
-          <span class="legend-item"><span class="swatch soon"></span>Needs a Q soon</span>
-          <span class="legend-item"><span class="swatch closed"></span>Closed</span>
+      </div>
+
+      <!-- the week on show, and the way to the next one -->
+      <div class="actions week-nav" role="group" aria-label="Week">
+        <button type="button" class="week-today" (click)="thisWeek()" [disabled]="weekOffset === 0">Today</button>
+        <div class="week-step">
+          <button type="button" (click)="previousWeek()" aria-label="Previous week">
+            <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+          </button>
+          <span class="week-range" aria-live="polite">{{ rangeLabel }}</span>
+          <button type="button" (click)="nextWeek()" aria-label="Next week">
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </button>
         </div>
       </div>
-      <ion-searchbar
-        mode="ios"
-        class="lineup-filter"
-        [(ngModel)]="filterText"
-        placeholder="Filter by PAX"
-        (ionChange)="applyFilter()">
-      </ion-searchbar>
+    </header>
+
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Filter by region" *ngIf="tabs.length > 2">
+        <button
+          type="button"
+          *ngFor="let tab of tabs"
+          [class.on]="filter === tab.key"
+          [attr.aria-pressed]="filter === tab.key"
+          (click)="setFilter(tab.key)">
+          {{ tab.label }} <span class="n">{{ tab.count }}</span>
+        </button>
+      </div>
+      <label class="pax-filter">
+        <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
+        <span class="sr-only">Filter by PAX</span>
+        <input
+          type="search"
+          [(ngModel)]="filterText"
+          (ngModelChange)="applyFilter()"
+          placeholder="Filter by Q"
+          autocomplete="off"
+          enterkeyhint="search">
+        <button type="button" *ngIf="filterText" (click)="clearFilterText()" aria-label="Clear filter">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
+      </label>
     </div>
 
-    <div class="grid-scroller" *ngIf="!everythingHidden; else nothing">
-      <table class="grid" [style.--ao-count]="visibleAoCount">
-        <thead>
-          <tr>
-            <th class="date-col">Date</th>
-            <th *ngFor="let ao of aos" [class.hidden]="ao.hidden">
-              <a routerLink="/ao/{{ ao.name }}">{{ utilService.normalizeName(ao.name) }}</a>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let row of dates"
-            [class.hidden]="row.hidden"
-            [class.today]="row.isToday"
-            [class.weekend]="row.isWeekend">
-            <th class="date-col" scope="row">
-              <span class="dow">{{ row.isToday ? 'Today' : row.dow }}</span>
-              <span class="day">{{ row.day }}</span>
-            </th>
-            <td *ngFor="let col of row.cols" [class.hidden]="col.hidden" [class.dimmed]="col.hideText">
-              <!-- the AO is closed that day -->
-              <span class="cell closed" *ngIf="col.closed">{{ col.text || 'Closed' }}</span>
+    <!-- Phones: a strip of days, and the picked day's beatdowns under it -->
+    <div class="day-strip" role="tablist" aria-label="Day" *ngIf="!failed">
+      <button
+        type="button"
+        role="tab"
+        *ngFor="let day of days; let i = index; trackBy: trackByDate"
+        [class.on]="i === selectedDay"
+        [class.today]="day.isToday"
+        [attr.aria-selected]="i === selectedDay"
+        [attr.aria-label]="day.full + (day.open ? ', ' + day.open + ' open' : '')"
+        (click)="selectDay(i)">
+        <span class="dow">{{ day.isToday ? 'Today' : day.dow }}</span>
+        <span class="num">{{ day.num }}</span>
+        <span class="flag" [class.has-open]="!loading && day.open > 0" aria-hidden="true"></span>
+      </button>
+    </div>
 
-              <!-- someone has the Q -->
-              <ng-container *ngIf="!col.closed && col.taken">
-                <a class="cell taken" *ngFor="let q of col.qs" routerLink="/pax/{{ q.toLowerCase() }}">
-                  <app-pax-avatar [name]="q" [size]="22"></app-pax-avatar>
-                  <span class="name">{{ utilService.normalizeName(q) }}</span>
-                </a>
-              </ng-container>
+    <section class="panel grid-panel" [class.is-loading]="loading" *ngIf="!failed">
+      <!-- Wide screens: AOs down the side, the week across the top -->
+      <div class="grid-scroller" *ngIf="loading || rows.length > 0">
+        <table class="grid">
+          <thead>
+            <tr>
+              <th class="ao-col" scope="col">
+                <span class="eyebrow">AO</span>
+              </th>
+              <th
+                scope="col"
+                *ngFor="let day of days; trackBy: trackByDate"
+                [class.today]="day.isToday"
+                [class.past]="day.isPast"
+                [attr.aria-label]="day.full">
+                <span class="dow">{{ day.isToday ? 'Today' : day.dow }}</span>
+                <span class="num">{{ day.num }}</span>
+                <span class="tally" *ngIf="!loading && day.total > 0" [class.has-open]="day.open > 0">
+                  {{ day.open > 0 ? day.open + ' open' : 'Covered' }}
+                </span>
+              </th>
+            </tr>
+          </thead>
 
-              <!-- the AO meets but nobody's signed up: a tap away from Slack -->
+          <tbody *ngIf="loading" aria-hidden="true">
+            <tr *ngFor="let r of skeletonRows; let i = index">
+              <th class="ao-col"><span class="sk sk-name"></span><span class="sk sk-sub"></span></th>
+              <td *ngFor="let c of skeletonCols; let j = index">
+                <span class="sk sk-cell" *ngIf="(i + j) % 3 !== 1"></span>
+              </td>
+            </tr>
+          </tbody>
+
+          <tbody *ngIf="!loading">
+            <tr *ngFor="let row of rows; trackBy: trackByRow" [class.mine]="row.mine">
+              <th class="ao-col" scope="row">
+                <a class="ao-name" routerLink="/ao/{{ row.route }}">{{ row.name }}</a>
+                <span class="ao-sub">
+                  {{ row.region }}<ng-container *ngIf="row.mine"> &middot; your AO</ng-container>
+                </span>
+              </th>
+              <td
+                *ngFor="let cell of row.cells; let i = index; trackBy: trackByDate"
+                [class.today]="days[i].isToday"
+                [class.past]="cell.past"
+                [class.dimmed]="cell.dimmed">
+                <ng-container [ngSwitch]="cell.state">
+                  <ng-container *ngSwitchCase="'taken'">
+                    <a
+                      class="cell taken"
+                      *ngFor="let q of cell.qs"
+                      [class.me]="cell.mine && q.toLowerCase() === myName"
+                      routerLink="/pax/{{ q.toLowerCase() }}"
+                      [title]="utilService.normalizeName(q)">
+                      <app-pax-avatar [name]="q" [size]="24"></app-pax-avatar>
+                      <span class="name">{{ utilService.normalizeName(q) }}</span>
+                    </a>
+                  </ng-container>
+
+                  <ng-container *ngSwitchCase="'open'">
+                    <!-- the AO meets but nobody's signed up: a tap away from Slack -->
+                    <button
+                      type="button"
+                      class="cell open"
+                      *ngIf="!cell.past"
+                      [class.soon]="cell.soon"
+                      [attr.aria-label]="'Claim the Q at ' + row.name + ' on ' + days[i].full + ', opens Slack'"
+                      (click)="claim(cell)">
+                      <ion-icon name="add" class="plus" aria-hidden="true"></ion-icon>
+                      <ion-icon name="logo-slack" class="slack" aria-hidden="true"></ion-icon>
+                      <span class="rest">{{ cell.soon ? 'Needs a Q' : 'Open' }}</span>
+                      <span class="hover">Claim</span>
+                    </button>
+                    <span class="cell missed" *ngIf="cell.past">No Q</span>
+                  </ng-container>
+
+                  <span class="cell closed" *ngSwitchCase="'closed'" [title]="cell.text || 'Closed'">
+                    {{ cell.text || 'Closed' }}
+                  </span>
+                </ng-container>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Phones: the picked day as a list -->
+      <div class="day-list" *ngIf="!loading && rows.length > 0">
+        <div class="row" *ngFor="let item of dayRows; trackBy: trackByDayRow" [class.mine]="item.row.mine">
+          <div class="row-main">
+            <a class="t ao-name" routerLink="/ao/{{ item.row.route }}">{{ item.row.name }}</a>
+            <div class="d">{{ item.row.region }}</div>
+          </div>
+          <div class="row-end" [ngSwitch]="item.cell.state">
+            <ng-container *ngSwitchCase="'taken'">
+              <a
+                class="cell taken"
+                *ngFor="let q of item.cell.qs"
+                routerLink="/pax/{{ q.toLowerCase() }}">
+                <app-pax-avatar [name]="q" [size]="24"></app-pax-avatar>
+                <span class="name">{{ utilService.normalizeName(q) }}</span>
+              </a>
+            </ng-container>
+            <ng-container *ngSwitchCase="'open'">
               <button
                 type="button"
                 class="cell open"
-                [class.soon]="col.warning"
-                *ngIf="!col.closed && !col.taken && !col.transparent"
-                (click)="claim(col)">
-                <ion-icon name="logo-slack"></ion-icon>
-                {{ col.warning ? 'Needs a Q' : 'Open' }}
+                *ngIf="!item.cell.past"
+                [class.soon]="item.cell.soon"
+                (click)="claim(item.cell)">
+                <ion-icon name="logo-slack" aria-hidden="true"></ion-icon>
+                Claim the Q
               </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <ng-template #nothing>
-      <div class="empty">
-        <ion-icon name="search-outline"></ion-icon>
-        <p>Nothing on the line-up for "{{ filterText }}"</p>
+              <span class="cell missed" *ngIf="item.cell.past">No Q</span>
+            </ng-container>
+            <span class="cell closed" *ngSwitchCase="'closed'">{{ item.cell.text || 'Closed' }}</span>
+          </div>
+        </div>
+        <div class="empty-note" *ngIf="dayRows.length === 0">
+          Nothing on the line up for {{ days[selectedDay].full }}.
+        </div>
       </div>
-    </ng-template>
 
-    <div class="load-more">
-      <ion-button fill="outline" size="small" (click)="loadMore()">
-        Load {{ days }} more days
-        <ion-icon name="chevron-down" slot="end"></ion-icon>
-      </ion-button>
+      <div class="empty-note" *ngIf="!loading && rows.length === 0">
+        <ng-container *ngIf="filterText; else noLineup">
+          Nobody matching &ldquo;{{ filterText }}&rdquo; has a Q this week.
+          <button type="button" class="link" (click)="clearFilterText()">Clear the filter</button>
+        </ng-container>
+        <ng-template #noLineup>Nothing on the line up for this week yet.</ng-template>
+      </div>
+
+      <footer class="panel-foot legend">
+        <span class="key"><span class="swatch taken"></span>Has a Q</span>
+        <span class="key"><span class="swatch open"></span>Open</span>
+        <span class="key"><span class="swatch soon"></span>Needs a Q soon</span>
+        <span class="key"><span class="swatch closed"></span>Closed</span>
+        <span class="how">
+          Tap an open slot to claim it in Slack, or run
+          <a href="https://docs.google.com/document/d/1hPpxsF7Zi2frYCTAs4skRielxEF23XcSSdXpje-LMzM" target="_blank" rel="noopener">/post-q-sheet</a>
+          in the AO channel.
+        </span>
+      </footer>
+    </section>
+
+    <div class="panel empty-note" *ngIf="failed">
+      Couldn't load the line up.
+      <button type="button" class="link" (click)="retry()">Try again</button>
     </div>
   </div>
 </ion-content>

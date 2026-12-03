@@ -1,52 +1,180 @@
+// The sidebar's footer: who's signed in and his menu, or the way in.
+:host {
+  display: block;
+}
+
+.signin {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.signin-pitch {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+
+  strong {
+    display: block;
+    margin-bottom: 1px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+// a short window needs the room for the menu
+@media (max-height: 720px) {
+  .signin-pitch {
+    display: none;
+  }
+}
+
 .login-button {
-  --background: #333;
-  --color: #fff;
-  font-size: 16px;
-  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 42px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 15px var(--ion-font-family);
+  cursor: pointer;
+  transition: background-color 0.15s, transform 0.1s;
+
+  ion-icon {
+    font-size: 19px;
+  }
+
+  &:hover {
+    background: var(--accent-hover);
+  }
+
+  &:active {
+    transform: scale(0.985);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 }
 
 .user-info {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: 20px;
-  background-color: #eee;
-  transition: background-color 0.2s;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s;
 
   &:hover {
-    background-color: #ddd;
+    border-color: var(--line-hover);
   }
 
-  .user-profile {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-    flex: 1;
+  // the email still needs confirming
+  &.attention .user-sub {
+    color: var(--gold);
+    font-weight: 600;
+  }
+}
+
+.user-profile {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 4px;
+  border-radius: 9px;
+  color: var(--text);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  &:hover {
+    background: var(--surface-sunken);
   }
 
-  .user-avatar {
-    width: 32px;
-    height: 32px;
-  }
-
-  .user-name {
-    font-size: 16px;
-    color: #333;
-    font-weight: 500;
-  }
-
-  .menu-icon {
-    font-size: 20px;
-    color: #666;
-    cursor: pointer;
-    padding: 4px;
-    flex-shrink: 0;
+  &.static {
+    cursor: default;
 
     &:hover {
-      color: #333;
+      background: none;
     }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.user-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-3);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+.user-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-name,
+.user-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.user-sub {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.menu-icon {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--muted);
+  font-size: 20px;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+
+  &:hover {
+    background: var(--surface-sunken);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
   }
 }

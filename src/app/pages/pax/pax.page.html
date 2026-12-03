@@ -1,228 +1,303 @@
 <!-- comes first so the header and the page content both draw over it -->
 <app-care-bear-gym *ngIf="showCareBearGym"></app-care-bear-gym>
 
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button></ion-back-button>
       <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
     </ion-buttons>
-    <ion-title>
-      <div class="title-container">
-        <app-pax-avatar class="space-after" [name]="name"></app-pax-avatar>
-        {{ utilService.normalizeName(name) }}
-      </div>
-    </ion-title>
+    <ion-title>PAX profile</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content [class.over-care-bears]="showCareBearGym">
-  <ng-container *ngIf="allBds; else loading">
+  <div class="page" *ngIf="allBds; else loading">
+    <!-- stands in for the toolbar's back button on a wide window -->
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <button type="button" (click)="back()">
+        <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
+        Back
+      </button>
+      <span aria-hidden="true">/</span>
+      <span>PAX profile</span>
+    </nav>
 
-    <!-- empty state -->
-    <div class="empty-container" *ngIf="allBds.length === 0">
-      There doesn't seem to be a Boise HIM that goes by {{ utilService.normalizeName(name) }}
-    </div>
+    <!-- nobody by that name -->
+    <ng-container *ngIf="allBds.length === 0">
+      <header class="page-head">
+        <div>
+          <div class="eyebrow">PAX profile</div>
+          <h1>{{ displayName }}</h1>
+        </div>
+      </header>
+      <div class="panel empty-note">
+        There doesn't seem to be a Boise HIM that goes by {{ displayName }}.
+        Check the spelling, or find him with the search in the menu.
+      </div>
+    </ng-container>
 
-    <!-- cool year grid chart -->
-    <app-year-grid
-      [name]="name"
-      [bds]="allBds"
-      *ngIf="allBds.length > 0">
-    </app-year-grid>
+    <ng-container *ngIf="allBds.length > 0 && stats">
+      <!-- who this is -->
+      <header class="panel hero">
+        <app-pax-avatar class="hero-avatar" [name]="name" [size]="112"></app-pax-avatar>
+        <div class="hero-main">
+          <div class="eyebrow accent">
+            {{ isDoubleDowns ? 'Double downs since' : 'In the gloom since' }} {{ stats.firstBdDate }}
+          </div>
+          <h1>{{ displayName }}</h1>
+          <p class="sub">
+            First post at <a routerLink="/ao/{{ stats.firstAo }}">{{ stats.firstAo }}</a>
+            &middot; last seen {{ stats.lastBdDate }} at
+            <a routerLink="/ao/{{ stats.lastAo }}">{{ stats.lastAo }}</a>
+          </p>
+          <div class="hero-badges" *ngIf="badges.length > 0">
+            <span class="badge" *ngFor="let badge of badges" [ngClass]="badge.tone">{{ badge.text }}</span>
+          </div>
+        </div>
+        <div class="seg hero-seg" role="group" aria-label="Which posts to count" *ngIf="ddCount > 0">
+          <button
+            type="button"
+            [class.on]="!isDoubleDowns"
+            [attr.aria-pressed]="!isDoubleDowns"
+            (click)="setStatsType(BBType.BACKBLAST)">
+            Beatdowns <span class="n">{{ bdCount }}</span>
+          </button>
+          <button
+            type="button"
+            [class.on]="isDoubleDowns"
+            [attr.aria-pressed]="isDoubleDowns"
+            (click)="setStatsType(BBType.DOUBLEDOWN)">
+            Double downs <span class="n">{{ ddCount }}</span>
+          </button>
+        </div>
+      </header>
 
-    <div class="card-grid" *ngIf="stats">
-      <!-- general stats -->
-      <div class="card-container">
-        <ion-card>
-          <ion-card-header>
-            <div class="card-header-content">
-              <div>
-                <ion-card-title>{{ utilService.normalizeName(name) }}'s stats</ion-card-title>
-                <ion-card-subtitle>{{ statsSubtitle }}</ion-card-subtitle>
-              </div>
-              <ion-button
-                *ngIf="ddCount > 0"
-                fill="clear"
-                size="small"
-                class="toggle-button"
-                (click)="toggleStats()">
-                <ion-icon name="swap-horizontal-outline" slot="start"></ion-icon>
-                <span>{{ toggleButtonText }}</span>
-              </ion-button>
+      <!-- headline numbers -->
+      <section class="kpis" aria-label="Headline numbers">
+        <div class="kpi featured">
+          <div class="eyebrow accent">{{ isDoubleDowns ? 'Double downs' : 'Posts' }}</div>
+          <div class="n">{{ stats.posts | number }}</div>
+          <div class="s" *ngIf="perWeek > 0">{{ perWeek | number:'1.1-1' }} a week since {{ since }}</div>
+          <div class="s" *ngIf="perWeek === 0">since {{ since }}</div>
+        </div>
+        <div class="kpi">
+          <div class="eyebrow">Qs</div>
+          <div class="n">
+            {{ stats.qs | number }}<small *ngIf="stats.qs > 0"> {{ stats.qRate | percent }}</small>
+          </div>
+          <div class="s" *ngIf="stats.qs > 0">Q rate: led {{ stats.qRate | percent }} of his {{ postNoun }}</div>
+          <div class="s" *ngIf="stats.qs === 0">Has not been the Q yet</div>
+        </div>
+        <div class="kpi" *ngIf="stats.qs > 0">
+          <div class="eyebrow">Avg PAX as Q</div>
+          <div class="n">{{ stats.avgPaxAsQ | number:'1.0-2' }}</div>
+          <div class="s">PAX at a beatdown he leads</div>
+        </div>
+        <div class="kpi" *ngIf="stats.paxTally">
+          <div class="eyebrow">PAX tally</div>
+          <div class="n">{{ stats.paxTally | number }}</div>
+          <div class="s">unique PAX posted with</div>
+        </div>
+        <div class="kpi" *ngIf="favoriteAos">
+          <div class="eyebrow">AOs</div>
+          <div class="n">{{ favoriteAos.length }}</div>
+          <div class="s">most at <a routerLink="/ao/{{ stats.favoriteAo }}">{{ stats.favoriteAo }}</a></div>
+        </div>
+      </section>
+
+      <!-- the challenges he's in right now, and where he stands -->
+      <section class="panel" *ngIf="challenges.length > 0">
+        <div class="panel-head">
+          <div>
+            <h2>Active challenges</h2>
+            <p>Where {{ utilService.normalizeName(name) }} stands right now</p>
+          </div>
+          <a class="more" routerLink="/challenges">All challenges</a>
+        </div>
+        <div class="panel-body challenges">
+          <a class="challenge" *ngFor="let c of challenges" routerLink="/challenges/{{ c.id }}">
+            <span class="challenge-top">
+              <span class="challenge-name">{{ c.name }}</span>
+              <span class="challenge-rank" *ngIf="c.rank > 0"><strong>#{{ c.rank }}</strong> of {{ c.total }}</span>
+            </span>
+            <span class="challenge-score" *ngIf="!c.done">
+              <strong>{{ c.value }}</strong> {{ c.metricLabel }}<ng-container *ngIf="c.goal"> of {{ c.goal }}</ng-container>
+            </span>
+            <span class="challenge-score" *ngIf="c.done">{{ c.metricLabel }}</span>
+            <span class="challenge-track" *ngIf="c.goal" [class.complete]="c.pct >= 100" aria-hidden="true">
+              <span [style.width.%]="c.pct"></span>
+            </span>
+          </a>
+        </div>
+      </section>
+
+      <!-- the year, day by day -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Days in the gloom</h2>
+            <p>Every post, colored by AO. Pick a day to open its backblast.</p>
+          </div>
+        </div>
+        <app-year-grid [name]="name" [bds]="allBds"></app-year-grid>
+      </section>
+
+      <!-- where, with whom, and when -->
+      <div class="trio" [class.aos-open]="showMoreAos">
+        <section class="panel aos" *ngIf="favoriteAos">
+          <div class="panel-head">
+            <div>
+              <h2>Favorite AOs</h2>
+              <p>By total posts</p>
             </div>
-          </ion-card-header>
-          <ion-list class="stats-list">
-            <ion-item>
-              <ion-label class="ion-text-wrap">
-                <h2>Total Posts</h2>
-              </ion-label>
-              <span slot="end">{{ stats.posts }}</span>
-            </ion-item>
-            <ion-item>
-              <ion-label class="ion-text-wrap">
-                <h2>Total Qs</h2>
-              </ion-label>
-              <span slot="end" *ngIf="stats.qs > 0">
-                {{ stats.qs }} <strong>({{ stats.qRate | percent }})</strong>
-              </span>
-              <span *ngIf="stats.qs === 0">
-                Has not been the Q yet
-              </span>
-            </ion-item>
-            <ion-item *ngIf="stats.qs > 0">
-              <ion-label class="ion-text-wrap">
-                <h2>Avg Pax as Q</h2>
-              </ion-label>
-              <span slot="end">
-                {{ stats.avgPaxAsQ | number:'0.0-2' }}
-              </span>
-            </ion-item>
-            <ion-item *ngIf="stats.bestie" button (click)="showTopBesties()">
-              <ion-label class="ion-text-wrap">
-                <h2>Bestie <ion-icon name="information-circle-outline" size="small" class="info-icon"></ion-icon></h2>
-              </ion-label>
-              <span slot="end">
-                {{ stats.bestieCount }} {{ stats.bestieCount === 1 ? 'BD' : 'BDs' }} with
-                <a routerLink="/pax/{{stats.bestie}}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(stats.bestie) }}</a>
-              </span>
-            </ion-item>
-            <ion-item *ngIf="stats.paxTally">
-              <ion-label class="ion-text-wrap">
-                <h2>PAX Tally</h2>
-              </ion-label>
-              <span slot="end">
-                {{ stats.paxTally }} unique PAX
-              </span>
-            </ion-item>
-            <ion-item>
-              <ion-label class="ion-text-wrap">
-                <h2>{{ !stats.parentLabel || stats.parentIsPax ? 'Invited By' : 'Origin' }}</h2>
-              </ion-label>
-              <span class="centered" slot="end">
-                <ion-button
-                  *ngIf="allowChangeParent"
-                  color="dark"
-                  fill="clear"
-                  (click)="getParentSuggestions()"
-                >
-                  <ion-icon
-                    slot="icon-only"
-                    name="reload-sharp"
-                  ></ion-icon>
-                </ion-button>
-                <a
-                  *ngIf="stats.parentLabel && stats.parentIsPax"
-                  routerLink="/pax/{{stats.parentLabel}}"
-                >
+          </div>
+          <div class="ao-rows">
+            <div class="row" *ngFor="let ao of favoriteAos | slice:0:(showMoreAos ? favoriteAos.length : limit)">
+              <div class="row-main">
+                <div class="t">
+                  <i class="ao-dot" [style.background]="ao.color" aria-hidden="true"></i>
+                  <a routerLink="/ao/{{ ao.name }}">{{ ao.name }}</a>
+                </div>
+                <div class="share" aria-hidden="true"><span [style.width.%]="ao.width"></span></div>
+              </div>
+              <div class="row-end">
+                {{ ao.total }}
+                <div class="pct">{{ ao.share | percent }} of posts</div>
+              </div>
+            </div>
+          </div>
+          <!-- a short list would leave the panel hollow next to its neighbours -->
+          <p class="more-aos" *ngIf="favoriteAos.length < 3">
+            {{ favoriteAos.length === 1 ? 'One AO so far.' : 'Two AOs so far.' }}
+            Every AO runs a different beatdown, so the next one is worth the drive.
+          </p>
+          <div class="panel-foot" *ngIf="favoriteAos.length > limit">
+            <button type="button" class="link-btn" [attr.aria-expanded]="showMoreAos" (click)="showMoreAos = !showMoreAos">
+              {{ showMoreAos ? 'Show top ' + limit : 'Show all ' + favoriteAos.length }}
+            </button>
+          </div>
+        </section>
+
+        <section class="panel people">
+          <div class="panel-head">
+            <div>
+              <h2>People</h2>
+              <p>Who he posts with and how he got here</p>
+            </div>
+          </div>
+
+          <!-- the whole row opens the top besties, the name goes to that PAX -->
+          <div class="row tappable" *ngIf="stats.bestie" (click)="showTopBesties()">
+            <app-pax-avatar [name]="stats.bestie" [size]="40"></app-pax-avatar>
+            <div class="row-main">
+              <div class="k">Bestie</div>
+              <div class="t">
+                <a routerLink="/pax/{{ stats.bestie }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(stats.bestie) }}</a>
+              </div>
+              <div class="d">{{ stats.bestieCount }} {{ stats.bestieCount === 1 ? 'BD' : 'BDs' }} together</div>
+            </div>
+            <div class="row-end">
+              <button type="button" class="link-btn" (click)="showTopBesties(); $event.stopPropagation()">
+                Top {{ stats.topBesties?.length }}
+                <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+              </button>
+            </div>
+          </div>
+
+          <div class="row">
+            <app-pax-avatar
+              *ngIf="stats.parentLabel && stats.parentIsPax; else originIcon"
+              [name]="stats.parentLabel"
+              [size]="40">
+            </app-pax-avatar>
+            <ng-template #originIcon>
+              <span class="row-icon" aria-hidden="true"><ion-icon name="trail-sign-outline"></ion-icon></span>
+            </ng-template>
+            <div class="row-main">
+              <div class="k">{{ !stats.parentLabel || stats.parentIsPax ? 'Invited by' : 'Origin' }}</div>
+              <div class="t">
+                <a *ngIf="stats.parentLabel && stats.parentIsPax" routerLink="/pax/{{ stats.parentLabel }}">
                   {{ utilService.normalizeName(stats.parentLabel) }}
                 </a>
-                <span *ngIf="stats.parentLabel && !stats.parentIsPax">
-                  {{ stats.parentLabel }}
-                </span>
-                <ion-button
-                  *ngIf="!stats.parentLabel"
-                  color="primary"
-                  (click)="getParentSuggestions()"
-                >
-                  Set Parent
-                </ion-button>
-              </span>
-            </ion-item>
-            <ion-item *ngIf="stats.invited">
-              <ion-label class="ion-text-wrap">
-                <h2>PAX Invited</h2>
-              </ion-label>
-              <span slot="end">
-                <a routerLink="/family-tree" [queryParams]="{pax: name}">
-                  {{ stats.invited }} PAX<ng-container *ngIf="stats.familySize && stats.familySize > stats.invited"> (family of {{ stats.familySize }})</ng-container>
-                </a>
-              </span>
-            </ion-item>
-            <ion-item>
-              <ion-label class="ion-text-wrap">
-                <h2>First BD</h2>
-              </ion-label>
-              <span slot="end">{{ stats.firstBdDate }} at <a routerLink="/ao/{{stats.firstAo}}">{{ stats.firstAo }}</a></span>
-            </ion-item>
-            <ng-container *ngIf="stats.firstQDate">
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>First Q</h2>
-                </ion-label>
-                <span slot="end">
-                  <span slot="end">{{ stats.firstQDate }} at <a routerLink="/ao/{{stats.firstQAo}}">{{ stats.firstQAo }}</a></span>
-                </span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Most Recent Q</h2>
-                </ion-label>
-                <span slot="end">
-                  <span slot="end">{{ stats.lastQDate }} at <a routerLink="/ao/{{stats.lastQAo}}">{{ stats.lastQAo }}</a></span>
-                </span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Last Seen</h2>
-                </ion-label>
-                <span slot="end">{{ stats.lastBdDate }} at <a routerLink="/ao/{{stats.lastAo}}">{{ stats.lastAo }}</a></span>
-              </ion-item>
-            </ng-container>
-          </ion-list>
-        </ion-card>
-      </div>
+                <ng-container *ngIf="stats.parentLabel && !stats.parentIsPax">{{ stats.parentLabel }}</ng-container>
+                <span class="unset" *ngIf="!stats.parentLabel">Not set yet</span>
+              </div>
+            </div>
+            <div class="row-end">
+              <button
+                type="button"
+                class="icon-btn"
+                *ngIf="allowChangeParent"
+                aria-label="Change who invited him"
+                title="Change who invited him"
+                (click)="getParentSuggestions()">
+                <ion-icon name="reload-sharp" aria-hidden="true"></ion-icon>
+              </button>
+              <button type="button" class="set-btn" *ngIf="!stats.parentLabel" (click)="getParentSuggestions()">
+                Set parent
+              </button>
+            </div>
+          </div>
 
-      <!-- favorite aos -->
-      <div class="card-container">
-        <ion-card>
-          <ion-card-header>
-            <ion-card-title>Favorite AOs</ion-card-title>
-            <ion-card-subtitle>By total posts</ion-card-subtitle>
-          </ion-card-header>
-          <ion-list>
-            <ion-item *ngFor="let ao of favoriteAos | slice:0:(showMoreAos ? favoriteAos!.length : limit)">
-              <ion-label class="ion-text-wrap">
-                <h2>
-                  <a routerLink="/ao/{{ ao.name }}">{{ ao.name }}</a>
-                </h2>
-                <p *ngIf="stats.posts">{{ ao.total / stats.posts | percent }} of posts</p>
-              </ion-label>
-              <strong slot="end">{{ ao.total }} {{ ao.total === 1 ? 'beatdown' : 'beatdowns' }}</strong>
-            </ion-item>
-            <ion-button
-              *ngIf="favoriteAos && favoriteAos.length > limit"
-              class="show-more has-more"
-              fill="clear"
-              expand="block"
-              (click)="showMoreAos = !showMoreAos"
-            >
-              <ng-container *ngIf="!showMoreAos; else showLess">
-                Show all {{ favoriteAos.length }}
+          <a class="row" routerLink="/family-tree" [queryParams]="{pax: name}">
+            <span class="row-icon" aria-hidden="true"><ion-icon name="git-branch-outline"></ion-icon></span>
+            <div class="row-main">
+              <div class="k">PAX invited</div>
+              <div class="t" *ngIf="stats.invited">
+                {{ stats.invited }} PAX<ng-container *ngIf="stats.familySize && stats.familySize > stats.invited"> (family of {{ stats.familySize }})</ng-container>
+              </div>
+              <div class="t unset" *ngIf="!stats.invited">None yet</div>
+            </div>
+            <div class="row-end go">
+              Family tree
+              <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+            </div>
+          </a>
+
+          <div class="panel-foot foot-links">
+            <a routerLink="/bestie-web" [queryParams]="{pax: name}">Bestie web</a>
+            <a *ngIf="stats.bestie" [routerLink]="['/vs', name, stats.bestie.toLowerCase()]">Head to head with {{ utilService.normalizeName(stats.bestie) }}</a>
+            <a *ngIf="!stats.bestie" routerLink="/vs">Head to head</a>
+          </div>
+        </section>
+
+        <section class="panel firsts">
+          <div class="panel-head">
+            <div>
+              <h2>Firsts and lasts</h2>
+              <p>From day one to the latest post</p>
+            </div>
+          </div>
+          <ol class="steps">
+            <li *ngFor="let step of timeline" [class.pending]="!!step.pending">
+              <div class="k">{{ step.label }}</div>
+              <ng-container *ngIf="!step.pending; else pendingStep">
+                <a class="t" routerLink="/backblasts/{{ step.backblastId }}">{{ step.date }}</a>
+                <div class="d">
+                  at <a routerLink="/ao/{{ step.ao }}">{{ step.ao }}</a><ng-container *ngIf="step.ago"> &middot; {{ step.ago }}</ng-container>
+                </div>
               </ng-container>
-            </ion-button>
-          </ion-list>
-        </ion-card>
+              <ng-template #pendingStep>
+                <div class="t">{{ step.pending }}</div>
+              </ng-template>
+            </li>
+          </ol>
+        </section>
       </div>
-    </div>
 
-    <app-backblast-grid [backblasts]="recentBds">
-
-    </app-backblast-grid>
-
-  </ng-container>
+      <app-backblast-grid [backblasts]="recentBds"></app-backblast-grid>
+    </ng-container>
+  </div>
 </ion-content>
 
 <!-- loading spinner -->
 <ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
-    <ion-spinner></ion-spinner>
+  <div class="page">
+    <div class="spinner-container">
+      <h2>Loading...</h2>
+      <ion-spinner></ion-spinner>
+    </div>
   </div>
-</ng-template>
-
-<!-- show less button text -->
-<ng-template #showLess>
-  Show less
 </ng-template>

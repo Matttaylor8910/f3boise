@@ -1,24 +1,36 @@
-<ng-container *ngIf="!known; else loggedIn">
-  <ion-button
-    class="login-button"
-    color="primary"
-    (click)="openLoginModal()">
+<!-- Nobody yet: say what signing in gets you -->
+<div class="signin" *ngIf="!known; else loggedIn">
+  <p class="signin-pitch">
+    <strong>Make it yours</strong>
+    Your streak, AOs and open Q slots.
+  </p>
+  <button type="button" class="login-button" (click)="openLoginModal()">
+    <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
     Sign in
-  </ion-button>
-</ng-container>
+  </button>
+</div>
 
 <ng-template #loggedIn>
-  <div class="user-info">
-    <div class="user-profile" (click)="goToPaxPage($event)">
-      <ion-avatar class="user-avatar">
-        <img [src]="photoURL || '/assets/f3.jpg'" [alt]="displayName" />
-      </ion-avatar>
-      <span class="user-name">{{ displayName }}</span>
-    </div>
-    <ion-icon
-      name="ellipsis-horizontal"
+  <div class="user-info" [class.attention]="unverified">
+    <a
+      class="user-profile"
+      [class.static]="!profileUrl"
+      [attr.href]="profileUrl"
+      [attr.aria-label]="profileUrl ? displayName + ', your profile' : null"
+      (click)="goToPaxPage($event)">
+      <img class="user-avatar" [src]="photoURL || '/assets/f3.jpg'" alt="" />
+      <span class="user-text">
+        <span class="user-name">{{ displayName }}</span>
+        <span class="user-sub">{{ statusLine }}</span>
+      </span>
+    </a>
+    <button
+      type="button"
       class="menu-icon"
+      aria-label="Account menu"
+      aria-haspopup="menu"
       (click)="showUserMenu($event)">
-    </ion-icon>
+      <ion-icon name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+    </button>
   </div>
 </ng-template>

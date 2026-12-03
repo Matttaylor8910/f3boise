@@ -180,3 +180,35 @@ export interface ChallengeLeaderboardEntry {
   // Scores on the challenge's custom metrics, by metric id
   custom?: {[metricId: string]: number};
 }
+/** Which of the three Fs (or service) an event is mostly about. */
+export type F3EventCategory = 'fitness'|'fellowship'|'faith'|'service'|'other';
+
+/**
+ * Something on the region's calendar that isn't a regular beatdown: a
+ * convergence, a CSAUP, a 2nd F lunch, a service project.
+ *
+ * Times are Boise wall-clock strings rather than timestamps: every event
+ * happens here, and a string reads the same on a phone that's travelling.
+ */
+export interface F3Event {
+  id?: string;
+  title: string;
+  description?: string;
+  location?: string;
+  /** 'YYYY-MM-DDTHH:mm', or just 'YYYY-MM-DD' for an all-day event. */
+  start: string;
+  /** Same shape as start. For all-day events this is the last day, inclusive. */
+  end?: string;
+  allDay?: boolean;
+  category?: F3EventCategory;
+  /** Sign-up page, preblast, or anywhere else with more detail. */
+  link?: string;
+  /** Email (or uid) of the PAX who posted it; 'gcal' for imported events. */
+  createdBy: string;
+  /** F3 name of the PAX who posted it. */
+  createdByName?: string;
+  createdAt?: any;
+  updatedAt?: any;
+  /** Set on events brought over from the old Google Calendar. */
+  source?: 'gcal';
+}

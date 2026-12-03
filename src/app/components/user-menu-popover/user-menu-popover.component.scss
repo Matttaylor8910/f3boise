@@ -1,30 +1,116 @@
-:root {
-  --user-menu-popover-width: 280px;
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--text);
 }
 
-ion-list {
-  margin: 0;
-  padding: 0;
-  min-width: var(--user-menu-popover-width);
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 4px;
+  padding: 8px 8px 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.who-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--surface-3);
+}
+
+.who-text {
+  min-width: 0;
+}
+
+.who-name,
+.who-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.who-sub {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-}
+  min-height: 42px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: 500 14px var(--ion-font-family);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s;
 
-ion-item {
-  --min-height: 48px;
-  --padding-start: 16px;
-  --padding-end: 16px;
+  ion-icon {
+    flex: none;
+    font-size: 18px;
+    color: var(--muted);
+  }
 
-  ion-label {
-    white-space: nowrap;
-    overflow: visible;
-    text-overflow: clip;
-    margin: 0;
+  .item-text {
     flex: 1;
+    min-width: 0;
+    line-height: 1.3;
+
+    small {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--muted);
+    }
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--surface-sunken);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  &.warn ion-icon {
+    color: var(--gold);
   }
 }
 
-// Force popover width using ::ng-deep
-::ng-deep .user-menu-popover {
-  --width: var(--user-menu-popover-width) !important;
-  --min-width: var(--user-menu-popover-width) !important;
+.divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--line-soft);
+}
+
+// The popover itself lives outside this component
+::ng-deep ion-popover.user-menu-popover {
+  --width: 272px;
+  --min-width: 272px;
+  --backdrop-opacity: 0.12;
 }

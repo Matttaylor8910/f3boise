@@ -1,11 +1,11 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <ion-back-button></ion-back-button>
       <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
     </ion-buttons>
-    <ion-title>{{ displayName || 'Loading...' }}</ion-title>
+    <ion-title>{{ headline || 'Loading...' }}</ion-title>
     <ion-buttons slot="end">
       <ion-button [routerLink]="kotterRoute">Kotter</ion-button>
     </ion-buttons>
@@ -13,414 +13,389 @@
 </ion-header>
 
 <ion-content>
-  <app-date-range-picker
-    [selectedRange]="selectedRange"
-    (rangeChange)="onDateRangeChange($event)">
-  </app-date-range-picker>
-
-  <div *ngIf="aoStats; else loading">
-
-    <!-- cool year grid chart (attendance heatmap), like the PAX page -->
-    <app-year-grid
-      [bds]="yearGridBds"
-      *ngIf="yearGridBds && yearGridBds.length > 0">
-    </app-year-grid>
-
-    <ng-container *ngIf="aoStats.totalBeatdowns > 0; else empty">
-      <!-- ao stats -->
-      <div class="card-grid wide">
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title>{{ displayName }} stats</ion-card-title>
-            </ion-card-header>
-            <ion-list class="stats-list">
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Total {{ bbShort }}s</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.totalBeatdowns }} <strong>({{ aoStats.totalPosts }} posts)</strong>
-                </span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Avg Attendance</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.averageAttendance | number:'0.1-1' }} PAX per {{ bbSingular }}
-                </span>
-              </ion-item>
-              <ion-item *ngIf="aoStats.record">
-                <ion-label class="ion-text-wrap">
-                  <h2>Record Attendance</h2>
-                </ion-label>
-                <span slot="end">
-                  <a routerLink="/backblasts/{{ aoStats.record.backblastId }}">{{ aoStats.record.count }} PAX</a>&nbsp;{{ aoStats.record.relativeDate }}<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.record.aoRoute }}">{{ aoStats.record.ao }}</a></ng-container>
-                </span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>PAX Tally</h2>
-                </ion-label>
-                <span slot="end">{{ aoStats.totalUniquePax }} unique PAX</span>
-              </ion-item>
-              <ion-item>
-                <ion-label class="ion-text-wrap">
-                  <h2>Q Tally</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.totalUniqueQs }} unique Qs
-                  <strong *ngIf="aoStats.totalUniquePax > 0">
-                    ({{ aoStats.totalUniqueQs / aoStats.totalUniquePax | percent }} of PAX)
-                  </strong>
-                </span>
-              </ion-item>
-              <ion-item *ngIf="aoStats.totalFngs > 0">
-                <ion-label class="ion-text-wrap">
-                  <h2>FNGs Welcomed</h2>
-                </ion-label>
-                <span slot="end">{{ aoStats.totalFngs }} FNG{{ aoStats.totalFngs === 1 ? '' : 's' }}</span>
-              </ion-item>
-              <ion-item *ngIf="aoStats.topQ">
-                <ion-label class="ion-text-wrap">
-                  <h2>Top Q</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.topQ.qs }} Q{{ aoStats.topQ.qs === 1 ? '' : 's' }} by
-                  <a routerLink="/pax/{{ aoStats.topQ.name }}">{{ utilService.normalizeName(aoStats.topQ.name) }}</a>
-                </span>
-              </ion-item>
-              <ion-item *ngIf="aoStats.topDuo" button (click)="showTopDuos()">
-                <ion-label class="ion-text-wrap">
-                  <h2>Dynamic Duo <ion-icon name="information-circle-outline" size="small" class="info-icon"></ion-icon></h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.topDuo.count }} {{ bbShort }}s together:
-                  <a routerLink="/pax/{{ aoStats.topDuo.name1 }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(aoStats.topDuo.name1) }}</a>
-                  &amp;
-                  <a routerLink="/pax/{{ aoStats.topDuo.name2 }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(aoStats.topDuo.name2) }}</a>
-                </span>
-              </ion-item>
-              <ion-item *ngIf="aoStats.firstBd">
-                <ion-label class="ion-text-wrap">
-                  <h2>First {{ bbShort }}</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.firstBd.relativeDate }}<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.firstBd.aoRoute }}">{{ aoStats.firstBd.ao }}</a></ng-container>
-                </span>
-              </ion-item>
-              <ion-item *ngIf="aoStats.lastBd">
-                <ion-label class="ion-text-wrap">
-                  <h2>Most Recent {{ bbShort }}</h2>
-                </ion-label>
-                <span slot="end">
-                  {{ aoStats.lastBd.relativeDate }}<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.lastBd.aoRoute }}">{{ aoStats.lastBd.ao }}</a></ng-container>
-                </span>
-              </ion-item>
-            </ion-list>
-          </ion-card>
-        </div>
-
-        <!-- most popular aos, the region analog of the PAX page's favorite aos -->
-        <div class="card-container" *ngIf="popularAos.length > 1">
-          <ion-card>
-            <ion-card-header>
-              <ion-card-title>Most Popular AOs</ion-card-title>
-              <ion-card-subtitle>By total {{ bbPlural }}</ion-card-subtitle>
-            </ion-card-header>
-            <ion-list>
-              <ion-item *ngFor="let ao of popularAos | slice:0:(showMorePopularAos ? popularAos.length : limit)">
-                <ion-label class="ion-text-wrap">
-                  <h2><a routerLink="/ao/{{ ao.route }}">{{ ao.name }}</a></h2>
-                  <p>{{ ao.avgAttendance | number:'0.1-1' }} PAX per {{ bbSingular }}</p>
-                </ion-label>
-                <strong slot="end">{{ ao.bds }} {{ ao.bds === 1 ? bbSingular : bbPlural }}</strong>
-              </ion-item>
-              <ion-button
-                *ngIf="popularAos.length > limit"
-                class="show-more has-more"
-                fill="clear"
-                expand="block"
-                (click)="showMorePopularAos = !showMorePopularAos"
-              >
-                <ng-container *ngIf="!showMorePopularAos; else showLess">
-                  Show all {{ popularAos.length }}
-                </ng-container>
-              </ion-button>
-            </ion-list>
-          </ion-card>
-        </div>
+  <div class="page">
+    <!-- who this page is about, the way back up, and the stretch of time -->
+    <header class="page-head">
+      <div class="head-text">
+        <nav class="eyebrow crumbs" aria-label="Breadcrumb">
+          <ng-container *ngFor="let crumb of crumbs">
+            <a [routerLink]="crumb.link">{{ crumb.label }}</a>
+            <span class="sep" aria-hidden="true">/</span>
+          </ng-container>
+          <span class="here">{{ scopeLabel }}</span>
+        </nav>
+        <h1>{{ headline }}</h1>
+        <p class="sub">
+          <strong>{{ rangeLabel }}</strong>
+          <ng-container *ngIf="aoStats && aoStats.totalBeatdowns > 0">
+            <ng-container *ngIf="multiAo && popularAos.length > 1"> &middot; {{ popularAos.length }} AOs</ng-container>
+            &middot; {{ aoStats.totalBeatdowns | number }} {{ aoStats.totalBeatdowns === 1 ? bbSingular : bbPlural }}
+          </ng-container>
+        </p>
       </div>
-
-      <!-- snapshot row: q depth + day-of-week heatmap -->
-      <div class="snapshot-grid">
-        <ion-card class="snapshot-card snapshot-q-depth">
-          <ion-card-header>
-            <ion-card-title>Q Depth per AO</ion-card-title>
-            <ion-card-subtitle>
-              Of the regulars at each AO (showed up to ⅓ of workouts in 90 days), what share Q'd at least half their fair share? Low depth means a site is propped up by a small handful of contributors — key-man risk.
-            </ion-card-subtitle>
-          </ion-card-header>
-          <ion-card-content>
-            <app-q-depth-chart [data]="qDepthRows"></app-q-depth-chart>
-          </ion-card-content>
-        </ion-card>
-
-        <ion-card class="snapshot-card snapshot-dow">
-          <ion-card-header>
-            <ion-card-title>Day-of-Week Attendance</ion-card-title>
-            <ion-card-subtitle>
-              Average PAX per AO per day of week, trailing 90 days. Darker cells mean higher average attendance.
-            </ion-card-subtitle>
-          </ion-card-header>
-          <ion-card-content>
-            <app-day-of-week-heatmap [data]="dowRows"></app-day-of-week-heatmap>
-          </ion-card-content>
-        </ion-card>
+      <div class="actions">
+        <a class="head-link" [routerLink]="kotterRoute">
+          Kotter report
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+        <app-date-range-picker
+          [selectedRange]="selectedRange"
+          (rangeChange)="onDateRangeChange($event)">
+        </app-date-range-picker>
       </div>
+    </header>
 
-      <div class="card-grid wide">
-        <!-- leaderboard -->
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <div class="card-header-content">
-                <div>
-                  <ion-card-title>Leaderboard</ion-card-title>
-                  <ion-card-subtitle>Posted at the most {{ bbShort }}s</ion-card-subtitle>
+    <ng-container *ngIf="aoStats; else loading">
+      <ng-container *ngIf="aoStats.totalBeatdowns > 0; else empty">
+
+        <!-- headline numbers -->
+        <section class="kpis" [class.five]="aoStats.totalFngs === 0" aria-label="Headline numbers">
+          <div class="kpi featured">
+            <span class="eyebrow accent">{{ bbPlural }}</span>
+            <span class="n">{{ aoStats.totalBeatdowns | number }}</span>
+            <span class="s">{{ aoStats.totalPosts | number }} posts</span>
+          </div>
+          <div class="kpi">
+            <span class="eyebrow">Avg attendance</span>
+            <span class="n">{{ aoStats.averageAttendance | number:'1.1-1' }}</span>
+            <span class="s">PAX per {{ bbSingular }}</span>
+          </div>
+          <div class="kpi" *ngIf="aoStats.record">
+            <span class="eyebrow">Record</span>
+            <span class="n">{{ aoStats.record.count | number }} <small>PAX</small></span>
+            <span class="s clip">
+              <a routerLink="/backblasts/{{ aoStats.record.backblastId }}">{{ aoStats.record.relativeDate }}</a>
+              <ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.record.aoRoute }}">{{ aoStats.record.ao }}</a></ng-container>
+            </span>
+          </div>
+          <div class="kpi">
+            <span class="eyebrow">Unique PAX</span>
+            <span class="n">{{ aoStats.totalUniquePax | number }}</span>
+            <span class="s">posted at least once</span>
+          </div>
+          <div class="kpi">
+            <span class="eyebrow">Unique Qs</span>
+            <span class="n">{{ aoStats.totalUniqueQs | number }}</span>
+            <span class="s" *ngIf="aoStats.totalUniquePax > 0">
+              {{ aoStats.totalUniqueQs / aoStats.totalUniquePax | percent }} of PAX have led
+            </span>
+            <span class="meter" *ngIf="aoStats.totalUniquePax > 0" aria-hidden="true">
+              <i [style.width.%]="100 * aoStats.totalUniqueQs / aoStats.totalUniquePax"></i>
+            </span>
+          </div>
+          <div class="kpi" *ngIf="aoStats.totalFngs > 0">
+            <span class="eyebrow">FNGs</span>
+            <span class="n">{{ aoStats.totalFngs | number }}</span>
+            <span class="s">welcomed to the gloom</span>
+          </div>
+        </section>
+
+        <!-- the people and dates behind the numbers -->
+        <section class="panel facts" aria-label="Highlights">
+          <div class="fact" *ngIf="aoStats.topQ">
+            <span class="eyebrow">Top Q</span>
+            <div class="fact-body">
+              <app-pax-avatar [name]="aoStats.topQ.name" [size]="40"></app-pax-avatar>
+              <div class="fact-text">
+                <div class="t">
+                  <a routerLink="/pax/{{ aoStats.topQ.name }}" (click)="rememberBbType()">{{ utilService.normalizeName(aoStats.topQ.name) }}</a>
                 </div>
-                <ion-button
-                  fill="clear"
-                  size="small"
-                  class="toggle-button"
-                  (click)="toggleLeaderboardView()">
-                  <ion-icon
-                    [name]="leaderboardViewByBdsPerWeek ? 'time-outline' : 'bar-chart-outline'"
-                    slot="start">
-                  </ion-icon>
-                  <span>{{ leaderboardViewByBdsPerWeek ? 'BDs per week' : 'Total BDs' }}</span>
-                </ion-button>
+                <div class="d">Led {{ aoStats.topQ.qs | number }} {{ aoStats.topQ.qs === 1 ? bbSingular : bbPlural }}</div>
               </div>
-            </ion-card-header>
-            <ion-list>
+            </div>
+          </div>
+          <div class="fact" *ngIf="aoStats.topDuo">
+            <span class="eyebrow">Dynamic duo</span>
+            <div class="fact-body">
+              <span class="pair">
+                <app-pax-avatar [name]="aoStats.topDuo.name1" [size]="40"></app-pax-avatar>
+                <app-pax-avatar [name]="aoStats.topDuo.name2" [size]="40"></app-pax-avatar>
+              </span>
+              <div class="fact-text">
+                <div class="t">
+                  <a routerLink="/pax/{{ aoStats.topDuo.name1 }}" (click)="rememberBbType()">{{ utilService.normalizeName(aoStats.topDuo.name1) }}</a>
+                  &amp;
+                  <a routerLink="/pax/{{ aoStats.topDuo.name2 }}" (click)="rememberBbType()">{{ utilService.normalizeName(aoStats.topDuo.name2) }}</a>
+                </div>
+                <div class="d">
+                  {{ aoStats.topDuo.count | number }} {{ bbShort }}s together &middot;
+                  <button type="button" class="text-btn" (click)="showTopDuos()">Top {{ topDuos.length }} duos</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="fact" *ngIf="aoStats.firstBd">
+            <span class="eyebrow">First {{ bbShort }}</span>
+            <div class="fact-body">
+              <span class="glyph" aria-hidden="true"><ion-icon name="flag-outline"></ion-icon></span>
+              <div class="fact-text">
+                <div class="t">
+                  <a routerLink="/backblasts/{{ aoStats.firstBd.backblastId }}">{{ aoStats.firstBd.relativeDate }}</a>
+                </div>
+                <div class="d">
+                  {{ aoStats.firstBd.count }} PAX<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.firstBd.aoRoute }}">{{ aoStats.firstBd.ao }}</a></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="fact" *ngIf="aoStats.lastBd">
+            <span class="eyebrow">Most recent {{ bbShort }}</span>
+            <div class="fact-body">
+              <span class="glyph" aria-hidden="true"><ion-icon name="time-outline"></ion-icon></span>
+              <div class="fact-text">
+                <div class="t">
+                  <a routerLink="/backblasts/{{ aoStats.lastBd.backblastId }}">{{ aoStats.lastBd.relativeDate }}</a>
+                </div>
+                <div class="d">
+                  {{ aoStats.lastBd.count }} PAX<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.lastBd.aoRoute }}">{{ aoStats.lastBd.ao }}</a></ng-container>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </ng-container>
+
+      <!-- attendance heatmap: the whole history, with its own year picker -->
+      <section class="panel" *ngIf="yearGridBds && yearGridBds.length > 0">
+        <div class="panel-head">
+          <div>
+            <h2>Attendance</h2>
+            <p>How many PAX posted each day. It keeps its own year, whatever range is picked above.</p>
+          </div>
+        </div>
+        <app-year-grid [bds]="yearGridBds"></app-year-grid>
+      </section>
+
+      <ng-container *ngIf="aoStats.totalBeatdowns > 0">
+        <!-- the boards: AOs (when there is more than one), who posts, who leads -->
+        <div class="boards" [class.three]="popularAos.length > 1">
+
+          <!-- most popular aos, the region analog of the PAX page's favorite aos -->
+          <section class="panel board ao-board" *ngIf="popularAos.length > 1">
+            <div class="board-head">
+              <h2>Most popular AOs</h2>
+              <p class="board-sub">By total {{ bbPlural }}</p>
+            </div>
+            <div class="board-list" [class.open]="showMorePopularAos">
+              <a
+                class="row ao-row"
+                *ngFor="let ao of popularAos | slice:0:(showMorePopularAos ? popularAos.length : limit); let i = index"
+                routerLink="/ao/{{ ao.route }}">
+                <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
+                <span class="row-main">
+                  <span class="t">{{ ao.name }}</span>
+                  <span class="share" aria-hidden="true"><i [style.width.%]="ao.share * 100"></i></span>
+                  <span class="d">{{ ao.avgAttendance | number:'1.1-1' }} PAX per {{ bbSingular }}</span>
+                </span>
+                <span class="row-end">
+                  <span class="m">{{ ao.bds | number }}</span>
+                  <span class="u">{{ bbShort }}{{ ao.bds === 1 ? '' : 's' }}</span>
+                </span>
+              </a>
+            </div>
+            <div class="panel-foot" *ngIf="popularAos.length > limit">
+              <button type="button" class="text-btn" [attr.aria-expanded]="showMorePopularAos" (click)="showMorePopularAos = !showMorePopularAos">
+                {{ showMorePopularAos ? 'Show top ' + limit : 'Show all ' + popularAos.length }}
+              </button>
+            </div>
+          </section>
+
+          <!-- leaderboard -->
+          <section class="panel board">
+            <div class="board-head">
+              <h2>Leaderboard</h2>
+              <p class="board-sub">
+                {{ leaderboardViewByBdsPerWeek ? 'Posts the most often' : 'Posted at the most ' + bbShort + 's' }}
+              </p>
+              <div class="seg sm" role="group" aria-label="Rank the leaderboard by">
+                <button type="button" [class.on]="!leaderboardViewByBdsPerWeek" [attr.aria-pressed]="!leaderboardViewByBdsPerWeek" (click)="leaderboardViewByBdsPerWeek && toggleLeaderboardView()">Total</button>
+                <button type="button" [class.on]="leaderboardViewByBdsPerWeek" [attr.aria-pressed]="leaderboardViewByBdsPerWeek" (click)="!leaderboardViewByBdsPerWeek && toggleLeaderboardView()">Per week</button>
+              </div>
+            </div>
+            <div class="board-list" [class.open]="showMoreLeaderboard">
               <app-pax-list-item
-                *ngFor="let pax of leaderboard; let i = index"
+                *ngFor="let pax of leaderboard; let i = index; trackBy: trackByName"
                 [pax]="pax"
                 [index]="i"
                 [showMore]="showMoreLeaderboard"
                 [subtext]="leaderboardViewByBdsPerWeek ?
-                  (pax.bds + ' ' + (pax.bds === 1 ? bbSingular : bbPlural)) :
-                  (pax.bdsPerWeek | number:'0.0-2') + ' ' + (pax.bdsPerWeek === 1 ? bbSingular : bbPlural) + ' per week'"
+                  ((pax.bds | number) + ' ' + (pax.bds === 1 ? bbSingular : bbPlural)) :
+                  ((pax.bdsPerWeek | number:'1.0-2') + ' per week')"
                 [metric]="leaderboardViewByBdsPerWeek ?
-                  ((pax.bdsPerWeek | number:'0.0-2') + ' ' + (pax.bdsPerWeek === 1 ? bbSingular : bbPlural) + ' per week') :
-                  (pax.bds + ' ' + (pax.bds === 1 ? bbSingular : bbPlural))"
-                (click)="goToPaxPage(pax.name)">
+                  ((pax.bdsPerWeek | number:'1.0-2') || '0') :
+                  ((pax.bds | number) || '0')"
+                [unit]="leaderboardViewByBdsPerWeek ? 'per week' : (pax.bds === 1 ? bbShort : bbShort + 's')"
+                (click)="rememberBbType()">
               </app-pax-list-item>
+            </div>
+            <div
+              class="panel-foot more-foot"
+              [class.has-4]="leaderboard.length > 3"
+              [class.has-more]="leaderboard.length > limit">
+              <button type="button" class="text-btn" [attr.aria-expanded]="showMoreLeaderboard" (click)="showMoreLeaderboard = !showMoreLeaderboard">
+                {{ showMoreLeaderboard ? 'Show fewer' : 'Show all ' + (leaderboard.length | number) }}
+              </button>
+            </div>
+          </section>
 
-              <ion-button
-                class="show-more"
-                [class.has-4]="leaderboard.length > 3"
-                [class.has-more]="leaderboard.length > limit"
-                fill="clear"
-                expand="block"
-                (click)="showMoreLeaderboard = !showMoreLeaderboard"
-              >
-                <ng-container *ngIf="!showMoreLeaderboard; else showLess">
-                  Show all {{ leaderboard.length }}
-                </ng-container>
-              </ion-button>
-            </ion-list>
-          </ion-card>
-        </div>
-
-        <!-- top qs -->
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <div class="card-header-content">
-                <div>
-                  <ion-card-title>Top Qs</ion-card-title>
-                  <ion-card-subtitle>Takes the Q the most<ng-container *ngIf="qListMinBds > 1">, among PAX with {{ qListMinBds }}+ posts</ng-container></ion-card-subtitle>
-                </div>
-                <ion-button
-                  fill="clear"
-                  size="small"
-                  class="toggle-button"
-                  (click)="toggleTopQsView()">
-                  <ion-icon
-                    [name]="topQsViewByPercentage ? 'pie-chart-outline' : 'bar-chart-outline'"
-                    slot="start">
-                  </ion-icon>
-                  <span>{{ topQsViewByPercentage ? 'Percentage' : 'Total BDs (Qd)' }}</span>
-                </ion-button>
+          <!-- the Q board: top qs, bottom qs, and has not been the Q -->
+          <section class="panel board">
+            <div class="board-head">
+              <h2>Q board</h2>
+              <div class="seg sm tabs" role="group" aria-label="Which Q list">
+                <button
+                  type="button"
+                  *ngFor="let tab of qTabs"
+                  [class.on]="qTab === tab.key"
+                  [attr.aria-pressed]="qTab === tab.key"
+                  (click)="setQTab(tab.key)">
+                  {{ tab.label }}
+                </button>
               </div>
-            </ion-card-header>
-            <ion-list>
-              <app-pax-list-item
-                *ngFor="let q of topQs; let i = index"
-                [pax]="q"
-                [index]="i"
-                [showMore]="showMoreTop"
-                [subtext]="topQsViewByPercentage ?
-                  ('Led ' + q.qs + ' / ' + q.bds) :
-                  ('Led ' + q.qs + ' / ' + q.bds + ' (' + (q.qRate | percent) + ')')"
-                [metric]="topQsViewByPercentage ?
-                  ((q.qRate | percent) || '0%') :
-                  (q.qs + ' ' + (q.qs === 1 ? bbSingular : bbPlural))"
-                (click)="goToPaxPage(q.name)">
-              </app-pax-list-item>
-
-              <ion-button
-                class="show-more"
-                [class.has-4]="topQs.length > 3"
-                [class.has-more]="topQs.length > limit"
-                fill="clear"
-                expand="block"
-                (click)="showMoreTop = !showMoreTop"
-              >
-                <ng-container *ngIf="!showMoreTop; else showLess">
-                  Show all {{ topQs.length }}
-                </ng-container>
-              </ion-button>
-            </ion-list>
-          </ion-card>
-        </div>
-
-        <!-- bottom qs -->
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <div class="card-header-content">
-                <div>
-                  <ion-card-title>Bottom Qs</ion-card-title>
-                  <ion-card-subtitle>Takes the Q the least<ng-container *ngIf="qListMinBds > 1">, among PAX with {{ qListMinBds }}+ posts</ng-container></ion-card-subtitle>
+              <p class="board-sub" [ngSwitch]="qTab">
+                <ng-container *ngSwitchCase="'top'">Takes the Q the most</ng-container>
+                <ng-container *ngSwitchCase="'bottom'">Takes the Q the least</ng-container>
+                <ng-container *ngSwitchCase="'none'">Has not been the Q</ng-container>
+              </p>
+              <ng-container [ngSwitch]="qTab">
+                <div class="seg sm" role="group" aria-label="Rank Top Qs by" *ngSwitchCase="'top'">
+                  <button type="button" [class.on]="!topQsViewByPercentage" [attr.aria-pressed]="!topQsViewByPercentage" (click)="topQsViewByPercentage && toggleTopQsView()">Total</button>
+                  <button type="button" [class.on]="topQsViewByPercentage" [attr.aria-pressed]="topQsViewByPercentage" (click)="!topQsViewByPercentage && toggleTopQsView()">Q rate</button>
                 </div>
-                <ion-button
-                  fill="clear"
-                  size="small"
-                  class="toggle-button"
-                  (click)="toggleBottomQsView()">
-                  <ion-icon
-                    [name]="bottomQsViewByPercentage ? 'pie-chart-outline' : 'bar-chart-outline'"
-                    slot="start">
-                  </ion-icon>
-                  <span>{{ bottomQsViewByPercentage ? 'Percentage' : 'Total BDs (Qd)' }}</span>
-                </ion-button>
-              </div>
-            </ion-card-header>
-            <ion-list>
-              <app-pax-list-item
-                *ngFor="let q of bottomQs; let i = index"
-                [pax]="q"
-                [index]="i"
-                [showMore]="showMoreBottom"
-                [subtext]="bottomQsViewByPercentage ?
-                  ('Led ' + q.qs + ' / ' + q.bds) :
-                  ('Led ' + q.qs + ' / ' + q.bds + ' (' + (q.qRate | percent) + ')')"
-                [metric]="bottomQsViewByPercentage ?
-                  ((q.qRate | percent) || '0%') :
-                  (q.qs + ' ' + (q.qs === 1 ? bbSingular : bbPlural))"
-                (click)="goToPaxPage(q.name)">
-              </app-pax-list-item>
-
-              <ion-button
-                class="show-more"
-                [class.has-4]="bottomQs.length > 3"
-                [class.has-more]="bottomQs.length > limit"
-                fill="clear"
-                expand="block"
-                (click)="showMoreBottom = !showMoreBottom"
-              >
-                <ng-container *ngIf="!showMoreBottom; else showLess">
-                  Show all {{ bottomQs.length }}
-                </ng-container>
-              </ion-button>
-            </ion-list>
-          </ion-card>
-        </div>
-
-        <!-- no qs -->
-        <div class="card-container">
-          <ion-card>
-            <ion-card-header>
-              <div class="card-header-content">
-                <div>
-                  <ion-card-title>Has not been the Q</ion-card-title>
-                  <ion-card-subtitle>Lead 0 {{ bbPlural }}</ion-card-subtitle>
+                <div class="seg sm" role="group" aria-label="Rank Bottom Qs by" *ngSwitchCase="'bottom'">
+                  <button type="button" [class.on]="!bottomQsViewByPercentage" [attr.aria-pressed]="!bottomQsViewByPercentage" (click)="bottomQsViewByPercentage && toggleBottomQsView()">Total</button>
+                  <button type="button" [class.on]="bottomQsViewByPercentage" [attr.aria-pressed]="bottomQsViewByPercentage" (click)="!bottomQsViewByPercentage && toggleBottomQsView()">Q rate</button>
                 </div>
-                <ion-button
-                  fill="clear"
-                  size="small"
-                  class="toggle-button"
-                  (click)="toggleNoQsView()">
-                  <ion-icon
-                    [name]="noQsViewByLastBd ? 'calendar-outline' : 'bar-chart-outline'"
-                    slot="start">
-                  </ion-icon>
-                  <span>{{ noQsViewByLastBd ? 'Last BD' : 'Total BDs' }}</span>
-                </ion-button>
-              </div>
-            </ion-card-header>
-            <ion-list>
-              <app-pax-list-item
-                *ngFor="let q of noQs; let i = index"
-                [pax]="q"
-                [index]="i"
-                [showMore]="showMoreNoQs"
-                [subtext]="noQsViewByLastBd ?
-                  (q.bds + ' ' + (q.bds === 1 ? bbSingular : bbPlural)) :
-                  ('Last ' + bbShort + ' was ' + (q.lastBdRelativeDate || ''))"
-                [metric]="noQsViewByLastBd ?
-                  ('Last ' + bbShort + ' was ' + (q.lastBdRelativeDate || '')) :
-                  (q.bds + ' ' + (q.bds === 1 ? bbSingular : bbPlural))"
-                (click)="goToPaxPage(q.name)">
-              </app-pax-list-item>
+                <div class="seg sm" role="group" aria-label="Rank PAX who have not Q'd by" *ngSwitchCase="'none'">
+                  <button type="button" [class.on]="!noQsViewByLastBd" [attr.aria-pressed]="!noQsViewByLastBd" (click)="noQsViewByLastBd && toggleNoQsView()">Total</button>
+                  <button type="button" [class.on]="noQsViewByLastBd" [attr.aria-pressed]="noQsViewByLastBd" (click)="!noQsViewByLastBd && toggleNoQsView()">Last {{ bbShort }}</button>
+                </div>
+              </ng-container>
+            </div>
 
-              <ion-button
-                class="show-more"
-                [class.has-4]="noQs.length > 3"
-                [class.has-more]="noQs.length > limit"
-                fill="clear"
-                expand="block"
-                (click)="showMoreNoQs = !showMoreNoQs"
-              >
-                <ng-container *ngIf="!showMoreNoQs; else showLess">
-                  Show all {{ noQs.length }}
-                </ng-container>
-              </ion-button>
-            </ion-list>
-          </ion-card>
+            <div class="board-list" [class.open]="showMoreQs" [ngSwitch]="qTab">
+              <!-- top qs -->
+              <ng-container *ngSwitchCase="'top'">
+                <app-pax-list-item
+                  *ngFor="let q of topQs; let i = index; trackBy: trackByName"
+                  [pax]="q"
+                  [index]="i"
+                  [showMore]="showMoreQs"
+                  [subtext]="topQsViewByPercentage ?
+                    ('Led ' + q.qs + ' of ' + q.bds) :
+                    ('Led ' + q.qs + ' of ' + q.bds + ' · ' + (q.qRate | percent))"
+                  [metric]="topQsViewByPercentage ? ((q.qRate | percent) || '0%') : ((q.qs | number) || '0')"
+                  [unit]="topQsViewByPercentage ? 'Q rate' : (q.qs === 1 ? 'Q' : 'Qs')"
+                  (click)="rememberBbType()">
+                </app-pax-list-item>
+              </ng-container>
+              <!-- bottom qs -->
+              <ng-container *ngSwitchCase="'bottom'">
+                <app-pax-list-item
+                  *ngFor="let q of bottomQs; let i = index; trackBy: trackByName"
+                  [pax]="q"
+                  [index]="i"
+                  [showMore]="showMoreQs"
+                  [subtext]="bottomQsViewByPercentage ?
+                    ('Led ' + q.qs + ' of ' + q.bds) :
+                    ('Led ' + q.qs + ' of ' + q.bds + ' · ' + (q.qRate | percent))"
+                  [metric]="bottomQsViewByPercentage ? ((q.qRate | percent) || '0%') : ((q.qs | number) || '0')"
+                  [unit]="bottomQsViewByPercentage ? 'Q rate' : (q.qs === 1 ? 'Q' : 'Qs')"
+                  (click)="rememberBbType()">
+                </app-pax-list-item>
+              </ng-container>
+              <!-- no qs -->
+              <ng-container *ngSwitchCase="'none'">
+                <app-pax-list-item
+                  *ngFor="let q of noQs; let i = index; trackBy: trackByName"
+                  [pax]="q"
+                  [index]="i"
+                  [showMore]="showMoreQs"
+                  [subtext]="noQsViewByLastBd ?
+                    ((q.bds | number) + ' ' + (q.bds === 1 ? bbSingular : bbPlural)) :
+                    ('Last ' + bbShort + ' ' + (q.lastBdRelativeDate || ''))"
+                  [metric]="noQsViewByLastBd ? (q.lastBdRelativeDate || '') : ((q.bds | number) || '0')"
+                  [unit]="noQsViewByLastBd ? 'last ' + bbShort : (q.bds === 1 ? bbShort : bbShort + 's')"
+                  (click)="rememberBbType()">
+                </app-pax-list-item>
+              </ng-container>
+              <div class="empty-note" *ngIf="qList.length === 0">
+                {{ qTab === 'none' ? 'Every PAX here has taken the Q.' : 'Nobody ranks on this list for this range.' }}
+              </div>
+            </div>
+            <div
+              class="panel-foot more-foot"
+              [class.has-4]="qList.length > 3"
+              [class.has-more]="qList.length > limit"
+              [class.has-note]="qTab !== 'none' && qListMinBds > 1">
+              <button type="button" class="text-btn" [attr.aria-expanded]="showMoreQs" (click)="showMoreQs = !showMoreQs">
+                {{ showMoreQs ? 'Show fewer' : 'Show all ' + (qList.length | number) }}
+              </button>
+              <span class="note" *ngIf="qTab !== 'none' && qListMinBds > 1">Only PAX with {{ qListMinBds }}+ posts rank here</span>
+            </div>
+          </section>
         </div>
-      </div>
+
+        <!-- snapshot row: day-of-week heatmap + q depth, always the last 90 days -->
+        <div class="split snapshot">
+          <section class="panel" [ngClass]="multiAo ? 'main' : 'half'">
+            <div class="panel-head">
+              <div>
+                <h2>Day-of-week attendance</h2>
+                <p>Average PAX {{ multiAo ? 'per AO ' : '' }}on each day of the week.</p>
+              </div>
+              <span class="badge">Last 90 days</span>
+            </div>
+            <div class="panel-body grow">
+              <app-day-of-week-heatmap [data]="dowRows"></app-day-of-week-heatmap>
+            </div>
+          </section>
+
+          <section class="panel" [ngClass]="multiAo ? 'side' : 'half'">
+            <div class="panel-head">
+              <div>
+                <h2>Q depth</h2>
+                <p>
+                  Of the regulars (posted at a third of the workouts), the share who Q'd at least
+                  half their fair share. Low depth means a few PAX carry the Q sheet.
+                </p>
+              </div>
+              <span class="badge">Last 90 days</span>
+            </div>
+            <div class="panel-body grow">
+              <app-q-depth-chart [data]="qDepthRows"></app-q-depth-chart>
+            </div>
+          </section>
+        </div>
+      </ng-container>
     </ng-container>
+
+    <!-- recent backblasts -->
+    <app-backblast-grid
+      [backblasts]="recentBds"
+      [dayFilter]="true"
+      [limit]="20"
+    ></app-backblast-grid>
   </div>
-
-  <!-- recent backblasts -->
-  <app-backblast-grid
-    [backblasts]="recentBds"
-    [dayFilter]="true"
-    [limit]="20"
-  ></app-backblast-grid>
-
 </ion-content>
 
-<!-- loading spinner -->
+<!-- loading: the head is already up, so hold the shape of what's coming -->
 <ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
+  <div class="kpis skeleton" aria-hidden="true">
+    <div class="kpi" *ngFor="let i of [0, 1, 2, 3, 4, 5]"><span class="bone w40"></span><span class="bone big"></span><span class="bone w70"></span></div>
+  </div>
+  <div class="panel loading-panel" role="status">
     <ion-spinner></ion-spinner>
+    <span>Counting {{ bbPlural }}&hellip;</span>
   </div>
 </ng-template>
 
 <!-- empty state -->
 <ng-template #empty>
-  <div class="empty-container">
-    No data for AO "{{ displayName }}"
+  <div class="panel empty-note">
+    <ng-container *ngIf="selectedRange.startDate || selectedRange.endDate; else never">
+      No {{ bbPlural }} here in this range. Try a wider one, or all time.
+    </ng-container>
+    <ng-template #never>No {{ bbPlural }} logged here yet.</ng-template>
   </div>
-</ng-template>
-
-<!-- show less button text -->
-<ng-template #showLess>
-  Show less
 </ng-template>

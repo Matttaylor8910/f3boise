@@ -1,0 +1,59 @@
+<div class="ms" role="document">
+  <div class="ms-rays" aria-hidden="true">
+    <span *ngFor="let angle of rays" [style.transform]="'rotate(' + angle + 'deg)'"></span>
+  </div>
+
+  <button type="button" class="ms-close" (click)="dismiss()" aria-label="Close">
+    <ion-icon name="close" aria-hidden="true"></ion-icon>
+  </button>
+
+  <div class="ms-top">
+    <div class="ms-eyebrow">Milestone &middot; {{ dateLabel }}</div>
+
+    <div class="ms-medal" aria-hidden="true">
+      <span class="ms-num">{{ milestone }}</span>
+      <span class="ms-unit">Beatdowns</span>
+    </div>
+
+    <h1>
+      <button type="button" class="ms-name" (click)="openPax()">{{ displayName }}</button>
+    </h1>
+    <p class="ms-headline">
+      <span class="sr-only">Hit {{ milestone }} beatdowns. </span>{{ headline }}
+      <span class="ms-title" *ngIf="title">{{ title }}</span>
+    </p>
+  </div>
+
+  <section class="ms-circle" *ngIf="circle.length > 0" aria-label="Who was there">
+    <div class="ms-circle-head">
+      <span>In the circle</span>
+      <span>{{ circleCount }} PAX<ng-container *ngIf="viewerWasThere"> &middot; you were there</ng-container></span>
+    </div>
+    <div class="ms-faces">
+      <app-pax-avatar
+        *ngFor="let name of circle; let first = first"
+        [name]="name"
+        [size]="38"
+        [class.star]="first"
+        [title]="utilService.normalizeName(name)">
+      </app-pax-avatar>
+      <span class="ms-more" *ngIf="circleMore > 0">+{{ circleMore }}</span>
+    </div>
+  </section>
+
+  <div class="ms-facts" *ngIf="facts.length > 0">
+    <div class="ms-fact" *ngFor="let fact of facts">
+      <span class="v">{{ fact.value }}</span>
+      <span class="l">{{ fact.label }}</span>
+    </div>
+  </div>
+
+  <div class="ms-actions">
+    <button type="button" class="ms-primary" (click)="openBackblast()">
+      {{ here ? 'Back to the backblast' : 'Open the backblast' }}
+    </button>
+    <button type="button" class="ms-share" (click)="share()" aria-label="Share">
+      <ion-icon name="share-outline" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+</div>

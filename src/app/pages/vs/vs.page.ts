@@ -106,6 +106,15 @@ export class VsPage implements OnInit {
     return 'Head to Head';
   }
 
+  /** The big heading: the matchup once there is one. */
+  get headline(): string {
+    if (this.bothSelected && !this.samePaxSelected) {
+      return `${this.utilService.normalizeName(this.name1!)} vs ${
+          this.utilService.normalizeName(this.name2!)}`;
+    }
+    return 'Pick two HIMs';
+  }
+
   private resolveName(param?: string): string|undefined {
     if (!param) return undefined;
     return this.namesByLower.get(decodeURIComponent(param).toLowerCase());

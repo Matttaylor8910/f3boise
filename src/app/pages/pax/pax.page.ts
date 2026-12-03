@@ -1,10 +1,14 @@
+import {Location} from '@angular/common';
 import {Component, NgZone} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {ActionSheetButton, ActionSheetController, ModalController} from '@ionic/angular';
 import {BestiesGridComponent} from 'src/app/components/besties-grid/besties-grid.component';
 import {BackblastService} from 'src/app/services/backblast.service';
+import {ChallengeStanding, ChallengeStandingsService} from 'src/app/services/challenge-standings.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
+import {aoColor} from 'src/app/util/ao-colors';
+import * as moment from 'moment';
 import {Backblast, BBType, Pax, PaxOrigin} from 'types';
 
 interface PaxStats {
@@ -36,7 +40,33 @@ interface PaxStats {
 interface AoStats {
   name: string;
   total: number;
+  /** Share of this PAX's posts, 0-1. */
+  share?: number;
+  /** Bar length next to their most-visited AO, 0-100. */
+  width?: number;
+  color?: string;
 }
+
+interface Badge {
+  text: string;
+  tone: ''|'accent'|'gold'|'green';
+}
+
+/** One stop on the firsts-and-lasts timeline. */
+interface TimelineStep {
+  label: string;
+  date?: string;
+  ago?: string;
+  ao?: string;
+  backblastId?: string;
+  /** Hasn't happened yet, e.g. no first Q. */
+  pending?: string;
+}
+
+const POST_MILESTONES = [1000, 750, 500, 250, 100, 50, 25];
+const Q_MILESTONES = [250, 100, 50, 25, 10];
+/** Posted within this many days counts as still showing up. */
+const ACTIVE_DAYS = 30;
 
 /**
  * PAX whose pages get a confetti celebration on every visit, and the
@@ -59,8 +89,17 @@ const CARE_BEAR_PAX = new Set(['blade']);
 export class PaxPage {
   name: string;
 
+  readonly BBType = BBType;
   statsType = BBType.BACKBLAST;
+  bdCount = 0;
   ddCount = 0;
+
+  badges: Badge[] = [];
+  timeline: TimelineStep[] = [];
+  /** "Jul 2024", the month of the first post on record. */
+  since = '';
+  /** Average posts a week from the first post to the last, 0 if too new. */
+  perWeek = 0;
 
   readonly limit = 5;
   showMoreAos = false;
@@ -77,9 +116,11 @@ export class PaxPage {
       private readonly route: ActivatedRoute,
       private readonly backblastService: BackblastService,
       private readonly paxService: PaxService,
+      private readonly challengeStandingsService: ChallengeStandingsService,
       private readonly actionSheetController: ActionSheetController,
       private readonly modalController: ModalController,
       private readonly zone: NgZone,
+      private readonly location: Location,
   ) {
     this.name = this.route.snapshot.params['name']?.toLowerCase();
 
@@ -89,7 +130,21 @@ export class PaxPage {
     localStorage.removeItem('BBTYPE');
   }
 
+  /** The running challenges this PAX is in, with where he stands. */
+  challenges: ChallengeStanding[] = [];
+
+  private async loadChallenges() {
+    try {
+      this.challenges =
+          await this.challengeStandingsService.getActiveStandings(this.name);
+    } catch {
+      // the profile stands without them
+      this.challenges = [];
+    }
+  }
+
   ionViewDidEnter() {
+    this.loadChallenges();
     this.calculatePaxStats(this.statsType);
     this.determineShowDDButton();
     this.maybeCelebrate();
@@ -153,32 +208,33 @@ export class PaxPage {
     return CARE_BEAR_PAX.has(this.name);
   }
 
-  get statsSubtitle(): string {
-    return this.statsType === BBType.DOUBLEDOWN ? 'Double downs' :
-                                                  'All-time beatdowns';
+  get isDoubleDowns(): boolean {
+    return this.statsType === BBType.DOUBLEDOWN;
   }
 
-  get toggleButtonText(): string {
-    if (this.statsType === BBType.BACKBLAST && this.ddCount > 0) {
-      return `Show ${this.ddCount} Double Down${this.ddCount === 1 ? '' : 's'}`;
-    }
+  /** Lowercase noun for what is being counted, to drop into sentences. */
+  get postNoun(): string {
+    return this.isDoubleDowns ? 'double downs' : 'beatdowns';
+  }
 
-    if (this.statsType === BBType.DOUBLEDOWN && this.stats) {
-      return `Show beatdowns`;
-    }
+  get displayName(): string {
+    return this.utilService.normalizeName(this.name);
+  }
 
-    return '';
+  /** The toolbar's back button is hidden on a wide window; this stands in. */
+  back() {
+    this.location.back();
+  }
+
+  setStatsType(type: BBType) {
+    if (type === this.statsType) return;
+    this.statsType = type;
+    this.calculatePaxStats(type);
   }
 
   get allowChangeParent(): boolean {
     return !!this.stats && !!this.stats.parentLabel &&
         location.href.includes('?reset');
-  }
-
-  toggleStats() {
-    this.statsType = this.statsType === BBType.BACKBLAST ? BBType.DOUBLEDOWN :
-                                                           BBType.BACKBLAST;
-    this.calculatePaxStats(this.statsType);
   }
 
   async calculatePaxStats(type: BBType) {
@@ -245,10 +301,17 @@ export class PaxPage {
 
     this.favoriteAos =
         Array.from(aoCount.values()).sort((a, b) => b.total - a.total);
+    const mostPosts = this.favoriteAos[0].total;
+    for (const ao of this.favoriteAos) {
+      ao.share = ao.total / data.length;
+      ao.width = Math.max(2, (ao.total / mostPosts) * 100);
+      ao.color = aoColor(ao.name);
+    }
 
     // sort besties and pick your top one
     const sorted = Array.from(besties.entries()).sort(([, a], [, b]) => b - a);
-    const [[bestie, bestieCount]] = sorted;
+    // someone who has only ever posted alone has no bestie
+    const [bestie, bestieCount] = sorted[0] ?? [];
 
     // Store top 10 besties for the modal
     const topBesties =
@@ -282,12 +345,81 @@ export class PaxPage {
       avgPaxAsQ: qCount === 0 ? 0 : totalPaxAsQ / qCount,
       topBesties,
     };
+
+    const firstBd = data[data.length - 1];
+    const lastBd = data[0];
+    const firstQ = [...data].reverse().find(bd => bd.qs.includes(this.name));
+    const lastQ = data.find(bd => bd.qs.includes(this.name));
+
+    this.since = moment(firstBd.date).format('MMM YYYY');
+    // a rate means nothing off a handful of posts or a couple of weeks
+    const weeks = moment(lastBd.date).diff(moment(firstBd.date), 'days') / 7;
+    this.perWeek = data.length >= 5 && weeks >= 2 ? data.length / weeks : 0;
+
+    const firstLabel = type === BBType.DOUBLEDOWN ? 'First double down' :
+                                                    'First beatdown';
+    this.timeline = [
+      this.toStep(firstLabel, firstBd),
+      firstQ ? this.toStep('First Q', firstQ) :
+               {label: 'First Q', pending: 'Has not been the Q yet'},
+      ...(lastQ && lastQ !== firstQ ?
+              [this.toStep('Most recent Q', lastQ)] :
+              []),
+      this.toStep('Last seen', lastBd),
+    ];
+    this.badges = this.buildBadges(data.length, qCount, lastBd, type);
+  }
+
+  private toStep(label: string, bd: Backblast): TimelineStep {
+    const days = moment().startOf('day').diff(moment(bd.date), 'days');
+    return {
+      label,
+      date: this.utilService.getRelativeDate(bd.date),
+      // the relative date already says today, yesterday or the weekday
+      ago: days >= 7 ? moment(bd.date).fromNow() : undefined,
+      ao: bd.ao,
+      backblastId: bd.id,
+    };
+  }
+
+  /** Small flags for the hero, all read off the posts already loaded. */
+  private buildBadges(
+      posts: number, qs: number, lastBd: Backblast, type: BBType): Badge[] {
+    const badges: Badge[] = [];
+    const noun = type === BBType.DOUBLEDOWN ? 'double downs' : 'posts';
+
+    const postMilestone = POST_MILESTONES.find(n => posts >= n);
+    if (postMilestone) {
+      badges.push({text: `${postMilestone}+ ${noun}`, tone: 'gold'});
+    }
+
+    const qMilestone = Q_MILESTONES.find(n => qs >= n);
+    if (qMilestone) {
+      badges.push({text: `${qMilestone}+ Qs`, tone: 'accent'});
+    } else if (qs > 0) {
+      badges.push({text: 'Has Q\'d', tone: 'accent'});
+    } else {
+      badges.push({text: 'Yet to Q', tone: ''});
+    }
+
+    if (type === BBType.BACKBLAST) {
+      const days = moment().startOf('day').diff(moment(lastBd.date), 'days');
+      badges.push(
+          days <= ACTIVE_DAYS ?
+              {text: 'Posting lately', tone: 'green'} :
+              {text: `Last seen ${moment(lastBd.date).fromNow()}`, tone: ''});
+    }
+
+    return badges;
   }
 
   async determineShowDDButton() {
-    const dds = await this.backblastService.getBackblastsForPax(
-        this.name, BBType.DOUBLEDOWN);
+    const [bds, dds] = await Promise.all([
+      this.backblastService.getBackblastsForPax(this.name, BBType.BACKBLAST),
+      this.backblastService.getBackblastsForPax(this.name, BBType.DOUBLEDOWN),
+    ]);
 
+    this.bdCount = bds.length;
     this.ddCount = dds.length;
   }
 

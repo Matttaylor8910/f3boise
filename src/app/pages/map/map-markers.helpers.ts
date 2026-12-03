@@ -25,7 +25,12 @@ export interface MarkerSpec {
   days: AoDay[];
   /** Tints the pin red to flag a closure on the next scheduled date. */
   closedNextDate?: boolean;
+  /** The AO open in the side panel: outlined, and drawn over its neighbours. */
+  selected?: boolean;
 }
+
+/** The app's accent, for the picked pin's outline. */
+const SELECTED_STROKE = '#ff7a3d';
 
 /**
  * Builds a callout SVG marker: one colored pill per active day, with a
@@ -38,6 +43,8 @@ export function buildAoMarkerOptions(spec: MarkerSpec):
     google.maps.MarkerOptions {
   const activeDays = spec.days.filter(d => d.event);
   const closed = !!spec.closedNextDate;
+  const selected = !!spec.selected;
+  const zIndex = selected ? 1000 : undefined;
 
   if (activeDays.length === 0) {
     const SIZE = 32, CARET_H = 7, totalH = SIZE + CARET_H;
@@ -46,7 +53,8 @@ export function buildAoMarkerOptions(spec: MarkerSpec):
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${
         SIZE}" height="${totalH}">
   <circle cx="${cx}" cy="${cx}" r="${cx - 1.5}" fill="${
-        fill}" stroke="white" stroke-width="2"
+        fill}" stroke="${selected ? SELECTED_STROKE : 'white'}" stroke-width="${
+        selected ? 3 : 2}"
           style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.25))"/>
   <text x="${cx}" y="${cx + 5}" font-size="18" font-weight="700" fill="white"
         text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,sans-serif">+</text>
@@ -55,6 +63,7 @@ export function buildAoMarkerOptions(spec: MarkerSpec):
 </svg>`;
     return {
       title: spec.name,
+      zIndex,
       icon: {
         url: 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg),
         scaledSize: new google.maps.Size(SIZE, totalH),
@@ -71,11 +80,13 @@ export function buildAoMarkerOptions(spec: MarkerSpec):
 
   return {
     title: spec.name,
+    zIndex,
     icon: {
       url: buildPillMarkerSvgUri(
           activeDays,
           {boxW, boxH, totalH, PILL_W, PILL_H, PAD, GAP, CARET_H},
           closed,
+          selected,
           ),
       scaledSize: new google.maps.Size(boxW, totalH),
       anchor: new google.maps.Point(boxW / 2, totalH),
@@ -95,7 +106,8 @@ interface PillDimensions {
 }
 
 function buildPillMarkerSvgUri(
-    activeDays: AoDay[], dim: PillDimensions, closed: boolean): string {
+    activeDays: AoDay[], dim: PillDimensions, closed: boolean,
+    selected = false): string {
   const {boxW, boxH, totalH, PILL_W, PILL_H, PAD, GAP} = dim;
 
   const pills = activeDays
@@ -117,8 +129,9 @@ function buildPillMarkerSvgUri(
                     .join('');
 
   const boxFill = closed ? '#fff0f0' : 'white';
-  const boxStroke = closed ? '#e53935' : '#ccc';
-  const caretFill = closed ? '#e53935' : '#ccc';
+  const boxStroke = selected ? SELECTED_STROKE : closed ? '#e53935' : '#ccc';
+  const caretFill = boxStroke;
+  const strokeW = selected ? 2.5 : 1.5;
   const caretInnerFill = closed ? '#fff0f0' : 'white';
 
   const cx = boxW / 2;
@@ -130,7 +143,7 @@ function buildPillMarkerSvgUri(
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${
       boxW}" height="${totalH}">
   <rect width="${boxW}" height="${boxH}" rx="6" fill="${boxFill}" stroke="${
-      boxStroke}" stroke-width="1.5"
+      boxStroke}" stroke-width="${strokeW}"
         style="filter:drop-shadow(0 2px 4px rgba(0,0,0,0.18))"/>
   ${pills}
   <path d="${caretOuter}" fill="${caretFill}"/>

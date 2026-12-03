@@ -1,388 +1,482 @@
-<ion-header>
+<ion-header class="wide-hide">
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
-    <ion-title>{{ pax ? 'Home' : 'F3 Boise' }}</ion-title>
+    <ion-title>Today</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
-  <ng-container *ngIf="loaded; else loading">
+  <div class="page">
+    <header class="page-head">
+      <div class="head-text">
+        <div class="eyebrow accent">{{ todayLabel }}</div>
+        <h1 *ngIf="pax">{{ greeting }}, {{ utilService.normalizeName(pax.name) }}.</h1>
+        <h1 *ngIf="!pax">Today in F3 Boise</h1>
+        <p class="sub" *ngIf="loaded && upcomingGroups.length > 0">
+          <ng-container *ngFor="let g of upcomingGroups; let last = last">
+            <strong>{{ g.count }}</strong>
+            {{ g.day === 'today' ? 'still to come today' : (g.count === 1 ? 'beatdown tomorrow' : 'beatdowns tomorrow') }}
+            <ng-container *ngIf="g.open > 0">
+              (<strong class="open">{{ g.open }}</strong> {{ g.open === 1 ? 'needs' : 'need' }} a Q)
+            </ng-container>
+            <ng-container *ngIf="!last"> &middot; </ng-container>
+          </ng-container>
+        </p>
+        <p class="sub" *ngIf="loaded && upcomingGroups.length === 0">Nothing on the calendar today or tomorrow.</p>
+      </div>
+      <div class="actions">
+        <a class="head-link" *ngIf="pax" routerLink="/pax/{{ pax.name.toLowerCase() }}">
+          Your full stats
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+        <a class="head-link" routerLink="/tomorrow">
+          Tomorrow's workouts
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
+    </header>
 
-    <!-- ===== the viewer's own corner of the page ===== -->
-    <ng-container *ngIf="pax && personalLoaded && myWeek; else claimPax">
-      <div class="personal">
-        <div class="personal-header">
-          <app-pax-avatar [name]="pax.name" [size]="44"></app-pax-avatar>
-          <div class="personal-title">
-            <p class="eyebrow">Welcome back</p>
-            <h1>{{ utilService.normalizeName(pax.name) }}</h1>
-          </div>
-          <ion-button fill="clear" size="small" routerLink="/pax/{{ pax.name.toLowerCase() }}">
-            Full stats
-            <ion-icon name="arrow-forward" slot="end"></ion-icon>
-          </ion-button>
-        </div>
+    <ng-container *ngIf="loaded; else loading">
 
-        <div class="stat-tile-row personal-tiles">
-          <div class="stat-tile">
-            <div class="stat-value">{{ myWeek.postsThisYear }}</div>
-            <div class="stat-label">Posts</div>
-            <div class="stat-sub">this year</div>
+      <!-- ===== the viewer's own corner of the page ===== -->
+      <ng-container *ngIf="pax && personalLoaded && myWeek; else claimPax">
+        <!-- their year at a glance -->
+        <section class="kpis" [attr.aria-label]="'Your ' + year">
+          <div class="kpi">
+            <span class="eyebrow">Posts in {{ year }}</span>
+            <span class="n">{{ myWeek.postsThisYear }}</span>
+            <span class="s">beatdowns you made it to</span>
           </div>
-          <div class="stat-tile">
-            <div class="stat-value">{{ myWeek.qsThisYear }}</div>
-            <div class="stat-label">Qs</div>
-            <div class="stat-sub">this year</div>
+          <div class="kpi">
+            <span class="eyebrow">Qs led</span>
+            <span class="n">{{ myWeek.qsThisYear }}</span>
+            <span class="s">in {{ year }}</span>
           </div>
-          <div class="stat-tile">
-            <div class="stat-value">{{ myWeek.streakWeeks }}</div>
-            <div class="stat-label">Week streak</div>
-            <div class="stat-sub">{{ myWeek.streakWeeks === 1 ? 'week' : 'weeks' }} in a row with a post</div>
+          <div class="kpi featured">
+            <span class="eyebrow accent">Week streak</span>
+            <span class="n">{{ myWeek.streakWeeks }}</span>
+            <span class="s">{{ myWeek.streakWeeks === 1 ? 'week' : 'weeks' }} in a row with a post</span>
           </div>
-          <div class="stat-tile">
-            <div class="stat-value last-seen">{{ myWeek.lastSeen }}</div>
-            <div class="stat-label">Last seen</div>
-            <div class="stat-sub" *ngIf="myWeek.lastAo">
-              at <a routerLink="/ao/{{ myWeek.lastAoRoute }}">{{ myWeek.lastAo }}</a>
-            </div>
+          <div class="kpi">
+            <span class="eyebrow">Last post</span>
+            <span class="n word">{{ myWeek.lastSeen }}</span>
+            <span class="s">
+              <ng-container *ngIf="myWeek.lastAo; else noPost">
+                at <a routerLink="/ao/{{ myWeek.lastAoRoute }}">{{ myWeek.lastAo }}</a>
+              </ng-container>
+              <ng-template #noPost>Your first one is waiting</ng-template>
+            </span>
           </div>
-        </div>
+        </section>
 
         <div class="my-aos" *ngIf="myAos.length > 0">
-          <span class="my-aos-label">Your AOs</span>
-          <ion-chip *ngFor="let ao of myAos" (click)="goToAo(ao.name)">
-            <ion-label>{{ ao.normalizedName }}</ion-label>
-          </ion-chip>
+          <span class="eyebrow">Your AOs</span>
+          <button type="button" class="ao-pill" *ngFor="let ao of myAos" (click)="goToAo(ao.name)">
+            {{ ao.normalizedName }}
+          </button>
         </div>
 
-        <div class="tiles">
+        <div class="split">
           <!-- the rest of today and tomorrow, filtered to where they post -->
-          <ion-card class="tile" *ngIf="upcomingMine.length > 0">
-            <ion-card-header>
-              <ion-card-title>Up next at your AOs</ion-card-title>
-              <ion-card-subtitle>Set your alarm</ion-card-subtitle>
-            </ion-card-header>
-            <ion-list>
-              <ng-container *ngFor="let day of upcomingMine">
-                <ion-item-divider class="day-divider">
-                  <ion-label>{{ day.label }}</ion-label>
-                </ion-item-divider>
-                <ion-item *ngFor="let bd of day.bds">
-                  <ion-icon [name]="bd.icon" slot="start" class="ao-icon"></ion-icon>
-                  <ion-label class="ion-text-wrap">
-                    <h2><a routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a></h2>
-                    <p *ngIf="bd.time">{{ bd.time }}</p>
-                    <app-hc-list [names]="bd.hcs" [q]="bd.q"></app-hc-list>
-                  </ion-label>
-                  <span slot="end" class="q-slot" *ngIf="bd.q">
-                    <app-pax-avatar [name]="bd.q" [size]="28"></app-pax-avatar>
-                    <a routerLink="/pax/{{ bd.q.toLowerCase() }}">{{ utilService.normalizeName(bd.q) }}</a>
-                  </span>
-                  <app-slack-link slot="end" *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
-                </ion-item>
-              </ng-container>
-            </ion-list>
-            <ion-button fill="clear" size="small" class="tile-footer-link" routerLink="/tomorrow">
-              All of tomorrow's beatdowns
-              <ion-icon name="arrow-forward" slot="end"></ion-icon>
-            </ion-button>
-          </ion-card>
+          <!-- whichever of the two has more to show takes the wide column -->
+          <section class="panel featured" [class.main]="!slotsLead" [class.side]="slotsLead" *ngIf="upcomingMineGroups.length > 0">
+            <div class="panel-head">
+              <div>
+                <h2>Up next at your AOs</h2>
+                <p>Set your alarm</p>
+              </div>
+              <a class="more" routerLink="/tomorrow">All of tomorrow's beatdowns</a>
+            </div>
+            <ng-container *ngTemplateOutlet="bands; context: {$implicit: upcomingMineGroups}"></ng-container>
+          </section>
 
           <!-- open Q slots at their AOs -->
-          <ion-card class="tile">
-            <ion-card-header>
-              <ion-card-title>Open Q slots at your AOs</ion-card-title>
-              <ion-card-subtitle>Next 14 days. Sign up with /post-q-sheet in Slack.</ion-card-subtitle>
-            </ion-card-header>
-            <ion-list *ngIf="openSlots.length > 0; else noSlots">
-              <ion-item *ngFor="let slot of openSlots">
-                <ion-label class="ion-text-wrap">
-                  <h2><a routerLink="/ao/{{ slot.route }}">{{ slot.ao }}</a></h2>
-                  <p>{{ slot.dateLabel }}</p>
-                </ion-label>
-                <app-slack-link slot="end" [ao]="slot.route" label="Claim it"></app-slack-link>
-              </ion-item>
-            </ion-list>
+          <section class="panel" [class.main]="slotsLead" [class.side]="!slotsLead">
+            <div class="panel-head">
+              <div>
+                <h2>Open Q slots at your AOs</h2>
+                <p>Next 14 days. Sign up with /post-q-sheet in Slack.</p>
+              </div>
+              <a class="more" routerLink="/q-line-up">Full Q lineup</a>
+            </div>
+            <div class="panel-body open-slots" *ngIf="openSlots.length > 0; else noSlots">
+              <div class="open-slot" *ngFor="let slot of openSlots">
+                <span class="date-block" [attr.aria-label]="slot.dateLabel">
+                  <span class="mon">{{ slot.weekday }}</span>
+                  <span class="num">{{ slot.dayNum }}</span>
+                  <span class="sm">{{ slot.month }}</span>
+                </span>
+                <div class="row-main">
+                  <div class="t"><a routerLink="/ao/{{ slot.route }}">{{ slot.ao }}</a></div>
+                  <div class="d">{{ slot.dateLabel }} &middot; no Q yet</div>
+                </div>
+                <app-slack-link [ao]="slot.route" label="Claim it"></app-slack-link>
+              </div>
+            </div>
             <ng-template #noSlots>
-              <div class="tile-empty">Every slot at your AOs has a Q for the next two weeks.</div>
+              <div class="empty-note">Every slot at your AOs has a Q for the next two weeks.</div>
             </ng-template>
-            <ion-button fill="clear" size="small" class="tile-footer-link" routerLink="/q-line-up">
-              Full Q lineup
-              <ion-icon name="arrow-forward" slot="end"></ion-icon>
-            </ion-button>
-          </ion-card>
+          </section>
+        </div>
 
+        <div class="split" *ngIf="standings.length > 0 || recentMine.length > 0">
           <!-- where they stand in the current challenges -->
-          <ion-card class="tile" *ngIf="standings.length > 0">
-            <ion-card-header>
-              <ion-card-title>Your challenges</ion-card-title>
-              <ion-card-subtitle>Where you stand right now</ion-card-subtitle>
-            </ion-card-header>
-            <ion-list>
-              <ion-item *ngFor="let s of standings" button detail="false" routerLink="/challenges/{{ s.id }}">
-                <ion-label class="ion-text-wrap">
-                  <h2>
-                    {{ s.name }}
-                    <span class="milestone-target" *ngIf="s.joined && s.rank > 0">#{{ s.rank }} of {{ s.total }}</span>
-                  </h2>
-                  <ng-container *ngIf="s.joined; else notJoined">
-                    <div class="progress-track" *ngIf="s.goal">
-                      <div class="progress-fill" [style.width.%]="s.pct"></div>
-                    </div>
-                    <p *ngIf="s.done">{{ s.metricLabel }}</p>
-                    <p *ngIf="!s.done">
-                      {{ s.value }} {{ s.metricLabel }}<ng-container *ngIf="s.goal"> of {{ s.goal }}</ng-container>
-                    </p>
-                  </ng-container>
-                  <ng-template #notJoined>
-                    <p>You haven't joined this one yet. Tap to join.</p>
-                  </ng-template>
-                </ion-label>
-              </ion-item>
-            </ion-list>
-          </ion-card>
+          <section class="panel half" *ngIf="standings.length > 0">
+            <div class="panel-head">
+              <div>
+                <h2>Your challenges</h2>
+                <p>Where you stand right now</p>
+              </div>
+              <a class="more" routerLink="/challenges">All challenges</a>
+            </div>
+            <a class="row" *ngFor="let s of standings" routerLink="/challenges/{{ s.id }}">
+              <div class="row-main">
+                <div class="t">{{ s.name }}</div>
+                <ng-container *ngIf="s.joined; else notJoined">
+                  <div class="d" *ngIf="s.done">{{ s.metricLabel }}</div>
+                  <div class="d" *ngIf="!s.done">
+                    {{ s.value }} {{ s.metricLabel }}<ng-container *ngIf="s.goal"> of {{ s.goal }}</ng-container>
+                  </div>
+                </ng-container>
+                <ng-template #notJoined>
+                  <div class="d">You haven't joined this one yet. Tap to join.</div>
+                </ng-template>
+              </div>
+              <div class="meter" *ngIf="s.joined && (s.rank > 0 || s.goal)">
+                <div class="meter-label" *ngIf="s.rank > 0"><strong>#{{ s.rank }}</strong> of {{ s.total }}</div>
+                <div class="progress-track" *ngIf="s.goal" [class.complete]="s.pct >= 100">
+                  <div class="progress-fill" [style.width.%]="s.pct"></div>
+                </div>
+              </div>
+              <span class="badge accent" *ngIf="!s.joined">Join</span>
+            </a>
+          </section>
 
           <!-- what's new where they post -->
-          <ion-card class="tile" *ngIf="recentMine.length > 0">
-            <ion-card-header>
-              <ion-card-title>New at your AOs</ion-card-title>
-              <ion-card-subtitle>The latest backblasts where you post</ion-card-subtitle>
-            </ion-card-header>
-            <ion-list>
-              <ion-item *ngFor="let bb of recentMine" button detail="false" routerLink="/backblasts/{{ bb.id }}">
-                <ion-label class="ion-text-wrap">
-                  <h2>{{ bb.title || bb.ao }}</h2>
-                  <p>
-                    {{ bb.ao }} &middot; {{ bb.dateLabel }}
-                    <ng-container *ngIf="bb.qs.length > 0"> &middot; Q
-                      <ng-container *ngFor="let q of bb.qs; let last = last">{{ utilService.normalizeName(q) }}<ng-container *ngIf="!last"> &amp; </ng-container></ng-container>
-                    </ng-container>
-                  </p>
-                </ion-label>
-                <ion-note slot="end">{{ bb.paxCount }} PAX</ion-note>
-              </ion-item>
-            </ion-list>
-            <ion-button fill="clear" size="small" class="tile-footer-link" routerLink="/backblasts">
-              All backblasts
-              <ion-icon name="arrow-forward" slot="end"></ion-icon>
-            </ion-button>
-          </ion-card>
-        </div>
-      </div>
-
-      <h1 class="section-title">Around the region</h1>
-    </ng-container>
-
-    <!-- signed out, or signed in but not matched to a PAX -->
-    <ng-template #claimPax>
-      <ion-card class="claim-card" *ngIf="!pax">
-        <ion-card-header>
-          <ion-card-title>{{ user ? 'Link your PAX' : 'Already a PAX?' }}</ion-card-title>
-        </ion-card-header>
-        <ion-card-content>
-          <ng-container *ngIf="!user">
-            Tell us who you are to see your streak, your AOs, tomorrow's Q and the open slots you could fill.
-            <div class="claim-actions">
-              <ion-button color="primary" (click)="openLoginModal()">I'm a PAX</ion-button>
-            </div>
-          </ng-container>
-          <ng-container *ngIf="user">
-            We couldn't match your email to a PAX. Ask Backslash in Slack to link it, or pick yourself from the roster for now.
-            <div class="claim-actions">
-              <ion-button color="primary" (click)="openLoginModal()">Pick my PAX</ion-button>
-            </div>
-          </ng-container>
-        </ion-card-content>
-      </ion-card>
-    </ng-template>
-
-    <!-- region pulse -->
-    <div class="stat-tile-row">
-      <div
-        class="stat-tile"
-        *ngFor="let stat of pulse"
-        [class.stat-tile-link]="stat.route"
-        [routerLink]="stat.route || null">
-        <div class="stat-value">{{ stat.value }}</div>
-        <div class="stat-label">{{ stat.label }}</div>
-        <div class="stat-sub">
-          {{ stat.sub }}
-          <ion-icon name="chevron-forward" *ngIf="stat.route"></ion-icon>
-        </div>
-      </div>
-    </div>
-
-    <div class="tiles">
-      <!-- the rest of today's beatdowns, then tomorrow's -->
-      <ion-card class="tile">
-        <ion-card-header>
-          <ion-card-title>Up Next</ion-card-title>
-          <ion-card-subtitle>Set your alarm — here's who's leading where</ion-card-subtitle>
-        </ion-card-header>
-        <ion-list *ngIf="upcoming.length > 0; else noUpcoming">
-          <ng-container *ngFor="let day of upcoming">
-            <ion-item-divider class="day-divider">
-              <ion-label>{{ day.label }}</ion-label>
-            </ion-item-divider>
-            <ion-item *ngFor="let bd of day.bds">
-              <ion-icon [name]="bd.icon" slot="start" class="ao-icon"></ion-icon>
-              <ion-label class="ion-text-wrap">
-                <h2><a routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a></h2>
-                <p *ngIf="bd.time">{{ bd.time }}</p>
-                <app-hc-list [names]="bd.hcs" [q]="bd.q"></app-hc-list>
-              </ion-label>
-              <span slot="end" class="q-slot" *ngIf="bd.q">
-                <app-pax-avatar [name]="bd.q" [size]="28"></app-pax-avatar>
-                <a routerLink="/pax/{{ bd.q.toLowerCase() }}">{{ utilService.normalizeName(bd.q) }}</a>
-              </span>
-              <app-slack-link slot="end" *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
-            </ion-item>
-          </ng-container>
-        </ion-list>
-        <ng-template #noUpcoming>
-          <div class="tile-empty">No beatdowns on the calendar today or tomorrow. Rest up.</div>
-        </ng-template>
-        <ion-button fill="clear" size="small" class="tile-footer-link" routerLink="/q-line-up">
-          Full Q lineup
-          <ion-icon name="arrow-forward" slot="end"></ion-icon>
-        </ion-button>
-      </ion-card>
-
-      <!-- milestone watch -->
-      <ion-card class="tile">
-        <ion-card-header>
-          <ion-card-title>Milestone Watch</ion-card-title>
-          <ion-card-subtitle>PAX closing in on the next century</ion-card-subtitle>
-        </ion-card-header>
-        <ion-list *ngIf="milestoneWatch.length > 0; else noMilestones">
-          <ion-item *ngFor="let m of milestoneWatch" button detail="false" (click)="goToPax(m.name)">
-            <app-pax-avatar slot="start" [name]="m.name"></app-pax-avatar>
-            <ion-label class="ion-text-wrap">
-              <h2>
-                {{ utilService.normalizeName(m.name) }}
-                <span class="milestone-target" [class.milestone-hit]="m.hit">
-                  {{ m.hit ? 'Hit ' + m.hit.milestone + '!' : m.needed + ' away from ' + m.next }}
-                </span>
-              </h2>
-              <div class="progress-track" [class.complete]="m.hit">
-                <div class="progress-fill" [style.width.%]="m.pct"></div>
+          <section class="panel half" *ngIf="recentMine.length > 0">
+            <div class="panel-head">
+              <div>
+                <h2>New at your AOs</h2>
+                <p>The latest backblasts where you post</p>
               </div>
-              <!-- just crossed a century: celebrate it through tomorrow -->
-              <p class="milestone-tomorrow milestone-done" *ngIf="m.hit; else tomorrow">
-                <ion-icon name="trophy"></ion-icon>
-                {{ m.bds }} BDs &middot; crossed {{ m.hit.milestone }} at {{ m.hit.ao }} {{ m.hit.when }}
-              </p>
-              <ng-template #tomorrow>
-                <!-- on the Q for the century post: the best story on the tile -->
-                <p class="milestone-tomorrow milestone-q" *ngIf="m.qing; else hc">
-                  <ion-icon name="star"></ion-icon>
-                  {{ m.bds }} BDs &middot; Qing his {{ m.next }}th at {{ m.qing.ao }} {{ m.qing.when }}!
-                </p>
-              </ng-template>
-              <ng-template #hc>
-                <!-- an HC for tomorrow beats the pace guess -->
-                <p class="milestone-tomorrow" *ngIf="m.tomorrowAo; else pace">
-                  <ion-icon name="flame"></ion-icon>
-                  {{ m.bds }} BDs &middot; HC'd for {{ m.tomorrowAo }} tomorrow, should hit {{ m.next }} there
-                </p>
-              </ng-template>
-              <ng-template #pace>
-                <p>{{ m.bds }} BDs &middot; {{ m.paceLabel }}</p>
-              </ng-template>
-            </ion-label>
-          </ion-item>
-        </ion-list>
-        <ng-template #noMilestones>
-          <div class="tile-empty">Nobody's on the doorstep of a century right now.</div>
-        </ng-template>
-      </ion-card>
-
-      <!-- accelerating families -->
-      <ion-card class="tile">
-        <ion-card-header>
-          <ion-card-title>Accelerating Families</ion-card-title>
-          <ion-card-subtitle>PAX growing their family trees the fastest, last 90 days</ion-card-subtitle>
-        </ion-card-header>
-        <ion-list *ngIf="familyGrowers.length > 0; else noFamilies">
-          <ion-item *ngFor="let family of familyGrowers" button detail="false" (click)="goToPax(family.name)">
-            <app-pax-avatar slot="start" [name]="family.name"></app-pax-avatar>
-            <ion-label class="ion-text-wrap">
-              <h2>{{ utilService.normalizeName(family.name) }}</h2>
-              <p>{{ family.total }} PAX brought out all time</p>
-            </ion-label>
-            <ion-badge slot="end" color="success">+{{ family.recent }}</ion-badge>
-          </ion-item>
-        </ion-list>
-        <ng-template #noFamilies>
-          <div class="tile-empty">No new family growth in the last 90 days. Time to EH somebody.</div>
-        </ng-template>
-        <ion-button fill="clear" size="small" class="tile-footer-link" routerLink="/family-tree">
-          Family tree
-          <ion-icon name="arrow-forward" slot="end"></ion-icon>
-        </ion-button>
-      </ion-card>
-    </div>
-
-    <!-- activity timeline -->
-    <div class="timeline">
-      <h1 class="timeline-title">Recent Activity</h1>
-
-      <ng-container *ngFor="let e of visibleEvents">
-        <div class="date-header" *ngIf="e.showDate">{{ e.dateLabel }}</div>
-
-        <div class="event" [class]="'event ' + e.type" (click)="goToBackblast(e)">
-          <div class="event-icon">
-            <ion-icon [name]="e.icon"></ion-icon>
-          </div>
-
-          <div class="event-body" [ngSwitch]="e.type">
-            <ng-container *ngSwitchCase="'milestone'">
-              <a routerLink="/pax/{{ e.paxName!.toLowerCase() }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(e.paxName!) }}</a>
-              hit <strong>{{ e.milestone }} beatdowns</strong>
-              at <a routerLink="/ao/{{ e.aoRoute }}" (click)="$event.stopPropagation()">{{ e.ao }}</a>
-            </ng-container>
-
-            <ng-container *ngSwitchCase="'vq'">
-              <a routerLink="/pax/{{ e.paxName!.toLowerCase() }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(e.paxName!) }}</a>
-              took his <strong>VQ</strong>
-              at <a routerLink="/ao/{{ e.aoRoute }}" (click)="$event.stopPropagation()">{{ e.ao }}</a>
-            </ng-container>
-
-            <ng-container *ngSwitchCase="'fng'">
-              Welcomed FNG
-              <a routerLink="/pax/{{ e.paxName!.toLowerCase() }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(e.paxName!) }}</a>
-              at <a routerLink="/ao/{{ e.aoRoute }}" (click)="$event.stopPropagation()">{{ e.ao }}</a>
-            </ng-container>
-
-            <ng-container *ngSwitchCase="'backblast'">
-              <span class="bb-title" *ngIf="e.title">{{ e.title }} &middot; </span>
-              <ng-container *ngFor="let q of e.qNames; let last = last">
-                <a routerLink="/pax/{{ q.toLowerCase() }}" (click)="$event.stopPropagation()">{{ utilService.normalizeName(q) }}</a><ng-container *ngIf="!last"> &amp; </ng-container>
-              </ng-container>
-              <ng-container *ngIf="e.qNames?.length === 0">Someone</ng-container>
-              Q'd at <a routerLink="/ao/{{ e.aoRoute }}" (click)="$event.stopPropagation()">{{ e.ao }}</a>
-              <span class="pax-count">&middot; {{ e.paxCount }} PAX</span>
-            </ng-container>
-          </div>
+              <a class="more" routerLink="/backblasts">All backblasts</a>
+            </div>
+            <a class="row" *ngFor="let bb of recentMine" routerLink="/backblasts/{{ bb.id }}">
+              <div class="row-main">
+                <div class="t">{{ bb.title || bb.ao }}</div>
+                <div class="d">
+                  {{ bb.ao }} &middot; {{ bb.dateLabel }}
+                  <ng-container *ngIf="bb.qs.length > 0"> &middot; Q
+                    <ng-container *ngFor="let q of bb.qs; let last = last">{{ utilService.normalizeName(q) }}<ng-container *ngIf="!last"> &amp; </ng-container></ng-container>
+                  </ng-container>
+                </div>
+              </div>
+              <div class="row-end">{{ bb.paxCount }} <span class="unit">PAX</span></div>
+            </a>
+          </section>
         </div>
+
+        <h2 class="section-title">Around the region</h2>
       </ng-container>
 
+      <!-- signed out, or signed in but not matched to a PAX -->
+      <ng-template #claimPax>
+        <div class="claim" *ngIf="!pax">
+          <div class="claim-text">
+            <h2>{{ user ? 'Link your PAX' : 'Already a PAX?' }}</h2>
+            <p *ngIf="!user">
+              Tell us who you are to see your streak, your AOs, tomorrow's Q and the open slots you could fill.
+            </p>
+            <p *ngIf="user">
+              We couldn't match your email to a PAX. Ask Backslash in Slack to link it, or pick yourself from the roster for now.
+            </p>
+          </div>
+          <button type="button" class="claim-btn" (click)="openLoginModal()">{{ user ? 'Pick my PAX' : 'I\'m a PAX' }}</button>
+        </div>
+      </ng-template>
+
+      <!-- region pulse -->
+      <section class="kpis" aria-label="The region lately">
+        <ng-container *ngFor="let stat of pulse">
+          <a class="kpi" *ngIf="stat.route" [routerLink]="stat.route">
+            <span class="eyebrow">{{ stat.label }}</span>
+            <span class="n">{{ stat.value }}</span>
+            <span class="s">{{ stat.sub }} <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></span>
+          </a>
+          <div class="kpi" *ngIf="!stat.route">
+            <span class="eyebrow">{{ stat.label }}</span>
+            <span class="n">{{ stat.value }}</span>
+            <span class="s">{{ stat.sub }}</span>
+          </div>
+        </ng-container>
+      </section>
+
+      <!-- the rest of today's beatdowns, then tomorrow's -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Up next</h2>
+            <p>Set your alarm. Here's who's leading where.</p>
+          </div>
+          <a class="more" routerLink="/q-line-up">Full Q lineup</a>
+        </div>
+        <ng-container *ngIf="upcomingGroups.length > 0; else noUpcoming">
+          <ng-container *ngTemplateOutlet="bands; context: {$implicit: upcomingGroups, markMine: true}"></ng-container>
+        </ng-container>
+        <ng-template #noUpcoming>
+          <div class="empty-note">No beatdowns on the calendar today or tomorrow. Rest up.</div>
+        </ng-template>
+      </section>
+
+      <!-- what's on the region's calendar -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Coming up</h2>
+            <p>Events on the region's calendar</p>
+          </div>
+          <a class="more" routerLink="/calendar">All events</a>
+        </div>
+        <div class="panel-body events" *ngIf="nextEvents.length > 0; else noEvents">
+          <a class="event-tile" *ngFor="let e of nextEvents" routerLink="/calendar" [queryParams]="{event: e.id}">
+            <span class="date-block">
+              <span class="mon">{{ e.month }}</span>
+              <span class="num">{{ e.dayNum }}</span>
+              <span class="sm">{{ e.weekday }}</span>
+            </span>
+            <span class="row-main">
+              <span class="t">{{ e.title }}</span>
+              <span class="d">{{ e.time }}<ng-container *ngIf="e.location"> &middot; {{ e.location }}</ng-container></span>
+              <span class="badge accent" *ngIf="e.soon">{{ e.soon }}</span>
+            </span>
+          </a>
+        </div>
+        <ng-template #noEvents>
+          <div class="empty-note left">
+            Nothing on the calendar right now. Planning something?
+            <a routerLink="/calendar">Add it so the region knows.</a>
+          </div>
+        </ng-template>
+      </section>
+
+      <div class="split">
+        <!-- milestone watch -->
+        <section class="panel half">
+          <div class="panel-head">
+            <div>
+              <h2>Milestone watch</h2>
+              <p>PAX closing in on the next century</p>
+            </div>
+          </div>
+          <ng-container *ngIf="milestoneWatch.length > 0; else noMilestones">
+            <a class="row person" *ngFor="let m of milestoneWatch" routerLink="/pax/{{ m.name.toLowerCase() }}">
+              <app-pax-avatar [name]="m.name" [size]="36"></app-pax-avatar>
+              <div class="row-main">
+                <div class="t">{{ utilService.normalizeName(m.name) }}</div>
+                <!-- just crossed a century: celebrate it through tomorrow -->
+                <div class="d note done" *ngIf="m.hit; else tomorrow">
+                  <ion-icon name="trophy" aria-hidden="true"></ion-icon>
+                  {{ m.bds }} BDs &middot; crossed {{ m.hit.milestone }} at {{ m.hit.ao }} {{ m.hit.when }}
+                </div>
+                <ng-template #tomorrow>
+                  <!-- on the Q for the century post: the best story on the tile -->
+                  <div class="d note" *ngIf="m.qing; else hc">
+                    <ion-icon name="star" aria-hidden="true"></ion-icon>
+                    {{ m.bds }} BDs &middot; Qing his {{ m.next }}th at {{ m.qing.ao }} {{ m.qing.when }}!
+                  </div>
+                </ng-template>
+                <ng-template #hc>
+                  <!-- an HC for tomorrow beats the pace guess -->
+                  <div class="d note" *ngIf="m.tomorrowAo; else pace">
+                    <ion-icon name="flame" aria-hidden="true"></ion-icon>
+                    {{ m.bds }} BDs &middot; HC'd for {{ m.tomorrowAo }} tomorrow, should hit {{ m.next }} there
+                  </div>
+                </ng-template>
+                <ng-template #pace>
+                  <div class="d">{{ m.bds }} BDs &middot; {{ m.paceLabel }}</div>
+                </ng-template>
+              </div>
+              <div class="meter">
+                <div class="meter-label" [class.hit]="m.hit">
+                  <ng-container *ngIf="m.hit">Hit <strong>{{ m.hit.milestone }}</strong>!</ng-container>
+                  <ng-container *ngIf="!m.hit"><strong>{{ m.needed }}</strong> away from {{ m.next }}</ng-container>
+                </div>
+                <div class="progress-track" [class.complete]="m.hit">
+                  <div class="progress-fill" [style.width.%]="m.pct"></div>
+                </div>
+              </div>
+            </a>
+          </ng-container>
+          <ng-template #noMilestones>
+            <div class="empty-note">Nobody's on the doorstep of a century right now.</div>
+          </ng-template>
+        </section>
+
+        <!-- accelerating families -->
+        <section class="panel half">
+          <div class="panel-head">
+            <div>
+              <h2>Accelerating families</h2>
+              <p>PAX growing their family trees the fastest, last 90 days</p>
+            </div>
+            <a class="more" routerLink="/family-tree">Family tree</a>
+          </div>
+          <ng-container *ngIf="familyGrowers.length > 0; else noFamilies">
+            <a class="row person" *ngFor="let family of familyGrowers" routerLink="/pax/{{ family.name.toLowerCase() }}">
+              <app-pax-avatar [name]="family.name" [size]="36"></app-pax-avatar>
+              <div class="row-main">
+                <div class="t">{{ utilService.normalizeName(family.name) }}</div>
+                <div class="d">{{ family.total }} PAX brought out all time</div>
+              </div>
+              <div class="row-end"><span class="badge green">+{{ family.recent }} new</span></div>
+            </a>
+          </ng-container>
+          <ng-template #noFamilies>
+            <div class="empty-note">No new family growth in the last 90 days. Time to EH somebody.</div>
+          </ng-template>
+        </section>
+      </div>
+
+      <!-- activity timeline: a band per day -->
+      <section class="panel activity">
+        <div class="panel-head">
+          <div>
+            <h2>Recent activity</h2>
+            <p>Backblasts, FNGs, VQs and milestones as they land</p>
+          </div>
+          <a class="more" routerLink="/backblasts">All backblasts</a>
+        </div>
+
+        <div class="slot" *ngFor="let day of activityDays; trackBy: trackByDate">
+          <div class="slot-time">
+            <span class="hour">{{ day.dayNum }}</span>
+            <span class="meridiem">{{ day.month }}</span>
+            <span class="slot-count">{{ day.label }}</span>
+          </div>
+          <div class="day-body">
+          <!-- milestones lead the day; each opens its celebration -->
+          <div class="milestones" *ngIf="day.milestones.length > 0">
+            <button type="button" class="ms-chip" *ngFor="let m of day.milestones; trackBy: trackByEvent" (click)="openMilestone(m)">
+              <span class="ms-chip-num">{{ m.milestone }}</span>
+              <span class="ms-chip-text">
+                <span class="t">{{ utilService.normalizeName(m.paxName!) }} hit {{ m.milestone }} beatdowns</span>
+                <span class="d">at {{ m.ao }}</span>
+              </span>
+              <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+          <div class="acts">
+            <div class="act" *ngFor="let e of day.events; trackBy: trackByEvent" [ngClass]="e.type" [ngSwitch]="e.type">
+              <span class="act-icon"><ion-icon [name]="e.icon" aria-hidden="true"></ion-icon></span>
+
+              <div class="row-main" *ngSwitchCase="'vq'">
+                <a class="t cover" routerLink="/backblasts/{{ e.backblastId }}">Took his VQ</a>
+                <div class="d">
+                  <a routerLink="/pax/{{ e.paxName!.toLowerCase() }}">{{ utilService.normalizeName(e.paxName!) }}</a>
+                  at <a routerLink="/ao/{{ e.aoRoute }}">{{ e.ao }}</a>
+                </div>
+              </div>
+
+              <div class="row-main" *ngSwitchCase="'fng'">
+                <a class="t cover" routerLink="/backblasts/{{ e.backblastId }}">Welcomed an FNG</a>
+                <div class="d">
+                  <a routerLink="/pax/{{ e.paxName!.toLowerCase() }}">{{ utilService.normalizeName(e.paxName!) }}</a>
+                  at <a routerLink="/ao/{{ e.aoRoute }}">{{ e.ao }}</a>
+                </div>
+              </div>
+
+              <ng-container *ngSwitchCase="'backblast'">
+                <div class="row-main">
+                  <a class="t cover" routerLink="/backblasts/{{ e.backblastId }}">{{ e.title || 'Beatdown at ' + e.ao }}</a>
+                  <div class="d">
+                    <ng-container *ngFor="let q of e.qNames; let last = last">
+                      <a routerLink="/pax/{{ q.toLowerCase() }}">{{ utilService.normalizeName(q) }}</a><ng-container *ngIf="!last"> &amp; </ng-container>
+                    </ng-container>
+                    <ng-container *ngIf="e.qNames?.length === 0">Someone</ng-container>
+                    Q'd at <a routerLink="/ao/{{ e.aoRoute }}">{{ e.ao }}</a>
+                  </div>
+                </div>
+                <div class="row-end">{{ e.paxCount }} <span class="unit">PAX</span></div>
+              </ng-container>
+            </div>
+          </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- outside the panel, so the panel ends on its last day -->
       <ion-infinite-scroll threshold="200px" (ionInfinite)="loadMore($event)">
         <ion-infinite-scroll-content loadingSpinner="bubbles" loadingText="Loading more...">
         </ion-infinite-scroll-content>
       </ion-infinite-scroll>
-    </div>
 
-  </ng-container>
+    </ng-container>
+  </div>
 </ion-content>
 
-<!-- loading spinner -->
+<!-- one band per start time: the time on the left, every AO meeting then beside it -->
+<ng-template #bands let-groups let-markMine="markMine">
+  <ng-container *ngFor="let g of groups">
+    <div class="day-bar">
+      <span class="eyebrow">{{ g.label }}</span>
+      <span class="day-count">
+        {{ g.count }} {{ g.count === 1 ? 'beatdown' : 'beatdowns' }}
+        <ng-container *ngIf="g.open > 0"> &middot; <span class="open">{{ g.open }} open Q</span></ng-container>
+      </span>
+    </div>
+    <div class="slot" *ngFor="let slot of g.slots">
+      <div class="slot-time">
+        <span class="hour">{{ slot.hour }}</span>
+        <span class="meridiem" *ngIf="slot.meridiem">{{ slot.meridiem }}</span>
+        <span class="slot-count">{{ slot.bds.length }} {{ slot.bds.length === 1 ? 'AO' : 'AOs' }}</span>
+      </div>
+      <div class="slot-bds">
+        <article class="bd" *ngFor="let bd of slot.bds" [class.open]="!bd.q" [class.mine]="markMine && isMine(bd)">
+          <div class="bd-name">
+            <ion-icon [name]="bd.icon" aria-hidden="true"></ion-icon>
+            <a routerLink="/ao/{{ bd.route }}" [title]="bd.address || bd.ao">{{ bd.ao }}</a>
+            <span class="badge accent" *ngIf="markMine && isMine(bd)">Your AO</span>
+          </div>
+          <div class="bd-who">
+            <span class="bd-q" *ngIf="bd.q">
+              <app-pax-avatar [name]="bd.q" [size]="28"></app-pax-avatar>
+              <span class="q-text">
+                <span class="q-label">Q</span>
+                <a routerLink="/pax/{{ bd.q.toLowerCase() }}">{{ utilService.normalizeName(bd.q) }}</a>
+              </span>
+            </span>
+            <app-slack-link *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
+            <app-hc-list [names]="bd.hcs" [q]="bd.q"></app-hc-list>
+          </div>
+          <p class="ms-due" *ngFor="let m of bd.milestones">
+            <ion-icon name="ribbon" aria-hidden="true"></ion-icon>
+            <span>{{ utilService.normalizeName(m.name) }}&rsquo;s {{ m.milestone }}th beatdown</span>
+          </p>
+        </article>
+      </div>
+    </div>
+  </ng-container>
+</ng-template>
+
+<!-- skeleton while the backblasts load -->
 <ng-template #loading>
-  <div class="spinner-container">
-    <h2>Loading...</h2>
-    <ion-spinner></ion-spinner>
+  <div class="panel load-failed" *ngIf="failed" role="alert">
+    <h2>Couldn't load the numbers</h2>
+    <p>The backblast data didn't come back. Check your connection and give it another go.</p>
+    <button type="button" class="claim-btn" (click)="load()">Try again</button>
+  </div>
+  <div class="skeleton" *ngIf="!failed" aria-busy="true" aria-label="Loading">
+    <div class="kpis">
+      <div class="kpi skel" *ngFor="let i of [1, 2, 3, 4]"></div>
+    </div>
+    <div class="panel skel tall"></div>
+    <div class="split">
+      <div class="panel skel half"></div>
+      <div class="panel skel half"></div>
+    </div>
   </div>
 </ng-template>

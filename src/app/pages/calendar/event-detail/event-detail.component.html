@@ -1,0 +1,80 @@
+<div class="sheet" [ngClass]="'k-' + kind">
+  <div class="sheet-head">
+    <div class="date-block" [class.past]="past" aria-hidden="true">
+      <span class="mon">{{ month }}</span>
+      <span class="num">{{ dayNum }}</span>
+      <span class="dow">{{ weekday }}</span>
+    </div>
+    <div class="head-main">
+      <div class="tags" *ngIf="soon || category || past">
+        <span class="badge accent" *ngIf="soon">{{ soon }}</span>
+        <span class="badge" *ngIf="past">Past event</span>
+        <span class="kind" *ngIf="category"><span class="swatch" aria-hidden="true"></span>{{ category }}</span>
+      </div>
+      <h1>{{ event.title }}</h1>
+    </div>
+    <button type="button" class="icon-button" (click)="dismiss()" aria-label="Close">
+      <ion-icon name="close" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+
+  <div class="sheet-body">
+    <div class="facts">
+      <div class="fact">
+        <span class="fact-icon"><ion-icon name="time-outline" aria-hidden="true"></ion-icon></span>
+        <div>
+          <div class="fact-main">{{ dateLabel }}</div>
+          <div class="fact-sub">{{ time }}</div>
+        </div>
+      </div>
+      <div class="fact" *ngIf="event.location">
+        <span class="fact-icon"><ion-icon name="location-outline" aria-hidden="true"></ion-icon></span>
+        <div>
+          <div class="fact-main">{{ place }}</div>
+          <a class="fact-sub" [href]="mapUrl" target="_blank" rel="noopener">
+            Open in Maps<ion-icon name="open-outline" aria-hidden="true"></ion-icon>
+          </a>
+        </div>
+      </div>
+      <div class="fact" *ngIf="event.link">
+        <span class="fact-icon"><ion-icon name="link-outline" aria-hidden="true"></ion-icon></span>
+        <div>
+          <div class="fact-main">Sign-up or more info</div>
+          <a class="fact-sub fact-link" [href]="event.link" target="_blank" rel="noopener">{{ linkLabel }}</a>
+        </div>
+      </div>
+    </div>
+
+    <p class="description" *ngIf="description.length > 0"><ng-container *ngFor="let part of description"><a *ngIf="part.url" [href]="part.url" target="_blank" rel="noopener">{{ part.text }}</a><ng-container *ngIf="!part.url">{{ part.text }}</ng-container></ng-container></p>
+
+    <p class="posted-by" *ngIf="postedBy">Posted by {{ postedBy }}</p>
+  </div>
+
+  <div class="sheet-actions">
+    <a class="action primary" [href]="googleUrl" target="_blank" rel="noopener">
+      <ion-icon name="logo-google" aria-hidden="true"></ion-icon>
+      Add to Google Calendar
+    </a>
+    <button type="button" class="action" (click)="downloadIcs()">
+      <ion-icon name="download-outline" aria-hidden="true"></ion-icon>
+      Apple / Outlook
+    </button>
+    <button type="button" class="action" *ngIf="event.id" (click)="share()">
+      <ion-icon name="share-outline" aria-hidden="true"></ion-icon>
+      Share
+    </button>
+  </div>
+
+  <!-- only for whoever posted it, and the region's leaders -->
+  <div class="sheet-owner" *ngIf="canEdit">
+    <span>You can change this event.</span>
+    <button type="button" class="action quiet" (click)="dismiss('edit')">
+      <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+      Edit
+    </button>
+    <button type="button" class="action quiet danger" (click)="dismiss('delete')">
+      <ion-icon name="trash-outline" aria-hidden="true"></ion-icon>
+      Delete
+    </button>
+  </div>
+</div>

@@ -40,9 +40,9 @@ export class DateRangePickerComponent implements OnInit, OnChanges {
   constructor(private readonly popoverController: PopoverController) {
     // Initialize presets with current month and year names
     this.presets = [
-      {value: DateRangePreset.ALL_TIME, label: 'All Time'},
-      {value: DateRangePreset.LAST_90_DAYS, label: 'Last 90 Days'},
-      {value: DateRangePreset.LAST_30_DAYS, label: 'Last 30 Days'},
+      {value: DateRangePreset.ALL_TIME, label: 'All time'},
+      {value: DateRangePreset.LAST_90_DAYS, label: '90 days'},
+      {value: DateRangePreset.LAST_30_DAYS, label: '30 days'},
       {value: DateRangePreset.THIS_MONTH, label: this.currentMonthName},
       {value: DateRangePreset.THIS_YEAR, label: this.currentYearName},
     ];
@@ -197,8 +197,11 @@ export class DateRangePickerComponent implements OnInit, OnChanges {
       this.customRangeLabel = '';
       return;
     }
-    const start = moment(this.customStartDate).format('MMM D, YYYY');
-    const end = moment(this.customEndDate).format('MMM D, YYYY');
-    this.customRangeLabel = `${start} - ${end}`;
+    // the year only once when both ends share it, to keep the control short
+    const start = moment(this.customStartDate);
+    const end = moment(this.customEndDate);
+    const startFormat = start.year() === end.year() ? 'MMM D' : 'MMM D, YYYY';
+    this.customRangeLabel =
+        `${start.format(startFormat)} \u2013 ${end.format('MMM D, YYYY')}`;
   }
 }

@@ -1,545 +1,741 @@
-.challenge-detail-container {
-  --gold: #e0a100;
-  --silver: #8a94a3;
-  --bronze: #c0763a;
+@use '../btn' as *;
 
-  padding: 20px;
-  max-width: 1000px;
-  margin: 0 auto;
+.btn {
+  @include btn;
 
-  .details-card {
-    margin: 0 0 20px;
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  &.primary {
+    @include btn-primary;
+  }
 
-    ion-card-header {
-      padding-bottom: 12px;
+  &.icon {
+    @include btn-icon;
+  }
+
+  &.danger {
+    @include btn-danger;
+  }
+
+  &.small {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+// The way back, where the toolbar's back arrow isn't on screen
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--muted);
+
+  ion-icon {
+    font-size: 14px;
+  }
+
+  &:hover {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.head-main {
+  min-width: 0;
+  flex: 1 1 420px;
+
+  h1 {
+    overflow-wrap: anywhere;
+  }
+}
+
+.head-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  ion-icon {
+    font-size: 12px;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.active {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  &.upcoming {
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+}
+
+// A thin track: the timeline, and each PAX's share of the goals
+.bar {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    min-width: 6px;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+
+  &.upcoming span {
+    min-width: 0;
+  }
+
+  &.ended span {
+    background: var(--dim);
+  }
+}
+
+.kpi {
+  .bar {
+    margin: 4px 0 2px;
+  }
+
+  .s.lead {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .cap {
+      text-transform: capitalize;
     }
+  }
 
-    ion-card-title {
-      font-size: 24px;
-      font-weight: 700;
-      line-height: 1.25;
-    }
+  &.mine {
+    border-color: var(--accent-line);
+  }
+}
 
-    ion-card-subtitle {
-      margin-top: 6px;
-      font-size: 14px;
+// The scoring facts in one line, then the description flowing across the full width
+.about {
+  .about-text {
+    order: 2;
+    min-width: 0;
+    padding: 18px 20px;
+  }
+
+  // Long write-ups run in two columns on a wide screen instead of leaving half the card empty
+  .description {
+    margin: 8px 0 0;
+    columns: 2 52ch;
+    column-gap: 48px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--text);
+    white-space: pre-line;
+  }
+
+  .facts {
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 40px;
+    min-width: 0;
+    margin: 0;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--line-soft);
+    background: var(--surface-sunken);
+  }
+
+  &.no-text .facts {
+    border-bottom: 0;
+    background: transparent;
+  }
+
+  .fact {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 14px;
+  }
+
+  dt {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--text);
+  }
+
+  .metric-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .metric-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+
+    .metric-goal {
       font-weight: 500;
-      text-transform: none;
-      letter-spacing: 0;
-    }
-
-    .badge-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .status-pill,
-    .meta-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 26px;
-      padding: 0 10px;
-      border-radius: 13px;
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.02em;
-    }
-
-    .meta-pill {
-      background: var(--ion-color-light);
-      color: var(--ion-color-medium-shade);
-
-      ion-icon {
-        font-size: 14px;
-      }
-    }
-
-    .status-pill {
-      text-transform: uppercase;
-
-      .status-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: currentColor;
-      }
-
-      &.active {
-        background: rgba(var(--ion-color-success-rgb), 0.14);
-        color: var(--ion-color-success-shade);
-      }
-
-      &.upcoming {
-        background: rgba(var(--ion-color-primary-rgb), 0.12);
-        color: var(--ion-color-primary);
-      }
-
-      &.ended {
-        background: var(--ion-color-light);
-        color: var(--ion-color-medium-shade);
-      }
-    }
-
-    .timeline {
-      margin-bottom: 16px;
-
-      .timeline-bar {
-        height: 6px;
-        border-radius: 3px;
-        background: var(--ion-color-light);
-        overflow: hidden;
-      }
-
-      .timeline-fill {
-        height: 100%;
-        min-width: 6px;
-        border-radius: 3px;
-        background: var(--ion-color-success);
-
-        &.upcoming {
-          min-width: 0;
-        }
-
-        &.ended {
-          background: var(--ion-color-medium);
-        }
-      }
-
-      .timeline-labels {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 6px;
-        font-size: 13px;
-        font-weight: 500;
-        color: var(--ion-color-medium-shade);
-      }
-    }
-
-    .description {
-      margin: 0 0 16px;
-      color: var(--ion-text-color);
-      font-size: 15px;
-      line-height: 1.5;
-      white-space: pre-line;
-    }
-
-    .challenge-details {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      padding-top: 16px;
-      border-top: 1px solid var(--ion-color-light);
-
-      .detail-item {
-        display: flex;
-        align-items: baseline;
-        gap: 12px;
-        font-size: 14px;
-      }
-
-      .detail-label {
-        flex: 0 0 82px;
-        font-size: 12px;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        color: var(--ion-color-medium);
-      }
-
-      .detail-value {
-        color: var(--ion-text-color);
-      }
-
-      .metric-chips {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-
-      .metric-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 3px 10px;
-        border-radius: 12px;
-        background: rgba(var(--ion-color-primary-rgb), 0.1);
-        color: var(--ion-color-primary);
-        font-weight: 600;
-        font-size: 13px;
-
-        .metric-goal {
-          font-weight: 500;
-          opacity: 0.8;
-
-          &::before {
-            content: '\00b7';
-            margin-right: 6px;
-          }
-        }
-      }
-    }
-  }
-
-  .join-section {
-    margin-bottom: 20px;
-  }
-
-  .leaderboard-section {
-    .leaderboard-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin: 28px 0 12px;
-
-      .leaderboard-title {
-        display: flex;
-        align-items: baseline;
-        gap: 10px;
-      }
-
-      h2 {
-        margin: 0;
-        font-size: 22px;
-        font-weight: 700;
-      }
-
-      .leaderboard-count {
-        font-size: 14px;
-        font-weight: 500;
-        color: var(--ion-color-medium);
-      }
-
-      ion-button {
-        margin: 0;
-      }
-    }
-
-    .empty-leaderboard {
-      text-align: center;
-      padding: 40px 20px;
-      border: 1px dashed var(--ion-color-medium-tint);
-      border-radius: 16px;
-      color: var(--ion-color-medium);
-
-      ion-icon {
-        font-size: 40px;
-        opacity: 0.6;
-      }
-
-      h3 {
-        margin: 8px 0 4px;
-        font-size: 17px;
-        font-weight: 600;
-        color: var(--ion-text-color);
-      }
-
-      p {
-        margin: 0;
-        font-size: 14px;
-      }
-    }
-  }
-
-  .leaderboard-table {
-    overflow-x: auto;
-    background: var(--ion-card-background);
-    border-radius: 16px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th {
-      padding: 12px;
-      text-align: left;
-      font-size: 12px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      white-space: nowrap;
-      color: var(--ion-color-medium);
-      border-bottom: 1px solid var(--ion-color-light);
-
-      &.rank-column {
-        width: 64px;
-        padding-left: 16px;
-        text-align: center;
-      }
-
-      &.metric-column {
-        text-align: center;
-      }
-
-      &.actions-column {
-        width: 80px;
-      }
-
-      .goal-hint {
-        text-transform: none;
-        letter-spacing: 0;
-        font-weight: 500;
-        opacity: 0.8;
-      }
-    }
-
-    tbody tr {
-      border-bottom: 1px solid var(--ion-color-light);
-
-      &:last-child {
-        border-bottom: none;
-      }
-
-      &.current-user {
-        background-color: rgba(var(--ion-color-primary-rgb), 0.08);
-      }
-    }
-
-    td {
-      padding: 10px 12px;
-      font-size: 15px;
-      color: var(--ion-text-color);
-
-      &.rank {
-        padding-left: 16px;
-        text-align: center;
-      }
-
-      &.name {
-        font-weight: 600;
-      }
-
-      &.metric {
-        text-align: center;
-      }
-
-      &.actions {
-        text-align: center;
-        padding: 8px;
-        white-space: nowrap;
-
-        ion-button {
-          --padding-start: 4px;
-          --padding-end: 4px;
-          margin: 0;
-        }
-      }
-    }
-
-    .rank-badge {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 32px;
-      height: 32px;
-      padding: 0 6px;
-      border-radius: 16px;
-      font-size: 14px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--ion-color-medium-shade);
-
-      &.rank-1 {
-        background: rgba(224, 161, 0, 0.16);
-        color: var(--gold);
-      }
-
-      &.rank-2 {
-        background: rgba(138, 148, 163, 0.18);
-        color: var(--silver);
-      }
-
-      &.rank-3 {
-        background: rgba(192, 118, 58, 0.16);
-        color: var(--bronze);
-      }
-    }
-
-    .pax-cell {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-
-      app-pax-avatar {
-        flex-shrink: 0;
-      }
-
-      .you-tag {
-        padding: 1px 7px;
-        border-radius: 9px;
-        background: var(--ion-color-primary);
-        color: var(--ion-color-primary-contrast);
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-      }
-    }
-
-    .plain-value {
-      font-size: 18px;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-      color: var(--ion-text-color);
-
-      &.zero {
-        font-weight: 500;
-        color: var(--ion-color-medium-tint);
-      }
-    }
-
-    .progress-cell {
-      display: inline-flex;
-      justify-content: center;
-      align-items: center;
-      position: relative;
-      vertical-align: middle;
-
-      .circular-progress {
-        display: block;
-
-        .progress-ring-background {
-          stroke: var(--ion-color-light-shade);
-        }
-
-        .progress-ring {
-          stroke: var(--ion-color-primary);
-          stroke-linecap: round;
-          transition: stroke-dashoffset 0.3s ease, stroke 0.3s ease;
-
-          &.goal-met-stroke {
-            stroke: var(--ion-color-success);
-          }
-        }
-      }
-
-      .progress-value {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-weight: 700;
-        font-size: 14px;
-        font-variant-numeric: tabular-nums;
-        color: var(--ion-text-color);
-        pointer-events: none;
-
-        &.goal-met-text {
-          color: var(--ion-color-success);
-        }
+      color: var(--muted);
+
+      &::before {
+        content: '\00b7';
+        margin-right: 6px;
       }
     }
   }
 }
 
-@media (max-width: 480px) {
-  .challenge-detail-container {
-    padding: 12px;
+// The board, with the check-in feed alongside when there is one
+.board-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
 
-    .details-card .challenge-details .detail-item {
+.board {
+  .panel-head {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .board-loading {
+    display: flex;
+    justify-content: center;
+    padding: 40px 0;
+  }
+}
+
+.empty-note strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.leaderboard-table {
+  overflow-x: auto;
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th {
+    padding: 10px 8px;
+    vertical-align: bottom;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: var(--muted);
+    background: var(--surface-sunken);
+    border-bottom: 1px solid var(--line-soft);
+
+    &.rank-column {
+      width: 56px;
+      padding-left: 20px;
+      text-align: center;
+    }
+
+    &.overall-column {
+      width: 20%;
+      min-width: 120px;
+    }
+
+    &.metric-column {
+      text-align: center;
+    }
+
+    &.actions-column {
+      width: 88px;
+    }
+
+    .goal-hint {
+      display: block;
+      margin-top: 1px;
+      letter-spacing: 0;
+      text-transform: none;
+      font-weight: 500;
+      color: var(--dim);
+    }
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--line-soft);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover td {
+      background: var(--surface-sunken);
+    }
+
+    &.current-user td {
+      background: var(--surface-featured);
+    }
+
+    &.current-user td.rank {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+  }
+
+  td {
+    padding: 8px;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--surface);
+
+    &.rank {
+      padding-left: 20px;
+      text-align: center;
+    }
+
+    &.name {
+      max-width: 260px;
+      font-weight: 600;
+    }
+
+    &.metric {
+      text-align: center;
+    }
+
+    &.actions {
+      padding: 4px 12px 4px 4px;
+      text-align: right;
+      white-space: nowrap;
+    }
+  }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 30px;
+    padding: 0 6px;
+    border-radius: 15px;
+    font: 700 17px var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+
+    &.rank-1 {
+      background: var(--gold-soft);
+      color: var(--gold);
+      box-shadow: inset 0 0 0 1px var(--gold-line);
+    }
+
+    &.rank-2,
+    &.rank-3 {
+      background: var(--surface-3);
+      color: var(--text-2);
+    }
+  }
+
+  .pax-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+
+    app-pax-avatar {
+      flex: none;
+    }
+
+    app-pax-name,
+    .pax-id {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-transform: capitalize;
+    }
+
+    .pax-id {
+      text-transform: none;
+    }
+
+    .badge {
+      flex: none;
+    }
+  }
+
+  .overall-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .bar {
+      flex: 1;
+      min-width: 60px;
+    }
+
+    .pct {
+      flex: none;
+      width: 42px;
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      color: var(--text-2);
+    }
+
+    &.done {
+      .bar span {
+        background: var(--green);
+      }
+
+      .pct {
+        color: var(--green);
+      }
+    }
+  }
+
+  .plain-value {
+    font: 700 20px var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+
+    &.zero {
+      font-weight: 500;
+      color: var(--dim);
+    }
+  }
+
+  .progress-cell {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    vertical-align: middle;
+
+    .circular-progress {
+      display: block;
+
+      .progress-ring-background {
+        stroke: var(--surface-3);
+      }
+
+      .progress-ring {
+        stroke: var(--accent);
+        stroke-linecap: round;
+        transition: stroke-dashoffset 0.3s ease, stroke 0.3s ease;
+
+        &.goal-met-stroke {
+          stroke: var(--green);
+        }
+      }
+    }
+
+    .progress-value {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-weight: 700;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      pointer-events: none;
+
+      &.goal-met-text {
+        color: var(--green);
+      }
+
+      &.long-value {
+        font-size: 10px;
+      }
+    }
+  }
+}
+
+// Small icon buttons at the end of a row
+.row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 18px;
+  }
+
+  ion-spinner {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+
+  &:hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.feed {
+  .feed-inner {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .panel-head {
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .feed-list {
+    flex: 1;
+    min-height: 0;
+
+    .row:first-child {
+      border-top: 0;
+    }
+  }
+
+  .check-in {
+    align-items: flex-start;
+
+    app-pax-avatar {
+      flex: none;
+      margin-top: 2px;
+    }
+
+    .t {
+      font-weight: 400;
+      white-space: normal;
+
+      strong {
+        font-weight: 600;
+        text-transform: capitalize;
+      }
+
+      span {
+        margin-left: 4px;
+        color: var(--text-2);
+      }
+    }
+  }
+
+  .check-in-note {
+    margin: 4px 0 2px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--text-2);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .check-in-actions {
+    display: flex;
+    flex: none;
+    margin: -4px -8px 0 0;
+  }
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.missing {
+  align-items: center;
+  gap: 8px;
+  padding: 48px 20px;
+  text-align: center;
+
+  ion-icon {
+    font-size: 40px;
+    color: var(--dim);
+  }
+
+  h2 {
+    margin: 0;
+    font: 700 28px var(--font-cond);
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0 0 12px;
+    color: var(--muted);
+  }
+}
+
+// Wide enough for both: the feed takes the board's height and scrolls inside
+// it, so the two surfaces end on the same line however many check-ins exist.
+@media (min-width: 1360px) {
+  .board-grid.with-feed {
+    grid-template-columns: minmax(0, 2fr) minmax(340px, 1fr);
+  }
+
+  .feed {
+    position: relative;
+    min-height: 420px;
+
+    .feed-inner {
+      position: absolute;
+      inset: 0;
+    }
+
+    .feed-list {
+      overflow-y: auto;
+    }
+  }
+}
+
+// Two across: with an odd number, the timeline runs the full width so the
+// rest pair up under it.
+@media (max-width: 1023px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    &.odd .kpi.featured {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .board-grid {
+    gap: 16px;
+  }
+
+
+  .head-main {
+    flex-basis: 100%;
+  }
+
+  .page-head .actions {
+    width: 100%;
+
+    .btn.primary {
+      flex: 1;
+      height: 44px;
+    }
+
+    .btn.icon {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  .about {
+    .about-text,
+    .facts {
+      padding: 16px;
+    }
+
+    .fact {
       flex-direction: column;
       gap: 4px;
     }
 
-    .details-card .challenge-details .detail-label {
+    dt {
       flex: none;
     }
   }
-}
 
-.loading-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: var(--ion-color-medium);
+  // Rank and name stay put while the metric columns scroll under them
+  .leaderboard-table {
+    th.rank-column,
+    td.rank {
+      position: sticky;
+      left: 0;
+      z-index: 1;
+      width: 44px;
+      min-width: 44px;
+      padding-left: 12px;
+      padding-right: 4px;
+    }
 
-  ion-spinner {
-    margin: 0 auto 16px;
-  }
+    th.name-column,
+    td.name {
+      position: sticky;
+      left: 44px;
+      z-index: 1;
+      max-width: 150px;
+      box-shadow: 1px 0 0 var(--line-soft);
+    }
 
-  p {
-    margin: 0;
-    font-size: 14px;
-  }
-}
-
-.error-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: var(--ion-color-medium);
-
-  ion-icon {
-    font-size: 64px;
-    margin-bottom: 16px;
-    opacity: 0.5;
-  }
-
-  h3 {
-    margin: 0 0 24px 0;
-    font-size: 20px;
-  }
-}
-
-ion-spinner {
-  display: block;
-  margin: 40px auto;
-}
-
-.challenge-detail-container .leaderboard-table .progress-value.long-value {
-  font-size: 11px;
-}
-
-.check-ins-section {
-  padding-top: 0;
-
-  .check-ins-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin: 12px 0 16px;
-
-    h2 {
-      margin: 0;
+    td.metric,
+    th.metric-column {
+      min-width: 64px;
     }
   }
 
-  h2 {
-    margin: 12px 0 16px;
-    font-size: 24px;
-    font-weight: 600;
-  }
-
-  .check-ins-filter {
-    width: auto;
-    min-width: 180px;
-  }
-
-  .check-ins-empty {
-    color: var(--ion-color-medium);
-    margin: 0 0 16px;
-  }
-
-  .check-ins-footer {
-    display: flex;
-    justify-content: center;
-    padding: 8px 0 0;
-  }
-
-  .check-ins-list {
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    padding: 0;
-
-    .check-in-note {
-      color: var(--ion-text-color);
-      white-space: pre-line;
-    }
+  .row-btn {
+    width: 40px;
+    height: 40px;
   }
 }

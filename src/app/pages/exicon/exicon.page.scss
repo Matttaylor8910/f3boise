@@ -1,66 +1,426 @@
-.filters {
-  padding: 0 12px;
-  margin-top: -12px;
-  overflow-x: scroll;
-  white-space: nowrap;
-}
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 
-ion-content {
-  --padding-start: 12px;
-  --padding-end: 12px;
-
-  .desktop {
-    display: none;
-
-    ion-row {
-      border-bottom: 1px solid #efefef;
-    }
-
-    ion-col {
-      display: flex;
-      align-items: center;
-      padding: 8px 12px;
-    }
+  &:hover {
+    text-decoration: underline;
   }
 
-  .mobile {
-    display: initial;
-
-    ion-item {
-      --padding-start: 8px;
-      --padding-end: 8px;
-      margin: 4px 0;
-    }
-
-    ion-label h2 {
-      font-size: 1rem;
-      margin-bottom: 0.2rem;
-      font-weight: bold;
-    }
-
-    ion-label p {
-      font-size: 0.9rem;
-      margin-bottom: 0.4rem;
-    }
-  }
-
-  ion-chip {
-    margin: 2px;
-    display: inline-block;
-    text-transform: capitalize;
-    line-height: 18px;
-    padding: 8px 12px;
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
-// For screens >= 768px: true table layout
-@media (min-width: 768px) {
-  ion-content {
-    .desktop {
-      display: initial;
+// Search and the alphabet. Sticks to the top of the list so a
+// lookup never starts with scrolling back up.
+.tools {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0 -12px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: 0 6px 16px -12px rgba(0, 0, 0, 0.35);
+}
+
+.tools-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+
+  > ion-icon {
+    position: absolute;
+    left: 14px;
+    font-size: 18px;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 46px;
+    padding: 0 44px 0 42px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--surface-sunken);
+    color: var(--text);
+    font: 500 16px var(--ion-font-family);
+    outline: none;
+    appearance: none;
+
+    &::placeholder {
+      color: var(--dim);
     }
-    .mobile {
+
+    &::-webkit-search-cancel-button {
       display: none;
     }
+
+    &:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+  }
+
+  .clear {
+    position: absolute;
+    right: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+
+    ion-icon {
+      font-size: 18px;
+    }
+
+    &:hover {
+      background: var(--surface-3);
+      color: var(--text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+  }
+}
+
+.count {
+  flex: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+
+  strong {
+    font: 700 22px var(--font-cond);
+    color: var(--text);
+  }
+
+  .link-btn {
+    margin-left: 8px;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+
+  // a different kind of filter from the categories before it
+  .how-to {
+    margin-left: 10px;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text-2);
+  font: 600 13px var(--ion-font-family);
+  white-space: nowrap;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+  }
+
+  .cap {
+    text-transform: capitalize;
+  }
+
+  .n {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  &.on {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+
+    .n {
+      color: inherit;
+      opacity: 0.75;
+    }
+  }
+}
+
+.alphabet {
+  display: flex;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+
+  button {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text);
+    font: 700 17px var(--font-cond);
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+    }
+
+    &:disabled {
+      color: var(--line-3);
+      cursor: default;
+    }
+  }
+}
+
+// One letter: a big mark in the margin, its entries flowing in columns
+.letter {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 0 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  // land below the sticky tools when jumped to
+  scroll-margin-top: 150px;
+}
+
+.letter-mark {
+  position: sticky;
+  top: 150px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  line-height: 1;
+
+  .glyph {
+    font: 700 64px/0.9 var(--font-cond);
+    color: var(--accent-text);
+  }
+
+  .letter-count {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+  }
+}
+
+.entries {
+  margin: 0;
+  columns: 4 260px;
+  column-gap: 32px;
+}
+
+.entry {
+  break-inside: avoid;
+  padding: 7px 0;
+
+  dt {
+    display: inline;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .how {
+    margin-top: 3px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--text-2);
+    overflow-wrap: anywhere;
+  }
+
+  // name and tags share a line when there's nothing to explain
+  &.bare .tags {
+    display: inline;
+    margin-left: 6px;
+  }
+
+  &:not(.bare) {
+    margin: 6px 0 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+
+    .tags {
+      margin-top: 8px;
+    }
+  }
+}
+
+.tags button {
+  margin: 0 4px 0 0;
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 500 12px var(--ion-font-family);
+  text-transform: capitalize;
+  cursor: pointer;
+
+  &::before {
+    content: '#';
+    color: var(--dim);
+  }
+
+  &:hover,
+  &.on {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+    border-radius: 3px;
+  }
+}
+
+.empty-note strong {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+@media (max-width: 767px) {
+  .tools {
+    margin: 0 -6px;
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .tools-row {
+    gap: 10px;
+  }
+
+  .count {
+    font-size: 12px;
+
+    strong {
+      font-size: 18px;
+    }
+
+    .link-btn {
+      display: none;
+    }
+  }
+
+  // one swipeable line each, so the list keeps most of the screen
+  .chips {
+    margin: 0 -14px;
+    padding: 0 14px;
+  }
+
+  .alphabet {
+    margin: 0 -10px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .chips,
+  .alphabet {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
+
+  .chip {
+    flex: none;
+    height: 36px;
+  }
+
+  .alphabet button {
+    flex: none;
+    width: 40px;
+    height: 40px;
+  }
+
+  .letter {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 12px;
+    scroll-margin-top: 140px;
+  }
+
+  .letter-mark {
+    position: static;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+
+    .glyph {
+      font-size: 40px;
+    }
+  }
+
+  .entry {
+    padding: 9px 0;
+  }
+
+  .tags button {
+    padding: 6px 0;
+    font-size: 13px;
   }
 }

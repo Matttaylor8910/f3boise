@@ -1,9 +1,9 @@
 <ion-header>
   <ion-toolbar>
-    <ion-title>Add Participant</ion-title>
+    <ion-title>Add PAX</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="dismiss()">
-        <ion-icon slot="icon-only" name="close"></ion-icon>
+      <ion-button (click)="dismiss()" aria-label="Close">
+        <ion-icon slot="icon-only" name="close" aria-hidden="true"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -46,6 +46,7 @@
             fill="clear"
             size="small"
             (click)="addParticipant(pax)"
+            [attr.aria-label]="'Add ' + pax.normalizedName"
             [disabled]="isAlreadyParticipant(pax) || isAdding">
             <ion-spinner *ngIf="addingParticipantId === pax.id" name="crescent"></ion-spinner>
             <ion-icon *ngIf="addingParticipantId !== pax.id && !isAlreadyParticipant(pax)" name="add-circle-outline"></ion-icon>

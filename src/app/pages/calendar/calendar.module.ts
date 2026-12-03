@@ -6,6 +6,8 @@ import {ComponentsModule} from 'src/app/components/components.module';
 
 import {CalendarPageRoutingModule} from './calendar-routing.module';
 import {CalendarPage} from './calendar.page';
+import {EventDetailComponent} from './event-detail/event-detail.component';
+import {EventEditorComponent} from './event-editor/event-editor.component';
 
 @NgModule({
   imports: [
@@ -15,7 +17,7 @@ import {CalendarPage} from './calendar.page';
     CalendarPageRoutingModule,
     ComponentsModule,
   ],
-  declarations: [CalendarPage]
+  declarations: [CalendarPage, EventDetailComponent, EventEditorComponent]
 })
 export class CalendarPageModule {
 }

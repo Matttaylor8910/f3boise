@@ -1,0 +1,392 @@
+// Fills the dialog: a head, a form that scrolls, and actions that stay put
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.editor-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 14px 16px 24px;
+  border-bottom: 1px solid var(--line-soft);
+
+  h1 {
+    margin: 4px 0 0;
+    font: 700 32px/1 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+}
+
+.icon-button {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin-top: -6px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--muted);
+  font-size: 22px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-3);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.editor-form {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.editor-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 24px 24px;
+  overscroll-behavior: contain;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+
+  input,
+  textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-3);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    // 16px keeps iOS from zooming the page when a field takes focus
+    font: 400 16px var(--ion-font-family);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &::placeholder {
+      color: var(--dim);
+    }
+
+    &:hover {
+      border-color: var(--line-hover);
+    }
+
+    &:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+  }
+
+  textarea {
+    resize: vertical;
+    line-height: 1.45;
+  }
+
+  &.invalid input {
+    border-color: var(--ion-color-danger);
+  }
+}
+
+.label {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sublabel {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.optional {
+  margin-left: 4px;
+  font-weight: 400;
+  color: var(--dim);
+}
+
+.field-error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ion-color-danger);
+}
+
+// the date, the times and their switches belong together
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px 16px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+
+  legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  clear: both;
+}
+
+.toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  color: var(--text-2);
+  cursor: pointer;
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+  }
+}
+
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+
+  ion-icon {
+    flex: none;
+    font-size: 16px;
+    color: var(--accent-text);
+  }
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line-3);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--ion-font-family);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+
+  &.k-fitness {
+    --kind: var(--accent);
+  }
+
+  &.k-fellowship {
+    --kind: var(--blue);
+  }
+
+  &.k-faith {
+    --kind: var(--gold);
+  }
+
+  &.k-service {
+    --kind: var(--green);
+  }
+
+  &.k-other {
+    --kind: var(--dim);
+  }
+
+  .choice-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .swatch {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--kind);
+  }
+
+  .choice-hint {
+    padding-left: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &.on {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+}
+
+.editor-foot {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 24px calc(14px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line-soft);
+  background: var(--bg-raised);
+}
+
+.error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(var(--ion-color-danger-rgb), 0.12);
+  color: var(--ion-color-danger);
+  font-size: 14px;
+  font-weight: 500;
+
+  ion-icon {
+    flex: none;
+    font-size: 18px;
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.btn {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 15px var(--ion-font-family);
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+
+  &:hover {
+    background: var(--accent-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &.ghost {
+    border-color: var(--line-3);
+    background: none;
+    color: var(--text);
+    font-weight: 500;
+
+    &:hover {
+      border-color: var(--line-hover);
+      background: var(--surface-sunken);
+    }
+  }
+}
+
+@media (max-width: 520px) {
+  .editor-head {
+    padding: 16px 8px 14px 16px;
+
+    h1 {
+      font-size: 28px;
+    }
+  }
+
+  .editor-body {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .editor-foot {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .form-actions .btn {
+    flex: 1;
+  }
+}

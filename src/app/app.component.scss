@@ -40,3 +40,43 @@ ion-app {
     --ion-safe-area-top: 0px;
   }
 }
+
+// Shown when the stats server stops answering, so a page isn't just a spinner
+.server-down {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--gold-line);
+  background: var(--gold-soft);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.35;
+
+  ion-icon {
+    flex: none;
+    font-size: 20px;
+    color: var(--gold);
+  }
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    flex: none;
+    height: 34px;
+    padding: 0 14px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--surface);
+    color: var(--text);
+    font: 600 13px var(--ion-font-family);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--line-hover);
+    }
+  }
+}
