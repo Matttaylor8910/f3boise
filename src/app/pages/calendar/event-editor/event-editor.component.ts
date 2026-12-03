@@ -74,6 +74,11 @@ export class EventEditorComponent implements OnInit {
   }
 
   /** Tapping the kind that's already picked clears it: it's optional. */
+  /** "Convergence, CSAUP, race" for the kind that's picked. */
+  get categoryHint(): string {
+    return this.categories.find(c => c.value === this.category)?.hint || '';
+  }
+
   pickCategory(value: F3EventCategory) {
     this.category = this.category === value ? '' : value;
   }

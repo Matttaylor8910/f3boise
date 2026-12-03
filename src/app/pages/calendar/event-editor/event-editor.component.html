@@ -26,11 +26,13 @@
           [ngClass]="'k-' + option.value"
           [class.on]="category === option.value"
           [attr.aria-pressed]="category === option.value"
+          [attr.title]="option.hint || null"
           (click)="pickCategory(option.value)">
           <span class="choice-name"><span class="swatch" aria-hidden="true"></span>{{ option.label }}</span>
-          <span class="choice-hint" *ngIf="option.hint">{{ option.hint }}</span>
         </button>
       </div>
+      <!-- what the picked kind covers, in full, instead of a clipped line in every chip -->
+      <span class="choice-hint" *ngIf="categoryHint" aria-live="polite">{{ categoryHint }}</span>
     </div>
 
     <!-- when -->
