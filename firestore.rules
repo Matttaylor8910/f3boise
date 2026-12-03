@@ -180,8 +180,8 @@ service cloud.firestore {
 
     /**
      * Region events (convergences, CSAUPs, 2nd F, service). Anyone can read
-     * them. Any confirmed PAX can post one; after that it's his to change,
-     * and admins and Nantans can tidy up anyone's.
+     * them and anyone can post one. A confirmed PAX's event is his to change;
+     * admins and Nantans can tidy up anyone's, including the anonymous ones.
      */
     function validEvent() {
       return request.resource.data.title is string &&
@@ -198,9 +198,13 @@ service cloud.firestore {
 
     match /events/{eventId} {
       allow read: if true;
-      allow create: if verified() && validEvent() &&
-          request.resource.data.createdBy
-              in [request.auth.uid, request.auth.token.get('email', '')];
+      // Anyone can post, signed in or not. An event from someone who isn't
+      // signed in is marked 'anonymous' and has no owner.
+      allow create: if validEvent() &&
+          request.resource.data.get('description', '').size() <= 10000 &&
+          (request.resource.data.createdBy == 'anonymous' ||
+           (verified() && request.resource.data.createdBy
+               in [request.auth.uid, request.auth.token.get('email', '')]));
       allow update: if verified() && validEvent() &&
           request.resource.data.createdBy == resource.data.createdBy &&
           (postedEvent() || isElevatedActor(request.auth.uid));

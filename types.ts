@@ -203,7 +203,10 @@ export interface F3Event {
   category?: F3EventCategory;
   /** Sign-up page, preblast, or anywhere else with more detail. */
   link?: string;
-  /** Email (or uid) of the PAX who posted it; 'gcal' for imported events. */
+  /**
+   * Email (or uid) of the PAX who posted it; 'gcal' for imported events,
+   * 'anonymous' when the poster wasn't signed in.
+   */
   createdBy: string;
   /** F3 name of the PAX who posted it. */
   createdByName?: string;

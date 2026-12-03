@@ -75,6 +75,9 @@ const RECENT_MAX = 3;
  * and a list of what's coming (or of whatever month or day is picked).
  * Replaces the Google Calendar that used to be embedded here.
  */
+/** Who an event belongs to when its poster wasn't signed in. */
+const ANONYMOUS = 'anonymous';
+
 @Component({
   selector: 'app-calendar',
   templateUrl: './calendar.page.html',
@@ -261,15 +264,11 @@ export class CalendarPage implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Anyone can add an event, signed in or not: the Slack posts link straight
+   * here and a sign-in wall kept PAX from getting any further.
+   */
   async addEvent() {
-    if (!this.user) {
-      await this.openLoginModal();
-      return;
-    }
-    if (!this.user.emailVerified) {
-      await this.openLoginModal('verify');
-      return;
-    }
     await this.openEditor();
   }
 
@@ -523,7 +522,10 @@ export class CalendarPage implements OnInit, OnDestroy {
       componentProps: {
         event,
         day: this.selectedDay || undefined,
-        createdBy: this.user?.email || this.user?.uid || '',
+        // an event from someone not signed in (or not yet confirmed) has no
+        // owner, so only admins and Nantans can change it afterwards
+        createdBy: this.user?.emailVerified ?
+            (this.user.email || this.user.uid) : ANONYMOUS,
         createdByName:
             this.pax ? this.utilService.normalizeName(this.pax.name) : '',
       },
