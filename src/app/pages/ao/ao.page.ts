@@ -42,8 +42,9 @@ interface PopularAo {
   name: string;   // display name
   route: string;  // lowercased route segment for /ao/:name
   bds: number;
+  posts: number;
   avgAttendance: number;
-  share: number;  // bds relative to the busiest AO, 0..1, for the bar
+  share: number;  // the ranked number relative to the top AO, 0..1, for the bar
 }
 
 /** A link in the trail above the headline. */
@@ -123,6 +124,8 @@ export class AoPage {
   // AOs ranked by total BDs — shown when this page spans multiple AOs
   popularAos: PopularAo[] = [];
   showMorePopularAos = false;
+  /** Rank the AOs by posts (the default) or by how many beatdowns they held. */
+  popularAosBy: 'posts'|'bds' = 'posts';
 
   leaderboard: AoPaxStats[] = [];
   topQs: AoPaxStats[] = [];
@@ -439,15 +442,14 @@ export class AoPage {
                        .slice(0, 10);
     aoStats.topDuo = this.topDuos[0];
 
-    // AOs ranked by total BDs (only rendered when this page spans > 1 AO)
-    const mostBds = Math.max(...Array.from(aoTotals.values(), ao => ao.bds));
+    // only rendered when this page spans more than one AO
     this.popularAos = Array.from(aoTotals.values())
                           .map(ao => ({
                                  ...ao,
                                  avgAttendance: ao.posts / ao.bds,
-                                 share: ao.bds / mostBds,
-                               }))
-                          .sort((a, b) => b.bds - a.bds);
+                                 share: 0,
+                               }));
+    this.rankPopularAos();
 
     // spin off some other stats
     this.aoStats = aoStats;
@@ -727,6 +729,15 @@ export class AoPage {
     this.topQsViewByPercentage = false;
     this.bottomQsViewByPercentage = false;
     this.noQsViewByLastBd = false;
+  }
+
+  /** Most AOs meet about as often, so posts tell them apart better. */
+  rankPopularAos(by = this.popularAosBy) {
+    this.popularAosBy = by;
+    const most = Math.max(1, ...this.popularAos.map(ao => ao[by]));
+    this.popularAos = this.popularAos
+                          .map(ao => ({...ao, share: ao[by] / most}))
+                          .sort((a, b) => b[by] - a[by] || b.posts - a.posts);
   }
 
   toggleLeaderboardView() {

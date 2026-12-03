@@ -174,7 +174,11 @@
           <section class="panel board ao-board" *ngIf="popularAos.length > 1">
             <div class="board-head">
               <h2>Most popular AOs</h2>
-              <p class="board-sub">By total {{ bbPlural }}</p>
+              <p class="board-sub">By total {{ popularAosBy === 'posts' ? 'posts' : bbPlural }}</p>
+              <div class="seg sm" role="group" aria-label="Rank the AOs by">
+                <button type="button" [class.on]="popularAosBy === 'posts'" [attr.aria-pressed]="popularAosBy === 'posts'" (click)="rankPopularAos('posts')">Posts</button>
+                <button type="button" [class.on]="popularAosBy === 'bds'" [attr.aria-pressed]="popularAosBy === 'bds'" (click)="rankPopularAos('bds')">{{ bbShort }}s</button>
+              </div>
             </div>
             <div class="board-list" [class.open]="showMorePopularAos">
               <a
@@ -185,9 +189,18 @@
                 <span class="row-main">
                   <span class="t">{{ ao.name }}</span>
                   <span class="share" aria-hidden="true"><i [style.width.%]="ao.share * 100"></i></span>
-                  <span class="d">{{ ao.avgAttendance | number:'1.1-1' }} PAX per {{ bbSingular }}</span>
+                  <span class="d">
+                    {{ ao.avgAttendance | number:'1.1-1' }} PAX per {{ bbSingular }}
+                    &middot;
+                    <ng-container *ngIf="popularAosBy === 'posts'">{{ ao.bds | number }} {{ bbShort }}{{ ao.bds === 1 ? '' : 's' }}</ng-container>
+                    <ng-container *ngIf="popularAosBy === 'bds'">{{ ao.posts | number }} {{ ao.posts === 1 ? 'post' : 'posts' }}</ng-container>
+                  </span>
                 </span>
-                <span class="row-end">
+                <span class="row-end" *ngIf="popularAosBy === 'posts'">
+                  <span class="m">{{ ao.posts | number }}</span>
+                  <span class="u">{{ ao.posts === 1 ? 'post' : 'posts' }}</span>
+                </span>
+                <span class="row-end" *ngIf="popularAosBy === 'bds'">
                   <span class="m">{{ ao.bds | number }}</span>
                   <span class="u">{{ bbShort }}{{ ao.bds === 1 ? '' : 's' }}</span>
                 </span>
