@@ -114,6 +114,36 @@ body {
   touch-action: pan-x pan-y;
 }
 
+/* iPhone Duo: the status rail down one side belongs to the system and, on
+   most pages, to the tabs standing in it (see tab-bar). The page column, full
+   screen dialogs and the account gate stop at its edge, and since they are
+   already clear of it, nothing inside pads for that side a second time. */
+html.rail-right {
+  .main-content,
+  ion-modal {
+    padding-right: var(--rail-width, 0px);
+    --ion-safe-area-right: 0px;
+    --safe-area-inset-right: 0px;
+  }
+
+  .gate {
+    padding-right: calc(24px + var(--rail-width, 0px));
+  }
+}
+
+html.rail-left {
+  .main-content,
+  ion-modal {
+    padding-left: var(--rail-width, 0px);
+    --ion-safe-area-left: 0px;
+    --safe-area-inset-left: 0px;
+  }
+
+  .gate {
+    padding-left: calc(24px + var(--rail-width, 0px));
+  }
+}
+
 /* Fix for mobile Safari - ensure ion-content can scroll to bottom */
 ion-content {
   --padding-bottom: calc(var(--safe-area-inset-bottom) + 20px);

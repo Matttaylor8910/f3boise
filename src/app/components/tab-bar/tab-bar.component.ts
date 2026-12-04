@@ -128,6 +128,8 @@ export class TabBarComponent implements OnInit, OnDestroy {
       window.visualViewport?.removeEventListener('resize', this.resizeListener);
     }
     this.railProbe?.remove();
+    document.documentElement.classList.remove('rail-right', 'rail-left');
+    document.documentElement.style.removeProperty('--rail-width');
   }
 
   go(tab: Tab, event?: Event) {
@@ -155,6 +157,17 @@ export class TabBarComponent implements OnInit, OnDestroy {
     this.railSide = onLeft ? 'left' : 'right';
     this.railWidth = onLeft ? left : right;
     this.inRail = this.visible && (onRight || onLeft);
+
+    // The page stands clear of the rail whether or not the tabs are in it
+    // (the clock is there either way); global.scss does the insetting.
+    const root = document.documentElement;
+    root.classList.toggle('rail-right', onRight);
+    root.classList.toggle('rail-left', onLeft);
+    if (onRight || onLeft) {
+      root.style.setProperty('--rail-width', `${this.railWidth}px`);
+    } else {
+      root.style.removeProperty('--rail-width');
+    }
   }
 
   private update() {
