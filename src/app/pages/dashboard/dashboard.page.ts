@@ -31,7 +31,7 @@ const ACTIVE_DAYS = 21;
 /** Window for "accelerating families" (new PAX brought out). */
 const FAMILY_DAYS = 90;
 /** How far ahead to look for open Q slots at the viewer's AOs. */
-const OPEN_SLOT_DAYS = 14;
+const OPEN_SLOT_DAYS = 7;
 /** How many open slots / recent backblasts to show on the personal cards. */
 const PERSONAL_LIST_SIZE = 5;
 
