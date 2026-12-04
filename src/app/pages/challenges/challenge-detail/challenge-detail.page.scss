@@ -238,10 +238,142 @@
     border-bottom: 1px solid var(--line-soft);
   }
 
-  .board-loading {
+  .panel-head .sk-sub {
+    width: 190px;
+    height: 12px;
+    margin-top: 8px;
+  }
+}
+
+// Placeholders while the board is worked out: the shapes of what's coming,
+// breathing, so nothing reads as "empty" before it's known to be.
+.sk {
+  display: block;
+  border-radius: 6px;
+  background: var(--surface-3);
+  animation: sk-breathe 1.3s ease-in-out infinite;
+}
+
+@keyframes sk-breathe {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+.skeleton-kpi {
+  .sk-eyebrow {
+    width: 92px;
+    height: 11px;
+  }
+
+  .sk-n {
+    width: 110px;
+    height: 40px;
+    margin: 4px 0;
+    border-radius: 8px;
+  }
+
+  .sk-s {
+    width: min(210px, 80%);
+    height: 13px;
+  }
+
+  // each tile a beat behind the last
+  &:nth-child(3) .sk {
+    animation-delay: 0.12s;
+  }
+
+  &:nth-child(4) .sk {
+    animation-delay: 0.24s;
+  }
+}
+
+.board-skeleton {
+  .sk-row {
     display: flex;
-    justify-content: center;
-    padding: 40px 0;
+    align-items: center;
+    gap: 14px;
+    height: 64px;
+    padding: 0 24px;
+    border-top: 1px solid var(--line-soft);
+
+    @for $i from 1 through 8 {
+      &:nth-child(#{$i}) .sk {
+        animation-delay: #{($i - 1) * 0.07}s;
+      }
+    }
+
+    // the names differ in length, so the placeholders do too
+    &:nth-child(3n + 2) .sk-name {
+      width: 96px;
+    }
+
+    &:nth-child(3n) .sk-name {
+      width: 164px;
+    }
+  }
+
+  .sk-rank {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+  }
+
+  .sk-avatar {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+  }
+
+  .sk-name {
+    flex: none;
+    width: 128px;
+    height: 14px;
+  }
+
+  .sk-bar {
+    flex: 1;
+    max-width: 320px;
+    height: 8px;
+    margin-left: auto;
+    border-radius: 4px;
+  }
+
+  .sk-ring {
+    flex: none;
+    width: 40px;
+    height: 40px;
+    margin: 0 4% 0 6%;
+    border-radius: 50%;
+  }
+}
+
+@media (max-width: 767px) {
+  .board-skeleton {
+    .sk-row {
+      gap: 10px;
+      padding: 0 16px;
+    }
+
+    .sk-bar {
+      display: none;
+    }
+
+    .sk-ring {
+      margin: 0 0 0 auto;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk {
+    animation: none;
   }
 }
 

@@ -34,7 +34,7 @@
         <button
           type="button"
           class="btn primary"
-          *ngIf="!isParticipant && challenge.requireJoining !== false"
+          *ngIf="authKnown && boardReady && !isParticipant && challenge.requireJoining !== false"
           (click)="joinChallenge()"
           [disabled]="isLoading || isJoining">
           <ion-spinner *ngIf="isJoining" name="crescent"></ion-spinner>
@@ -74,23 +74,30 @@
         </span>
         <span class="s">{{ t.remaining || t.detail }}</span>
       </div>
-      <div class="kpi">
+      <ng-container *ngIf="boardPending">
+        <div class="kpi skeleton-kpi" *ngFor="let i of skeletonKpis" aria-hidden="true">
+          <span class="sk sk-eyebrow"></span>
+          <span class="sk sk-n"></span>
+          <span class="sk sk-s"></span>
+        </div>
+      </ng-container>
+      <div class="kpi" *ngIf="!boardPending">
         <span class="eyebrow">On the board</span>
         <span class="n">{{ leaderboard.length }} <small>PAX</small></span>
         <span class="s" *ngIf="joinRequired">PAX who joined the challenge</span>
         <span class="s" *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</span>
       </div>
-      <div class="kpi" *ngIf="hasGoals && leaderboard.length > 0">
+      <div class="kpi" *ngIf="!boardPending && hasGoals && leaderboard.length > 0">
         <span class="eyebrow">Goals met</span>
         <span class="n">{{ finished }} <small>of {{ leaderboard.length }}</small></span>
         <span class="s">PAX who have hit every goal</span>
       </div>
-      <div class="kpi" *ngIf="!hasGoals && leaderboard.length > 0">
+      <div class="kpi" *ngIf="!boardPending && !hasGoals && leaderboard.length > 0">
         <span class="eyebrow">Out front</span>
         <span class="n">{{ leaderScore }}</span>
         <span class="s lead"><span class="cap">{{ leaderboard[0].paxName || leaderboard[0].userId }}</span> &middot; {{ getSortByLabel() }}</span>
       </div>
-      <div class="kpi mine" *ngIf="myRank > 0">
+      <div class="kpi mine" *ngIf="!boardPending && myRank > 0">
         <span class="eyebrow">Your spot</span>
         <span class="n">#{{ myRank }} <small>of {{ leaderboard.length }}</small></span>
         <span class="s" *ngIf="hasGoals">{{ myPercent }}% of the goals covered</span>
@@ -132,7 +139,8 @@
         <div class="panel-head">
           <div>
             <h2>Leaderboard</h2>
-            <p *ngIf="leaderboard.length > 0">
+            <p *ngIf="boardPending" class="sk sk-sub" aria-hidden="true"></p>
+            <p *ngIf="!boardPending && leaderboard.length > 0">
               {{ leaderboard.length }} PAX<ng-container *ngIf="columns.length > 1 || hasGoals"> &middot; ranked by {{ rankedBy }}</ng-container>
             </p>
           </div>
@@ -141,11 +149,17 @@
           </button>
         </div>
 
-        <div class="board-loading" *ngIf="isLoading && leaderboard.length === 0">
-          <ion-spinner name="crescent"></ion-spinner>
+        <div class="board-skeleton" *ngIf="boardPending" role="status" aria-label="Loading the leaderboard">
+          <div class="sk-row" *ngFor="let i of skeletonRows" aria-hidden="true">
+            <span class="sk sk-rank"></span>
+            <span class="sk sk-avatar"></span>
+            <span class="sk sk-name"></span>
+            <span class="sk sk-bar"></span>
+            <span class="sk sk-ring"></span>
+          </div>
         </div>
 
-        <div *ngIf="!isLoading && leaderboard.length === 0" class="empty-note">
+        <div *ngIf="!boardPending && leaderboard.length === 0" class="empty-note">
           <ng-container *ngIf="joinRequired">
             <strong>Nobody has joined yet.</strong> Be the first on the board.
           </ng-container>
@@ -154,7 +168,7 @@
           </ng-container>
         </div>
 
-        <div *ngIf="leaderboard.length > 0" class="leaderboard-table">
+        <div *ngIf="!boardPending && leaderboard.length > 0" class="leaderboard-table">
           <table>
             <thead>
               <tr>

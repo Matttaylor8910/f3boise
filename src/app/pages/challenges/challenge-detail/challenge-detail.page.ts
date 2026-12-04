@@ -72,6 +72,16 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   private myIds = new Set<string>();
   deletingCheckIn: string|null = null;
   isLoading = false;
+  /**
+   * The board has been worked out once from everything it needs (the
+   * challenge, who joined, the check-ins, the backblasts). Until then the
+   * page shows placeholders, never an empty board that may yet fill.
+   */
+  boardReady = false;
+  /** Firebase has said who (if anyone) is signed in. */
+  authKnown = false;
+  private participantsLoaded = false;
+  private logsLoaded = false;
   isJoining = false;
   isWithdrawing = false;
   removingParticipant: string|null = null;
@@ -102,6 +112,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
       const becameVerified =
           !this.user?.emailVerified && !!user?.emailVerified;
       this.user = user;
+      this.authKnown = true;
       this.checkParticipation();
       this.rememberMyIds();
 
@@ -145,6 +156,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
         this.challengesService.getParticipants(this.challengeId)
             .subscribe(participants => {
               this.participants = participants;
+              this.participantsLoaded = true;
               this.checkParticipation();
 
               // Check access for private challenges after participants load
@@ -173,6 +185,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
         this.challengesService.getLogs(this.challengeId).subscribe({
           next: logs => {
             this.logs = logs;
+            this.logsLoaded = true;
             this.buildCheckIns();
             if (this.challenge) {
               this.loadLeaderboard();
@@ -180,6 +193,11 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
           },
           error: error => {
             console.error('Error loading challenge progress logs:', error);
+            // the board can still stand on the backblasts alone
+            this.logsLoaded = true;
+            if (this.challenge) {
+              this.loadLeaderboard();
+            }
           },
         });
     this.subscriptions.push(logsSub);
@@ -206,11 +224,16 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
       return;
     }
 
+    // Each of the three streams calls in as it lands; wait for the last, so
+    // the board is never worked out (and shown empty) from half of them.
+    if (!this.participantsLoaded || !this.logsLoaded) return;
+
     // If requireJoining is true, need at least one participant
     if (this.challenge.requireJoining !== false && !this.participants.length) {
       this.leaderboard = [];
       this.ranks = [];
       this.summarize();
+      this.boardReady = true;
       return;
     }
 
@@ -243,7 +266,33 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
       await this.showToast('Failed to load leaderboard', 'danger');
     } finally {
       this.isLoading = false;
+      this.boardReady = true;
     }
+  }
+
+  /** The board isn't known yet: show its placeholder, not "nobody yet". */
+  get boardPending(): boolean {
+    return !this.boardReady ||
+        (this.isLoading && this.leaderboard.length === 0);
+  }
+
+  /** Placeholder rows: one per PAX who joined when that's known, else a few. */
+  get skeletonRows(): number[] {
+    const known = this.joinRequired && this.participantsLoaded ?
+        this.participants.length :
+        6;
+    return Array.from({length: Math.max(1, Math.min(known, 8))}, (_, i) => i);
+  }
+
+  /**
+   * Placeholder tiles beside the timeline, as many as the board will bring:
+   * on the board, goals met / out front, and the viewer's spot if he's in.
+   */
+  get skeletonKpis(): number[] {
+    const mine = this.participants.some(
+        p => this.myIds.has(p.userId.toLowerCase()) ||
+            (!!p.paxName && this.myIds.has(p.paxName.toLowerCase())));
+    return mine ? [0, 1, 2] : [0, 1];
   }
 
   /** False when everyone with a score is on the board automatically. */
@@ -602,6 +651,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
 
   /** How many headline tiles are showing, so an odd one can run full width. */
   get kpiCount(): number {
+    if (this.boardPending) return 1 + this.skeletonKpis.length;
     return 2 + (this.leaderboard.length > 0 ? 1 : 0) + (this.myRank > 0 ? 1 : 0);
   }
 
