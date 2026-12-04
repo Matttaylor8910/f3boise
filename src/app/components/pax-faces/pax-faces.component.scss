@@ -1,0 +1,31 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  // tabular, so a column of these ends its faces on one line
+  font-variant-numeric: tabular-nums;
+}
+
+.faces {
+  display: flex;
+  align-items: center;
+
+  app-pax-avatar {
+    display: block;
+    margin-left: -8px;
+    border: 2px solid var(--faces-ring, var(--surface));
+    border-radius: 50%;
+    background: var(--surface-3);
+
+    &:first-child {
+      margin-left: 0;
+    }
+  }
+}
+
+.more {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dim);
+  white-space: nowrap;
+}

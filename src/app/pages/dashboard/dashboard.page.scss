@@ -425,31 +425,11 @@ button:focus-visible {
 }
 
 // in the narrow column a beatdown fills its band rather than leaving a gap
-// Who posted, on a backblast row: overlapping faces ahead of the count. The
-// row is one link, so these are a picture of the PAX, not buttons.
+// Who posted, on a backblast row: faces ahead of the count
 .faces {
   flex: none;
-  display: flex;
-  align-items: center;
   // the count sits close: it is the caption to these
-  margin-right: -6px;
-
-  app-pax-avatar {
-    display: block;
-    margin-left: -8px;
-    border: 2px solid var(--surface);
-    border-radius: 50%;
-    background: var(--surface);
-
-    &:first-child {
-      margin-left: 0;
-    }
-
-    // the Q, ringed in the accent
-    &.q {
-      border-color: var(--accent);
-    }
-  }
+  margin-right: -4px;
 }
 
 // one width for the count, so the faces end on the same line down the card
@@ -458,25 +438,8 @@ button:focus-visible {
 }
 
 // the ring follows the row's hover fill, so the faces stay cut out of it
-a.row:hover .faces app-pax-avatar:not(.q) {
-  border-color: var(--surface-sunken);
-}
-
-// fewer faces where the row is narrower, so the title keeps its room
-.split > .side .faces app-pax-avatar:nth-child(n + 5) {
-  display: none;
-}
-
-@media (max-width: 1279px) {
-  .faces app-pax-avatar:nth-child(n + 5) {
-    display: none;
-  }
-}
-
-@media (max-width: 520px) {
-  .faces app-pax-avatar:nth-child(n + 4) {
-    display: none;
-  }
+a.row:hover .faces {
+  --faces-ring: var(--surface-sunken);
 }
 
 .split > .side .slot-bds {

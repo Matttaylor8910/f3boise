@@ -174,10 +174,15 @@
                   </ng-container>
                 </div>
               </div>
-              <!-- who was there: the Qs ringed and first, then the count -->
-              <span class="faces" aria-hidden="true">
-                <app-pax-avatar *ngFor="let face of bb.faces" [name]="face.name" [size]="26" [class.q]="face.q"></app-pax-avatar>
-              </span>
+              <!-- who was there: the Qs first, "+N" for the rest, then the count -->
+              <app-pax-faces
+                class="faces"
+                aria-hidden="true"
+                [names]="bb.everyone"
+                [total]="bb.paxCount"
+                [max]="backblastsLead ? 6 : 4"
+                [narrowMax]="3">
+              </app-pax-faces>
               <div class="row-end">{{ bb.paxCount }} <span class="unit">PAX</span></div>
             </a>
           </section>

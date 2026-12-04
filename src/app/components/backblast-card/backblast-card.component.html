@@ -19,14 +19,14 @@
     <span class="badge green bb-fng" *ngIf="backblast.fngs.length">
       {{ backblast.fngs.length }} {{ backblast.fngs.length === 1 ? 'FNG' : 'FNGs' }}
     </span>
-    <span class="bb-faces" *ngIf="faces.length">
-      <app-pax-avatar
-        *ngFor="let name of faces; trackBy: trackByName"
-        [name]="name"
-        [size]="28"
-      ></app-pax-avatar>
-      <span class="bb-more" *ngIf="more > 0">+{{ more }}</span>
-    </span>
+    <app-pax-faces
+      class="bb-faces"
+      [names]="everyone"
+      [total]="backblast.pax.length"
+      [max]="4"
+      [narrowMax]="3"
+      [narrowBelow]="900"
+    ></app-pax-faces>
     <span class="bb-count">
       <span class="bb-n">{{ backblast.pax.length }}</span>
       <span class="bb-unit">PAX</span>

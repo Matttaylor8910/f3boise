@@ -29,6 +29,7 @@ import {LoginModalComponent} from './login-modal/login-modal.component';
 import {MilestoneModalComponent} from './milestone-modal/milestone-modal.component';
 import {PhoneVerifyComponent} from './phone-verify/phone-verify.component';
 import {PaxAvatarComponent} from './pax-avatar/pax-avatar.component';
+import {PaxFacesComponent} from './pax-faces/pax-faces.component';
 import {PaxChipComponent} from './pax-chip/pax-chip.component';
 import {PaxListItemComponent} from './pax-list-item/pax-list-item.component';
 import {PAXNameComponent} from './pax-name/pax-name.component';
@@ -83,6 +84,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
+    PaxFacesComponent,
     PaxChipComponent,
     PaxListItemComponent,
     PAXNameComponent,
@@ -145,6 +147,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
+    PaxFacesComponent,
     PaxChipComponent,
     PaxListItemComponent,
     PAXNameComponent,

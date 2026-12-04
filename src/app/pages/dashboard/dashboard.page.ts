@@ -68,13 +68,10 @@ interface MyBackblast {
   dateLabel: string;
   qs: string[];
   paxCount: number;
-  /** The first few who posted, the Qs leading, for the row's faces. */
-  faces: Array<{name: string; q: boolean}>;
+  /** The Qs, then whoever else posted, for the row's faces. */
+  everyone: string[];
   title: string|null;
 }
-
-/** Faces a backblast row has room for at its widest. */
-const ROW_FACES = 6;
 
 /** An upcoming region event, trimmed to what the home tile shows. */
 interface NextEvent {
@@ -583,18 +580,6 @@ export class DashboardPage implements OnInit, OnDestroy {
     for (const bd of allBds) {  // date descending
       if (!mine.has(bd.ao.toLowerCase())) continue;
       const qs = bd.qs ?? [];
-      const led = new Set(qs.map(q => q.toLowerCase()));
-      const seen = new Set<string>();
-      // the Qs first, then the PAX in the order the backblast lists them
-      const faces = [...qs, ...bd.pax]
-                        .filter(name => {
-                          const key = name.toLowerCase();
-                          if (seen.has(key)) return false;
-                          seen.add(key);
-                          return true;
-                        })
-                        .slice(0, ROW_FACES)
-                        .map(name => ({name, q: led.has(name.toLowerCase())}));
       recent.push({
         id: bd.id,
         ao: this.utilService.normalizeName(bd.ao),
@@ -602,7 +587,7 @@ export class DashboardPage implements OnInit, OnDestroy {
         dateLabel: this.utilService.getRelativeDate(bd.date),
         qs,
         paxCount: bd.pax.length,
-        faces,
+        everyone: [...qs, ...bd.pax],
         title: bd.title,
       });
       if (recent.length >= PERSONAL_LIST_SIZE) break;

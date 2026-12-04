@@ -1,0 +1,8 @@
+<span class="faces" *ngIf="faces.length">
+  <app-pax-avatar
+    *ngFor="let name of faces; trackBy: trackByName"
+    [name]="name"
+    [size]="size"
+  ></app-pax-avatar>
+</span>
+<span class="more" *ngIf="more > 0 && faces.length">+{{ more }}</span>
