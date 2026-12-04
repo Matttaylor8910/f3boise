@@ -32,6 +32,8 @@ interface StoredEvent {
   end?: string;
   allDay?: boolean;
   source?: string;
+  /** The poster unchecked "Post it to #events in Slack". */
+  skipSlack?: boolean;
 }
 
 /**
@@ -183,6 +185,8 @@ export const postNewEvent = functionsV1
     if (event.source === "gcal") return;
     // nor is something logged after the fact
     if ((event.end ?? event.start ?? "").slice(0, 10) < boiseDay()) return;
+    // nor something the poster says #events has heard about already
+    if (event.skipSlack) return;
 
     await postToSlack(
       "A *new event* has been created:",

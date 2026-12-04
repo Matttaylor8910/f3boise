@@ -214,4 +214,10 @@ export interface F3Event {
   updatedAt?: any;
   /** Set on events brought over from the old Google Calendar. */
   source?: 'gcal';
+  /**
+   * The poster asked for no "new event" post in Slack's #events, usually
+   * because it has been announced there already. The Monday digest still
+   * lists it.
+   */
+  skipSlack?: boolean;
 }

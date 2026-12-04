@@ -31,6 +31,8 @@ export class EventEditorComponent implements OnInit {
   category: F3EventCategory|'' = '';
   link = '';
   description = '';
+  /** Announce a new event in Slack's #events; off when it's already there. */
+  postToSlack = true;
 
   saving = false;
   error = '';
@@ -100,6 +102,16 @@ export class EventEditorComponent implements OnInit {
     return !!this.event;
   }
 
+  /**
+   * Whether saving would post to Slack at all, so the choice is only offered
+   * when there is one: new events, and not ones logged after the fact.
+   */
+  get canPostToSlack(): boolean {
+    if (this.isEdit || !this.date) return false;
+    const lastDay = this.multiDay && this.endDate ? this.endDate : this.date;
+    return lastDay >= moment().format('YYYY-MM-DD');
+  }
+
   get titleMissing(): boolean {
     return this.tried && !this.title.trim();
   }
@@ -124,7 +136,8 @@ export class EventEditorComponent implements OnInit {
         await this.eventsService.updateEvent(this.event.id, draft);
       } else {
         await this.eventsService.createEvent(
-            draft, this.createdBy, this.createdByName);
+            draft, this.createdBy, this.createdByName,
+            this.postToSlack || !this.canPostToSlack);
       }
       this.modalController.dismiss({saved: draft});
     } catch {

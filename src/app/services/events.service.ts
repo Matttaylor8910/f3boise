@@ -66,12 +66,14 @@ export class EventsService {
   }
 
   async createEvent(
-      draft: F3EventDraft, createdBy: string,
-      createdByName?: string): Promise<string> {
+      draft: F3EventDraft, createdBy: string, createdByName?: string,
+      postToSlack = true): Promise<string> {
     const doc = await this.firestore.collection(this.COLLECTION_NAME).add({
       ...clean(draft),
       createdBy,
       ...(createdByName ? {createdByName} : {}),
+      // read by the postNewEvent function, which posts unless told not to
+      ...(postToSlack ? {} : {skipSlack: true}),
       createdAt: firebase.firestore.FieldValue.serverTimestamp(),
     });
     return doc.id;

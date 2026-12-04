@@ -92,6 +92,15 @@
       <span class="label">Details <span class="optional">optional</span></span>
       <textarea name="description" [(ngModel)]="description" rows="4" placeholder="What to bring, who it's for, who to ask"></textarea>
     </label>
+
+    <label class="check slack-check" *ngIf="canPostToSlack">
+      <input type="checkbox" name="postToSlack" [(ngModel)]="postToSlack" />
+      <ion-icon name="logo-slack" aria-hidden="true"></ion-icon>
+      <span class="slack-text">
+        <span>Post it to #events in Slack</span>
+        <span class="hint">{{ postToSlack ? 'Uncheck if it has already been announced there.' : 'No post now. It still shows in Monday\'s digest.' }}</span>
+      </span>
+    </label>
   </div>
 
   <footer class="editor-foot">
