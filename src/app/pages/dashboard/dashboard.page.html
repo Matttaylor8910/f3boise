@@ -124,7 +124,7 @@
 
         <div class="split" *ngIf="standings.length > 0 || recentMine.length > 0">
           <!-- where they stand in the current challenges -->
-          <section class="panel half" *ngIf="standings.length > 0">
+          <section class="panel" [class.main]="!backblastsLead" [class.side]="backblastsLead" *ngIf="standings.length > 0">
             <div class="panel-head">
               <div>
                 <h2>Your challenges</h2>
@@ -156,7 +156,7 @@
           </section>
 
           <!-- what's new where they post -->
-          <section class="panel half" *ngIf="recentMine.length > 0">
+          <section class="panel" [class.main]="backblastsLead" [class.side]="!backblastsLead" *ngIf="recentMine.length > 0">
             <div class="panel-head">
               <div>
                 <h2>New at your AOs</h2>
@@ -174,6 +174,10 @@
                   </ng-container>
                 </div>
               </div>
+              <!-- who was there: the Qs ringed and first, then the count -->
+              <span class="faces" aria-hidden="true">
+                <app-pax-avatar *ngFor="let face of bb.faces" [name]="face.name" [size]="26" [class.q]="face.q"></app-pax-avatar>
+              </span>
               <div class="row-end">{{ bb.paxCount }} <span class="unit">PAX</span></div>
             </a>
           </section>
