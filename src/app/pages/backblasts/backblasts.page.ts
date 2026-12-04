@@ -1,9 +1,13 @@
-import {Component, ElementRef, HostListener, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {IonInfiniteScroll} from '@ionic/angular';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {UtilService} from 'src/app/services/util.service';
 import * as moment from 'moment';
-import {Backblast} from 'types';
+import {Subscription} from 'rxjs';
+import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {Backblast, Pax} from 'types';
+
+import {CANYON_AOS, CITY_OF_TREES_AOS, HIGH_DESERT_AOS, SETTLERS_AOS} from '../../../../constants';
 
 const SIZE = 48;
 const MAX_SUGGESTIONS = 8;
@@ -80,6 +84,20 @@ const DATE_OPTIONS: RuleOption[] = [
   {field: 'date', operator: 'on or before', label: 'On or before'},
 ];
 
+/** One choice in the region bar, with how many backblasts sit behind it. */
+interface RegionTab {
+  key: string;
+  label: string;
+  count: number;
+}
+
+const REGIONS: Array<{name: string, aos: Set<string>}> = [
+  {name: 'City of Trees', aos: CITY_OF_TREES_AOS},
+  {name: 'High Desert', aos: HIGH_DESERT_AOS},
+  {name: 'Settlers', aos: SETTLERS_AOS},
+  {name: 'Canyon', aos: CANYON_AOS},
+];
+
 interface FilterState {
   rules: FilterRule[];
 }
@@ -89,7 +107,7 @@ interface FilterState {
   templateUrl: './backblasts.page.html',
   styleUrls: ['./backblasts.page.scss'],
 })
-export class BackblastsPage implements OnInit {
+export class BackblastsPage implements OnInit, OnDestroy {
   @ViewChild(IonInfiniteScroll) infiniteScroll: IonInfiniteScroll|undefined;
   @ViewChild('search') searchInput?: ElementRef<HTMLInputElement>;
 
@@ -104,6 +122,10 @@ export class BackblastsPage implements OnInit {
   filterState: FilterState = {
     rules: [],
   };
+
+  /** The region bar: 'all', 'mine', or a region name. */
+  tabs: RegionTab[] = [];
+  region = 'all';
 
   /** Free text in the search box: narrows by title, AO, Q or PAX as typed. */
   query = '';
@@ -124,10 +146,14 @@ export class BackblastsPage implements OnInit {
   private aoNames: string[] = [];
   private paxLower = new Set<string>();
   private aoLower = new Set<string>();
+  /** The viewer's regular AOs, lowercased. */
+  private myAos = new Set<string>();
+  private paxSubscription?: Subscription;
 
   constructor(
       public readonly utilService: UtilService,
       private readonly backblastService: BackblastService,
+      private readonly currentPaxService: CurrentPaxService,
   ) {}
 
   async ngOnInit() {
@@ -158,10 +184,28 @@ export class BackblastsPage implements OnInit {
     this.since = earliest ? moment(earliest).format('MMMM YYYY') : '';
 
     this.applyFilter();
+
+    this.paxSubscription =
+        this.currentPaxService.pax$.subscribe(async (pax: Pax|undefined) => {
+          const aos =
+              pax ? await this.currentPaxService.getMyAos(pax.name) : [];
+          this.myAos = new Set(aos.map(ao => ao.name));
+          this.applyFilter();
+        });
+  }
+
+  ngOnDestroy() {
+    this.paxSubscription?.unsubscribe();
+  }
+
+  setRegion(key: string) {
+    this.region = key;
+    this.applyFilter();
   }
 
   get hasFilters(): boolean {
-    return this.filterState.rules.length > 0 || !!this.query.trim();
+    return this.filterState.rules.length > 0 || !!this.query.trim() ||
+        this.region !== 'all';
   }
 
   // close a token's menu when the click lands anywhere else
@@ -217,6 +261,7 @@ export class BackblastsPage implements OnInit {
 
   clearFilters() {
     this.filterState.rules = [];
+    this.region = 'all';
     this.query = '';
     this.suggestions = [];
     this.openMenu = null;
@@ -352,6 +397,35 @@ export class BackblastsPage implements OnInit {
     const query = this.query.trim().toLowerCase();
     if (query) {
       filtered = filtered.filter(bb => this.matchesQuery(bb, query));
+    }
+
+    // the bar counts what the search leaves, so each number is what a tap
+    // on it would show
+    const inRegion = (bb: Backblast, key: string) => {
+      const ao = bb.ao.trim().toLowerCase();
+      if (key === 'all') return true;
+      if (key === 'mine') return this.myAos.has(ao);
+      return !!REGIONS.find(r => r.name === key)?.aos.has(ao);
+    };
+    const tabs: RegionTab[] = [{key: 'all', label: 'All', count: filtered.length}];
+    if (this.myAos.size > 0) {
+      tabs.push({
+        key: 'mine',
+        label: 'My AOs',
+        count: filtered.filter(bb => inRegion(bb, 'mine')).length,
+      });
+    }
+    for (const {name} of REGIONS) {
+      tabs.push({
+        key: name,
+        label: name,
+        count: filtered.filter(bb => inRegion(bb, name)).length,
+      });
+    }
+    this.tabs = tabs;
+    if (!tabs.some(tab => tab.key === this.region)) this.region = 'all';
+    if (this.region !== 'all') {
+      filtered = filtered.filter(bb => inRegion(bb, this.region));
     }
 
     this.filteredBackblasts = filtered;

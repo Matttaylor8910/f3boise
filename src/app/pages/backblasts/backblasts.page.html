@@ -22,6 +22,16 @@
           <p class="sub">Loading the record&hellip;</p>
         </ng-template>
       </div>
+      <div class="seg" role="group" aria-label="Filter by region" *ngIf="allBackblasts">
+        <button
+          type="button"
+          *ngFor="let tab of tabs"
+          [class.on]="region === tab.key"
+          [attr.aria-pressed]="region === tab.key"
+          (click)="setRegion(tab.key)">
+          {{ tab.label }} <span class="n">{{ tab.count | number }}</span>
+        </button>
+      </div>
     </header>
 
     <!-- Filter bar: type to narrow, pick a name to pin it as a token -->
