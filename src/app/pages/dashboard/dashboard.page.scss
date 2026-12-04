@@ -442,6 +442,17 @@ a.row:hover .faces {
   --faces-ring: var(--surface-sunken);
 }
 
+// on a phone the title needs the width more, as on the Backblasts page
+@media (max-width: 640px) {
+  .faces {
+    display: none;
+  }
+
+  .faces + .row-end {
+    min-width: 0;
+  }
+}
+
 .split > .side .slot-bds {
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
