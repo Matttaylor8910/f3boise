@@ -84,9 +84,7 @@
         </div>
         <div class="kpi">
           <div class="eyebrow">Qs</div>
-          <div class="n">
-            {{ stats.qs | number }}<small *ngIf="stats.qs > 0"> {{ stats.qRate | percent }}</small>
-          </div>
+          <div class="n">{{ stats.qs | number }}</div>
           <div class="s" *ngIf="stats.qs > 0">Q rate: led {{ stats.qRate | percent }} of his {{ postNoun }}</div>
           <div class="s" *ngIf="stats.qs === 0">Has not been the Q yet</div>
         </div>
