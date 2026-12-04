@@ -208,7 +208,8 @@
 .slack-check {
   display: flex;
   gap: 12px;
-  min-height: 0;
+  // the form scrolls: never squeeze this row to make the rest fit
+  flex: none;
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
