@@ -1,4 +1,4 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, HostBinding, OnDestroy, OnInit} from '@angular/core';
 import {NavigationEnd, Router} from '@angular/router';
 import {filter, Subscription} from 'rxjs';
 import {STATIC_PAGES} from 'src/app/config/static-pages';
@@ -67,6 +67,21 @@ export class TabBarComponent implements OnInit, OnDestroy {
   /** On a page none of the tabs cover, so it's somewhere under More. */
   private elsewhere = false;
 
+  /**
+   * iPhone Duo puts the status bar in a vertical rail down one side and
+   * reports it as that side's safe-area inset. When the inset is wide enough
+   * for a control the tabs move into it as a floating column under the
+   * clock, and the page keeps the full height. Recognised by geometry, not a
+   * device check: a wide inset on one side only (a phone in landscape has
+   * both). `?rail=<px>` forces one, for looking at it on a plain screen.
+   */
+  @HostBinding('class.in-rail') inRail = false;
+  railSide: 'left'|'right' = 'right';
+  railWidth = 0;
+  private railProbe?: HTMLElement;
+  private readonly forcedRail =
+      Number(new URLSearchParams(location.search).get('rail')) || 0;
+
   private routerSubscription?: Subscription;
   private menuSubscription?: Subscription;
   private resizeListener?: () => void;
@@ -84,7 +99,25 @@ export class TabBarComponent implements OnInit, OnDestroy {
         this.sidebarService.isOpen$.subscribe(open => this.menuOpen = open);
     this.resizeListener = () => this.update();
     window.addEventListener('resize', this.resizeListener);
+    window.visualViewport?.addEventListener('resize', this.resizeListener);
+
+    // CSS env() can't be read from script, so the insets come off a probe.
+    this.railProbe = document.createElement('div');
+    this.railProbe.setAttribute('aria-hidden', 'true');
+    this.railProbe.style.cssText =
+        'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+        'padding-right:env(safe-area-inset-right);padding-left:env(safe-area-inset-left)';
+    document.body.appendChild(this.railProbe);
+    if (this.forcedRail) {
+      const root = document.documentElement.style;
+      root.setProperty('--safe-area-inset-right', `${this.forcedRail}px`);
+      root.setProperty('--ion-safe-area-right', `${this.forcedRail}px`);
+    }
     this.update();
+    // the inset can land a beat after the geometry does (a fold, a rotation)
+    for (const ms of [250, 1000, 2500]) {
+      setTimeout(() => this.update(), ms);
+    }
   }
 
   ngOnDestroy() {
@@ -92,7 +125,9 @@ export class TabBarComponent implements OnInit, OnDestroy {
     this.menuSubscription?.unsubscribe();
     if (this.resizeListener) {
       window.removeEventListener('resize', this.resizeListener);
+      window.visualViewport?.removeEventListener('resize', this.resizeListener);
     }
+    this.railProbe?.remove();
   }
 
   go(tab: Tab, event?: Event) {
@@ -110,11 +145,25 @@ export class TabBarComponent implements OnInit, OnDestroy {
     this.sidebarService.toggle();
   }
 
+  private measureRail() {
+    if (!this.railProbe) return;
+    const style = getComputedStyle(this.railProbe);
+    const right = this.forcedRail || parseFloat(style.paddingRight) || 0;
+    const left = this.forcedRail ? 0 : parseFloat(style.paddingLeft) || 0;
+    const onRight = right >= 44 && left < 20;
+    const onLeft = !onRight && left >= 44 && right < 20;
+    this.railSide = onLeft ? 'left' : 'right';
+    this.railWidth = onLeft ? left : right;
+    this.inRail = this.visible && (onRight || onLeft);
+  }
+
   private update() {
     const url = this.router.url.split('?')[0];
     const isYearRoute = /^\/(\d{4})$/.test(url);
     const isMobile = window.innerWidth < 1024;
     this.visible = isMobile && !STATIC_PAGES.includes(url) && !isYearRoute;
+
+    this.measureRail();
 
     const lower = url.toLowerCase();
     for (const tab of this.tabs) {

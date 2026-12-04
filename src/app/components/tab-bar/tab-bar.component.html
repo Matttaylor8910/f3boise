@@ -1,4 +1,10 @@
-<nav class="tab-bar" *ngIf="visible" aria-label="Main">
+<nav
+  class="tab-bar"
+  *ngIf="visible"
+  [class.rail]="inRail"
+  [class.left]="inRail && railSide === 'left'"
+  [style.width.px]="inRail ? railWidth : null"
+  aria-label="Main">
   <a
     class="tab"
     *ngFor="let tab of tabs"
