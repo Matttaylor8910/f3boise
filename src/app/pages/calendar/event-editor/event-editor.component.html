@@ -10,13 +10,57 @@
 
 <form class="editor-form" (ngSubmit)="save()" novalidate>
   <div class="editor-body">
-    <label class="field" [class.invalid]="titleMissing">
+    <!-- fill it in from a screenshot or a flyer -->
+    <div
+      class="scan"
+      *ngIf="scanOffered"
+      [ngClass]="scanState"
+      [class.over]="dragOver"
+      aria-live="polite">
+      <input #picturePicker type="file" accept="image/*" hidden (change)="onPicturePicked(picturePicker)" />
+
+      <ng-container *ngIf="scanState === 'idle'">
+        <span class="scan-icon" aria-hidden="true"><ion-icon name="sparkles-outline"></ion-icon></span>
+        <span class="scan-text">
+          <strong>{{ dragOver ? 'Drop it to fill this in' : 'Have a screenshot or a flyer?' }}</strong>
+          <span>Paste or choose one and the form fills itself in.</span>
+        </span>
+        <button type="button" class="btn ghost small" (click)="picturePicker.click()">
+          <ion-icon name="image-outline" aria-hidden="true"></ion-icon>Choose a picture
+        </button>
+      </ng-container>
+
+      <ng-container *ngIf="scanState !== 'idle'">
+        <span class="scan-thumb" aria-hidden="true">
+          <img *ngIf="scanThumb" [src]="scanThumb" alt="" />
+          <span class="scan-sweep" *ngIf="scanState === 'reading'"></span>
+        </span>
+        <span class="scan-text" *ngIf="scanState === 'reading'">
+          <strong>Reading the picture&hellip;</strong>
+          <span>This takes a few seconds.</span>
+        </span>
+        <span class="scan-text" *ngIf="scanState === 'done'">
+          <strong><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>Filled in from your picture</strong>
+          <span>{{ scanNote || 'Read it over, fix anything that\'s off, then add it.' }}</span>
+        </span>
+        <span class="scan-text" *ngIf="scanState === 'failed'">
+          <strong>{{ scanNote }}</strong>
+          <span>Try another, or fill it in by hand.</span>
+        </span>
+        <span class="scan-actions" *ngIf="scanState !== 'reading'">
+          <button type="button" class="link-btn" *ngIf="scanState === 'done'" (click)="undoScan()">Undo</button>
+          <button type="button" class="link-btn" (click)="picturePicker.click()">Try another</button>
+        </span>
+      </ng-container>
+    </div>
+
+    <label class="field" [class.invalid]="titleMissing" [class.filled]="filled.has('title')">
       <span class="label">Event name</span>
       <input #titleInput type="text" name="title" [(ngModel)]="title" maxlength="140" placeholder="Ruck 4 Giving" autocomplete="off" [attr.aria-invalid]="titleMissing ? 'true' : null" />
       <span class="field-error" *ngIf="titleMissing">Give the event a name.</span>
     </label>
 
-    <div class="field" role="group" aria-labelledby="event-kind-label">
+    <div class="field" role="group" aria-labelledby="event-kind-label" [class.filled]="filled.has('category')">
       <span class="label" id="event-kind-label">What kind <span class="optional">optional</span></span>
       <div class="choices">
         <button
@@ -36,7 +80,7 @@
     </div>
 
     <!-- when -->
-    <div class="group" role="group" aria-labelledby="event-when-label">
+    <div class="group" role="group" aria-labelledby="event-when-label" [class.filled]="filled.has('when')">
       <span class="label" id="event-when-label">When</span>
       <div class="pair">
         <label class="field" [class.invalid]="dateMissing">
@@ -78,17 +122,17 @@
       </p>
     </div>
 
-    <label class="field">
+    <label class="field" [class.filled]="filled.has('location')">
       <span class="label">Where <span class="optional">optional</span></span>
       <input type="text" name="location" [(ngModel)]="location" placeholder="Camel's Back Park, or an address" autocomplete="off" />
     </label>
 
-    <label class="field">
+    <label class="field" [class.filled]="filled.has('link')">
       <span class="label">Link <span class="optional">optional</span></span>
       <input type="url" name="link" [(ngModel)]="link" inputmode="url" placeholder="https:// sign-up page or preblast" autocomplete="off" />
     </label>
 
-    <label class="field">
+    <label class="field" [class.filled]="filled.has('description')">
       <span class="label">Details <span class="optional">optional</span></span>
       <textarea name="description" [(ngModel)]="description" rows="4" placeholder="What to bring, who it's for, who to ask"></textarea>
     </label>

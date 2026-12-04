@@ -528,6 +528,8 @@ export class CalendarPage implements OnInit, OnDestroy {
             (this.user.email || this.user.uid) : ANONYMOUS,
         createdByName:
             this.pax ? this.utilService.normalizeName(this.pax.name) : '',
+        // reading a picture costs money, so it's for confirmed PAX
+        canScan: !!this.user?.emailVerified,
       },
       cssClass: 'event-editor-modal',
       backdropDismiss: false,

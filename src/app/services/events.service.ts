@@ -1,8 +1,9 @@
 import {Injectable} from '@angular/core';
 import {AngularFirestore} from '@angular/fire/compat/firestore';
+import {AngularFireFunctions} from '@angular/fire/compat/functions';
 import firebase from 'firebase/compat/app';
 import * as moment from 'moment';
-import {Observable} from 'rxjs';
+import {firstValueFrom, Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 import {F3Event, F3EventCategory} from 'types';
 
@@ -16,6 +17,22 @@ export const EVENT_CATEGORIES:
     ];
 
 const DAY = 'YYYY-MM-DD';
+
+/** An event as read out of a picture; '' wherever the picture didn't say. */
+export interface ScannedEvent {
+  /** False when the picture isn't announcing an event at all. */
+  isEvent: boolean;
+  title: string;
+  date: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  allDay: boolean;
+  location: string;
+  link: string;
+  category: F3EventCategory|'';
+  description: string;
+}
 
 /** The fields a PAX fills in; the rest is stamped on by the service. */
 export type F3EventDraft =
@@ -31,7 +48,31 @@ export type F3EventDraft =
 export class EventsService {
   private readonly COLLECTION_NAME = 'events';
 
-  constructor(private readonly firestore: AngularFirestore) {}
+  constructor(
+      private readonly firestore: AngularFirestore,
+      private readonly functions: AngularFireFunctions,
+  ) {}
+
+  /**
+   * Reads an event out of a picture (a screenshot of a Slack post, a flyer)
+   * with the scanEventImage function. Nothing is saved: the form shows what
+   * came back for the PAX to check. Rejects with a line fit to show him.
+   */
+  async scanImage(image: string, mediaType: string): Promise<ScannedEvent> {
+    try {
+      return await firstValueFrom(
+          this.functions.httpsCallable<unknown, ScannedEvent>('scanEventImage')(
+              {image, mediaType}));
+    } catch (error) {
+      const {code, message} = (error ?? {}) as {code?: string; message?: string};
+      // The function words its own refusals. Anything else is plumbing: a
+      // timeout or a dropped connection arrives with its code as the message.
+      const worded = !!message && !!code && code.startsWith('functions/') &&
+          message.includes(' ') && message.toLowerCase() !== 'internal';
+      throw new Error(
+          worded ? message : 'Couldn\'t read that right now. Try again.');
+    }
+  }
 
   /** Every event starting on or after the given day, soonest first. */
   getEventsFrom(fromDay: string): Observable<F3Event[]> {

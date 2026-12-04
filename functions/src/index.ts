@@ -268,4 +268,5 @@ export const linkPaxPhone = functionsV1.firestore
     }
   });
 
+export {scanEventImage} from "./event-scan";
 export {postEventsDigest, postNewEvent} from "./events-slack";
