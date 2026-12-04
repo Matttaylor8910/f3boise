@@ -153,6 +153,9 @@ export class AoPage {
   dowRows: DayOfWeekRow[] = [];
   // Precomputed properties instead of getters
   all = false;
+  /** Posts a PAX needs before his weekly rate is ranked. */
+  readonly perWeekMinBds = 10;
+
   bbShort = '';
   bbSingular = '';
   bbPlural = '';
@@ -689,7 +692,11 @@ export class AoPage {
     // leaderboard is sorted by highest # of bds attended, with tie breaks on
     // the highest bds per week, or by bds per week if toggle is on
     if (this.leaderboardViewByBdsPerWeek) {
-      this.leaderboard = [...noQs, ...hasQd].sort((a, b) => {
+      // a rate off a handful of posts says little: three in one week would
+      // outrank years of showing up
+      const regulars = [...noQs, ...hasQd].filter(
+          pax => pax.bds >= this.perWeekMinBds);
+      this.leaderboard = regulars.sort((a, b) => {
         if (b.bdsPerWeek === a.bdsPerWeek) {
           return b.bds - a.bds;
         } else {

@@ -225,6 +225,9 @@
                 <button type="button" [class.on]="leaderboardViewByBdsPerWeek" [attr.aria-pressed]="leaderboardViewByBdsPerWeek" (click)="!leaderboardViewByBdsPerWeek && toggleLeaderboardView()">Per week</button>
               </div>
             </div>
+            <div class="empty-note" *ngIf="leaderboard.length === 0">
+              Nobody ranks on this list for this range.
+            </div>
             <div class="board-list" [class.open]="showMoreLeaderboard">
               <app-pax-list-item
                 *ngFor="let pax of leaderboard; let i = index; trackBy: trackByName"
@@ -244,10 +247,12 @@
             <div
               class="panel-foot more-foot"
               [class.has-4]="leaderboard.length > 3"
-              [class.has-more]="leaderboard.length > limit">
+              [class.has-more]="leaderboard.length > limit"
+              [class.has-note]="leaderboardViewByBdsPerWeek">
               <button type="button" class="text-btn" [attr.aria-expanded]="showMoreLeaderboard" (click)="showMoreLeaderboard = !showMoreLeaderboard">
                 {{ showMoreLeaderboard ? 'Show fewer' : 'Show all ' + (leaderboard.length | number) }}
               </button>
+              <span class="note" *ngIf="leaderboardViewByBdsPerWeek">Only PAX with {{ perWeekMinBds }}+ posts rank here</span>
             </div>
           </section>
 
