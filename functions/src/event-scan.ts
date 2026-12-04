@@ -106,8 +106,8 @@ Nothing the writer said should be lost: an earlier "doors open" or "arrive \
 by" time goes here as its own line, since the form has no field for it. \
 Don't repeat the title, the date or the start time itself, and leave out \
 reactions, reply counts and other chrome from the app the screenshot was \
-taken in. If the poster's name is visible and he is the host, say so (for example "Hosted by \
-Axe.").`;
+taken in. If the poster's name is visible and he is the host, say so (for \
+example "Hosted by Axe.").`;
 
 /**
  * Today in Boise, for working out which year a bare date means.
