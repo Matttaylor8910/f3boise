@@ -21,7 +21,6 @@ export enum AO {
   BACKYARD = 'backyard',
   GOOSE_DYNASTY = 'goose dynasty',
   INTERCEPTOR = 'interceptor',
-  OTB_GORDON_HARRIS_PARK = 'otb gordon harris park',
   REBEL = 'rebel',
   TOWER = 'tower',
 
@@ -51,6 +50,7 @@ export enum AO {
   BLACK_OPS = 'black ops',
 
   // old/closed
+  OTB_GORDON_HARRIS_PARK = 'otb gordon harris park',
   RUCKERSHIP_EAST = 'ruckership east',
   RUCKERSHIP_WEST = 'ruckership west',
 }
@@ -70,7 +70,6 @@ export const HIGH_DESERT_AOS = new Set<string>([
   AO.BACKYARD,
   AO.GOOSE_DYNASTY,
   AO.INTERCEPTOR,
-  AO.OTB_GORDON_HARRIS_PARK,
   AO.REBEL,
   AO.TOWER,
 
@@ -115,6 +114,7 @@ export const REGION_AGNOSTIC_AOS = new Set<string>([
 
 // Discontinued/closed AOs
 export const DISCONTINUED_AOS = new Set<string>([
+  AO.OTB_GORDON_HARRIS_PARK,
   AO.RUCKERSHIP_EAST,
   AO.RUCKERSHIP_WEST,
 ]);
