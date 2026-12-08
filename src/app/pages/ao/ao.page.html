@@ -203,7 +203,7 @@
                 <p>Week by week for the past year. Pick a number to put it on the chart.</p>
               </div>
             </div>
-            <app-attendance-trend [momentum]="momentum" [bbShort]="bbShort"></app-attendance-trend>
+            <app-attendance-trend [momentum]="momentum" [bbShort]="bbShort" [multiAo]="multiAo"></app-attendance-trend>
           </section>
 
           <!-- who is accelerating, and who is easing off -->
@@ -258,6 +258,7 @@
                 <p>
                   Each AO's change in {{ aoMomentumBy === 'posts' ? 'posts' : 'PAX per ' + bbSingular }},
                   from the {{ momentumWeeks }} weeks before to the last {{ momentumWeeks }}. Biggest gain first.
+                  <ng-container *ngIf="momentum.events.length">Convergences and other big events are set aside.</ng-container>
                 </p>
               </div>
               <div class="seg sm" role="group" aria-label="Measure the AOs by">

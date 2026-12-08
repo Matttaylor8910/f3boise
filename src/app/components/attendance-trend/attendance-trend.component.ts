@@ -61,6 +61,8 @@ export class AttendanceTrendComponent implements OnChanges {
   @Input() momentum?: Momentum;
   /** "BD" or "DD". */
   @Input() bbShort = 'BD';
+  /** The page covers several AOs, so an event needs its AO named. */
+  @Input() multiAo = false;
 
   metric: Metric = 'posts';
   tiles: Tile[] = [];
@@ -74,6 +76,8 @@ export class AttendanceTrendComponent implements OnChanges {
   summary = '';
   /** Index of the column under the pointer (or picked with the keyboard). */
   hover: number|null = null;
+  /** Some week on the chart holds a big event. */
+  hasEventWeek = false;
 
   ngOnChanges() {
     this.build();
@@ -119,6 +123,12 @@ export class AttendanceTrendComponent implements OnChanges {
   format(value: number, metric: Metric = this.metric): string {
     if (metric === 'avg') return value.toFixed(1);
     return Math.round(value).toLocaleString('en-US');
+  }
+
+  /** "2 big events are", for the line that says they were set aside. */
+  get eventCount(): string {
+    const count = this.momentum?.events.length ?? 0;
+    return count === 1 ? '1 big event is' : `${count} big events are`;
   }
 
   trackByKey(_: number, tile: Tile) {
@@ -167,6 +177,7 @@ export class AttendanceTrendComponent implements OnChanges {
         }));
 
     const total = weeks.length;
+    this.hasEventWeek = weeks.some(week => week.events.length > 0);
     this.columns = weeks.map((week, index) => {
       const fromEnd = total - 1 - index;
       return {

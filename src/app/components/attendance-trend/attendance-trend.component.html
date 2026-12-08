@@ -2,6 +2,9 @@
   <!-- the numbers: the last N weeks against the N before. Picking one charts it -->
   <p class="caption">
     The last {{ momentum.windowWeeks }} weeks, against the {{ momentum.windowWeeks }} weeks before and the same weeks a year ago.
+    <ng-container *ngIf="momentum.events.length">
+      {{ eventCount }} set aside, like a convergence or a flag plant: each counts as an ordinary day.
+    </ng-container>
   </p>
   <div class="tiles" role="group" aria-label="Pick what the chart shows">
     <!-- in pairs, so the four sit in a line or two by two, never three and one -->
@@ -38,6 +41,7 @@
         <span class="key"><i class="sw before"></i>{{ momentum.windowWeeks }} weeks before</span>
         <span class="key"><i class="sw earlier"></i>Earlier</span>
         <span class="key"><i class="ln"></i>Average</span>
+        <span class="key" *ngIf="hasEventWeek"><i class="dot"></i>Big event, set aside</span>
       </div>
     </div>
 
@@ -65,6 +69,7 @@
             (mouseenter)="hover = i"
             (click)="toggle(i)">
             <i [style.height.%]="col.height"></i>
+            <b class="flag" *ngIf="col.week.events.length" [style.bottom.%]="col.height"></b>
           </div>
         </div>
 
@@ -93,6 +98,10 @@
             <div [class.picked]="metric === 'pax'"><dt>Active PAX</dt><dd>{{ format(col.week.pax, 'pax') }}</dd></div>
             <div [class.picked]="metric === 'newPax'"><dt>New PAX</dt><dd>{{ format(col.week.newPax, 'newPax') }}</dd></div>
           </dl>
+          <p class="tip-event" *ngFor="let event of col.week.events">
+            <strong>Set aside:</strong>
+            {{ event.title || 'Big event' }}<ng-container *ngIf="multiAo"> at {{ event.ao }}</ng-container>, {{ event.count }} PAX
+          </p>
         </div>
       </div>
     </div>
@@ -110,7 +119,7 @@
     </thead>
     <tbody>
       <tr *ngFor="let col of columns">
-        <th scope="row">{{ col.range }}</th>
+        <th scope="row">{{ col.range }}<ng-container *ngIf="col.week.events.length"> (a big event set aside)</ng-container></th>
         <td>{{ col.week.posts }}</td>
         <td>{{ col.week.bds }}</td>
         <td>{{ col.week.bds ? format(col.week.avg, 'avg') : '' }}</td>

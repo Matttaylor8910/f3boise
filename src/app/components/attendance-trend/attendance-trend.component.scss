@@ -223,6 +223,39 @@
     border-radius: 1px;
     background: var(--text);
   }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border: 2px solid var(--text);
+    border-radius: 50%;
+  }
+}
+
+// a ring over the week a big event fell in: its crowd isn't in the column
+.flag {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: 0 0 4px -3.5px;
+  border: 2px solid var(--text);
+  border-radius: 50%;
+  background: var(--surface);
+  pointer-events: none;
+}
+
+.tip-event {
+  max-width: 220px;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  line-height: 1.35;
+  color: var(--muted);
+
+  strong {
+    color: var(--text);
+  }
 }
 
 .plot-wrap {

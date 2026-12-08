@@ -194,6 +194,8 @@ export class AoPage implements AfterViewInit, OnDestroy {
   readonly moverMinChange = MOVER_MIN_CHANGE;
   /** The unfiltered history the momentum is worked out from. */
   private momentumBds: Backblast[] = [];
+  /** Every AO's history: a convergence elsewhere explains a day off here. */
+  private everyAoBds: Backblast[] = [];
 
   // Precomputed properties instead of getters
   all = false;
@@ -313,6 +315,7 @@ export class AoPage implements AfterViewInit, OnDestroy {
     const weeks = this.momentumWeeks;
     const momentum = computeMomentum(this.momentumBds, {
       windowWeeks: weeks,
+      everyAo: this.everyAoBds,
       aoName: ao => this.utilService.normalizeName(ao),
       // an AO every region shares would skew a comparison between AOs
       skipAo: ao => this.multiAo && REGION_AGNOSTIC_AOS.has(ao.toLowerCase()),
@@ -417,6 +420,9 @@ export class AoPage implements AfterViewInit, OnDestroy {
     const allData = this.all ?
         await this.backblastService.getAllData(this.bbType) :
         await this.backblastService.getBackblastsForAo(this.name, this.bbType);
+    this.everyAoBds = this.all ?
+        allData :
+        await this.backblastService.getAllData(this.bbType);
 
     // the year grid always shows the unfiltered history (it has its own
     // year navigation), just like the PAX page
