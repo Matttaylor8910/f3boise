@@ -15,7 +15,7 @@
 <ion-content>
   <div class="page">
     <!-- who this page is about, the way back up, and the stretch of time -->
-    <header class="page-head">
+    <header class="page-head" #pageHead>
       <div class="head-text">
         <nav class="eyebrow crumbs" aria-label="Breadcrumb">
           <ng-container *ngFor="let crumb of crumbs">
@@ -44,6 +44,23 @@
         </app-date-range-picker>
       </div>
     </header>
+
+    <!-- the range again, pinned, once the head has scrolled off: it drives
+         the boards far down the page, and changing it shouldn't cost the
+         scroll back up -->
+    <div class="range-bar" [class.shown]="headGone">
+      <div class="range-bar-in" role="region" aria-label="Date range">
+        <div class="range-bar-text">
+          <strong>{{ headline }}</strong>
+          <span>{{ rangeLabel }}</span>
+        </div>
+        <app-date-range-picker
+          [compact]="true"
+          [selectedRange]="selectedRange"
+          (rangeChange)="onDateRangeChange($event)">
+        </app-date-range-picker>
+      </div>
+    </div>
 
     <ng-container *ngIf="aoStats; else loading">
       <ng-container *ngIf="aoStats.totalBeatdowns > 0; else empty">

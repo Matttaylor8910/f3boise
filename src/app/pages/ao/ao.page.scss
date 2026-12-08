@@ -148,6 +148,100 @@
   }
 }
 
+// ---------------------------------------------------------------------------
+// The date range, pinned once the head is out of sight
+// ---------------------------------------------------------------------------
+// It takes no room of its own: a line of no height that sticks to the top,
+// with the bar hung from it. The margin takes back the gap it would add.
+.range-bar {
+  position: sticky;
+  top: 10px;
+  z-index: 20;
+  height: 0;
+  margin-top: -24px;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0s 0.18s;
+
+  &.shown {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+}
+
+.range-bar-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 6px 6px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+
+  app-date-range-picker {
+    flex: none;
+    max-width: 100%;
+  }
+}
+
+.range-bar-text {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+  white-space: nowrap;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font: 700 22px/1 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  span {
+    font-size: 13px;
+    color: var(--muted);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .range-bar {
+    transform: none;
+    transition: none;
+  }
+}
+
+// On a phone the toolbar above already names the page: just the range, on
+// one line that slides sideways
+@media (max-width: 767px) {
+  .range-bar {
+    top: 8px;
+    margin-top: -16px;
+  }
+
+  .range-bar-in {
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+
+    app-date-range-picker {
+      flex: 1;
+      width: auto;
+    }
+  }
+
+  .range-bar-text {
+    display: none;
+  }
+}
+
 @media (max-width: 1399px) {
   .kpis,
   .kpis.five {

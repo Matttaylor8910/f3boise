@@ -45,6 +45,38 @@
   }
 }
 
+// Compact: a single line, whatever the width
+:host(.compact) .range {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  > button,
+  .custom {
+    flex: none;
+  }
+
+  button {
+    height: 34px;
+    padding: 0 14px;
+  }
+
+  .custom > button:first-child {
+    flex: none;
+  }
+
+  .custom .clear {
+    width: 34px;
+    padding: 0;
+  }
+}
+
 // Popover styles
 ::ng-deep .custom-date-range-popover {
   --width: 320px;

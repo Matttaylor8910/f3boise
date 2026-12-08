@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnChanges, OnInit, Output} from '@angular/core';
+import {Component, ElementRef, EventEmitter, HostBinding, Input, OnChanges, OnInit, Output} from '@angular/core';
 import {PopoverController} from '@ionic/angular';
 import * as moment from 'moment';
 
@@ -24,6 +24,11 @@ export enum DateRangePreset {
 })
 export class DateRangePickerComponent implements OnInit, OnChanges {
   @Input() selectedRange?: DateRange;
+  /**
+   * One line that scrolls sideways where it doesn't fit, instead of wrapping
+   * onto more: for a bar that has to stay short.
+   */
+  @HostBinding('class.compact') @Input() compact = false;
   @Output() rangeChange = new EventEmitter<DateRange>();
 
   selectedPreset: DateRangePreset = DateRangePreset.ALL_TIME;
@@ -37,7 +42,10 @@ export class DateRangePickerComponent implements OnInit, OnChanges {
   readonly currentYearName: string = moment().format('YYYY');
   readonly presets: Array<{value: DateRangePreset; label: string}>;
 
-  constructor(private readonly popoverController: PopoverController) {
+  constructor(
+      private readonly popoverController: PopoverController,
+      private readonly host: ElementRef<HTMLElement>,
+  ) {
     // Initialize presets with current month and year names
     this.presets = [
       {value: DateRangePreset.ALL_TIME, label: 'All time'},
@@ -58,6 +66,22 @@ export class DateRangePickerComponent implements OnInit, OnChanges {
     if (this.selectedRange) {
       this.determinePresetFromRange(this.selectedRange);
     }
+    if (this.compact) {
+      // once the picked one is drawn
+      setTimeout(() => this.revealPicked());
+    }
+  }
+
+  /**
+   * Slides the compact line so the picked range is in sight. It moves the
+   * line itself, never the page: scrollIntoView could drag the page along.
+   */
+  private revealPicked() {
+    const track = this.host.nativeElement.querySelector<HTMLElement>('.range');
+    const picked = track?.querySelector<HTMLElement>(':scope > .on');
+    if (!track || !picked) return;
+    track.scrollLeft =
+        picked.offsetLeft - (track.clientWidth - picked.offsetWidth) / 2;
   }
 
   private determinePresetFromRange(range: DateRange) {

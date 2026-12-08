@@ -1,4 +1,4 @@
-import {Component} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ModalController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
@@ -110,7 +110,12 @@ const REGULAR_Q_FAIR_SHARE_FRACTION = 1 / 2;
   templateUrl: './ao.page.html',
   styleUrls: ['./ao.page.scss'],
 })
-export class AoPage {
+export class AoPage implements AfterViewInit, OnDestroy {
+  @ViewChild('pageHead') pageHead?: ElementRef<HTMLElement>;
+  /** The page head, and its date range, have scrolled out of sight. */
+  headGone = false;
+  private headWatch?: IntersectionObserver;
+
   name: string;
   displayName: string;
   limit = LIMIT;
@@ -210,6 +215,7 @@ export class AoPage {
       private readonly authService: AuthService,
       private readonly toastController: ToastController,
       private readonly modalController: ModalController,
+      private readonly zone: NgZone,
   ) {
     // a link may carry the scraper's spelling ("camel's back"): resolve it
     // to the backblast AO name the stats are keyed on
@@ -342,6 +348,21 @@ export class AoPage {
         this.bbType === BBType.BACKBLAST ? 'beatdown' : 'double down';
     this.bbPlural =
         this.bbType === BBType.BACKBLAST ? 'beatdowns' : 'double downs';
+  }
+
+  ngAfterViewInit() {
+    const head = this.pageHead?.nativeElement;
+    if (!head || typeof IntersectionObserver === 'undefined') return;
+    this.headWatch = new IntersectionObserver(([entry]) => {
+      // a page left behind in the stack reports nothing in view: leave it be
+      if (!entry.rootBounds || !head.offsetParent) return;
+      this.zone.run(() => this.headGone = !entry.isIntersecting);
+    });
+    this.headWatch.observe(head);
+  }
+
+  ngOnDestroy() {
+    this.headWatch?.disconnect();
   }
 
   async ionViewDidEnter() {
