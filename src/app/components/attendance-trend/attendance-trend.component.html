@@ -1,5 +1,8 @@
 <ng-container *ngIf="momentum && columns.length">
   <!-- the numbers: the last N weeks against the N before. Picking one charts it -->
+  <p class="caption">
+    The last {{ momentum.windowWeeks }} weeks, against the {{ momentum.windowWeeks }} weeks before and the same weeks a year ago.
+  </p>
   <div class="tiles" role="group" aria-label="Pick what the chart shows">
     <!-- in pairs, so the four sit in a line or two by two, never three and one -->
     <div class="pair" *ngFor="let pair of tilePairs">
@@ -21,7 +24,7 @@
         <span class="year" *ngIf="tile.yearDelta">
           <span class="arrow sm" [ngClass]="tile.yearDir || 'flat'" aria-hidden="true"></span>
           <span class="sr-only" *ngIf="tile.yearDir !== 'flat'">{{ tile.yearDir === 'up' ? 'Up' : 'Down' }}</span>
-          {{ tile.yearDelta }} on a year ago
+          {{ tile.yearDelta }} vs a year ago
         </span>
       </button>
     </div>

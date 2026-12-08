@@ -38,6 +38,13 @@
   min-width: 0;
 }
 
+.caption {
+  margin: 0 20px 12px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
 .tile {
   display: flex;
   flex-direction: column;
@@ -425,6 +432,10 @@
   .tiles,
   .pair {
     gap: 10px;
+  }
+
+  .caption {
+    margin: 0 16px 12px;
   }
 
   .tiles {
