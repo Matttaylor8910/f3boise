@@ -64,8 +64,9 @@ export class UtilService {
     // Iron Mann's backblasts from before it planted its flag
     if (/^(Otb |O T B )?Cynthia Mann$/.test(name)) return 'Iron Mann';
 
-    // "Off The Books" sites keep their acronym
-    return name.replace(/^Otb\b/, 'OTB');
+    // "Off The Books" sites keep their acronym, also when the name has
+    // already been through here once ("OTB" splits into "O T B")
+    return name.replace(/^(Otb|O T B)\b/, 'OTB');
   }
 
   /**
