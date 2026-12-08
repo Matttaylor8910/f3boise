@@ -1,0 +1,119 @@
+<ng-container *ngIf="momentum && columns.length">
+  <!-- the numbers: the last N weeks against the N before. Picking one charts it -->
+  <div class="tiles" role="group" aria-label="Pick what the chart shows">
+    <!-- in pairs, so the four sit in a line or two by two, never three and one -->
+    <div class="pair" *ngFor="let pair of tilePairs">
+      <button
+        type="button"
+        class="tile"
+        *ngFor="let tile of pair; trackBy: trackByKey"
+        [class.on]="metric === tile.key"
+        [attr.aria-pressed]="metric === tile.key"
+        (click)="setMetric(tile.key)">
+        <span class="eyebrow">{{ tile.label }}</span>
+        <span class="n">{{ tile.value }}</span>
+        <span class="delta">
+          <span class="arrow" [ngClass]="tile.dir" aria-hidden="true"></span>
+          <span class="sr-only" *ngIf="tile.dir !== 'flat'">{{ tile.dir === 'up' ? 'Up' : 'Down' }}</span>
+          <strong>{{ tile.delta }}</strong>
+          <span class="from">{{ tile.from }}</span>
+        </span>
+        <span class="year" *ngIf="tile.yearDelta">
+          <span class="arrow sm" [ngClass]="tile.yearDir || 'flat'" aria-hidden="true"></span>
+          <span class="sr-only" *ngIf="tile.yearDir !== 'flat'">{{ tile.yearDir === 'up' ? 'Up' : 'Down' }}</span>
+          {{ tile.yearDelta }} on a year ago
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="chart">
+    <div class="chart-head">
+      <h3>{{ chartTitle }}</h3>
+      <div class="legend">
+        <span class="key"><i class="sw now"></i>Last {{ momentum.windowWeeks }} weeks</span>
+        <span class="key"><i class="sw before"></i>{{ momentum.windowWeeks }} weeks before</span>
+        <span class="key"><i class="sw earlier"></i>Earlier</span>
+        <span class="key"><i class="ln"></i>Average</span>
+      </div>
+    </div>
+
+    <div class="plot-wrap">
+      <div class="y-axis" aria-hidden="true">
+        <span *ngFor="let tick of ticks" [style.bottom.%]="tick.bottom">{{ tick.value }}</span>
+      </div>
+
+      <div
+        class="plot"
+        tabindex="0"
+        role="img"
+        [attr.aria-label]="summary + ' Use the arrow keys to read each week.'"
+        (mouseleave)="hover = null"
+        (blur)="hover = null"
+        (keydown)="onKey($event)">
+        <span class="grid" *ngFor="let tick of ticks" [style.bottom.%]="tick.bottom"></span>
+
+        <div class="cols">
+          <div
+            class="col"
+            *ngFor="let col of columns; let i = index"
+            [ngClass]="col.span"
+            [class.active]="hover === i"
+            (mouseenter)="hover = i"
+            (click)="toggle(i)">
+            <i [style.height.%]="col.height"></i>
+          </div>
+        </div>
+
+        <!-- each window's average, so the step between the two is plain -->
+        <div
+          class="mean"
+          *ngFor="let mean of means"
+          [ngClass]="mean.span"
+          [style.left.%]="mean.left"
+          [style.width.%]="mean.width"
+          [style.bottom.%]="mean.bottom">
+          <span>{{ mean.label }}</span>
+        </div>
+
+        <div
+          class="tip"
+          *ngIf="hover !== null && columns[hover] as col"
+          [ngClass]="tipAlign"
+          [style.left.%]="tipLeft"
+          aria-live="polite">
+          <div class="tip-title">{{ col.range }}</div>
+          <dl>
+            <div [class.picked]="metric === 'posts'"><dt>Posts</dt><dd>{{ format(col.week.posts, 'posts') }}</dd></div>
+            <div><dt>{{ bbShort }}s</dt><dd>{{ format(col.week.bds, 'posts') }}</dd></div>
+            <div [class.picked]="metric === 'avg'"><dt>PAX per {{ bbShort }}</dt><dd>{{ col.week.bds ? format(col.week.avg, 'avg') : '–' }}</dd></div>
+            <div [class.picked]="metric === 'pax'"><dt>Active PAX</dt><dd>{{ format(col.week.pax, 'pax') }}</dd></div>
+            <div [class.picked]="metric === 'newPax'"><dt>New PAX</dt><dd>{{ format(col.week.newPax, 'newPax') }}</dd></div>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="x-axis" aria-hidden="true">
+      <span *ngFor="let month of months" [style.left.%]="month.left">{{ month.label }}</span>
+    </div>
+  </div>
+
+  <!-- the same weeks as a table, for a screen reader -->
+  <table class="sr-only">
+    <caption>{{ chartTitle }}</caption>
+    <thead>
+      <tr><th scope="col">Week</th><th scope="col">Posts</th><th scope="col">{{ bbShort }}s</th><th scope="col">PAX per {{ bbShort }}</th><th scope="col">Active PAX</th><th scope="col">New PAX</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let col of columns">
+        <th scope="row">{{ col.range }}</th>
+        <td>{{ col.week.posts }}</td>
+        <td>{{ col.week.bds }}</td>
+        <td>{{ col.week.bds ? format(col.week.avg, 'avg') : '' }}</td>
+        <td>{{ col.week.pax }}</td>
+        <td>{{ col.week.newPax }}</td>
+      </tr>
+    </tbody>
+  </table>
+</ng-container>

@@ -1,0 +1,43 @@
+<div class="ao-momentum" *ngIf="rows.length; else empty">
+  <div class="head-row" aria-hidden="true">
+    <span>AO</span>
+    <span class="spark-col">Posts, last {{ sparkWeeks }} weeks</span>
+    <span class="axis-col"><em>Slowing</em><em>Growing</em></span>
+    <span class="num">Change</span>
+    <span class="num from-col">Before &rarr; now</span>
+  </div>
+
+  <div class="rows" role="list">
+    <ng-container *ngFor="let group of [top, bottom]; let last = last">
+      <div class="m-row" role="listitem" *ngFor="let row of group; trackBy: trackByAo" [attr.title]="row.tooltip">
+        <a class="ao-name" [routerLink]="['/ao', row.route]">{{ row.ao }}</a>
+        <svg class="spark spark-col" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
+          <polyline class="all" [attr.points]="row.line"></polyline>
+          <polyline class="recent" [attr.points]="row.recent"></polyline>
+        </svg>
+        <div class="track" aria-hidden="true">
+          <i *ngIf="row.bar > 0" [ngClass]="row.dir" [style.width.%]="row.bar / 2"></i>
+        </div>
+        <div class="num delta">
+          <span class="badge accent" *ngIf="row.isNew; else figure">New</span>
+          <ng-template #figure>{{ row.delta }}</ng-template>
+        </div>
+        <div class="num from-col">{{ row.change }}</div>
+      </div>
+      <button type="button" class="fold" *ngIf="!last && hidden > 0" (click)="toggleAll()">
+        {{ hidden }} more in between &middot; Show all {{ rows.length }}
+      </button>
+    </ng-container>
+  </div>
+
+  <div class="legend">
+    <span class="legend-item"><i class="sw up"></i>Growing</span>
+    <span class="legend-item"><i class="sw down"></i>Slowing</span>
+    <button type="button" class="text-btn" *ngIf="showAll && rows.length > 12" (click)="toggleAll()">Show fewer</button>
+    <span class="legend-note">Each trend line is drawn to its own scale</span>
+  </div>
+</div>
+
+<ng-template #empty>
+  <div class="m-empty">No beatdowns here in the last {{ windowWeeks * 2 }} weeks.</div>
+</ng-template>

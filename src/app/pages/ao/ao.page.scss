@@ -540,6 +540,96 @@
 }
 
 // ---------------------------------------------------------------------------
+// Momentum: a titled run of panels with one control over all of them
+// ---------------------------------------------------------------------------
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-top: 8px;
+
+  h2 {
+    margin: 0;
+    font: 700 32px/1 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+
+  p {
+    max-width: 70ch;
+    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+}
+
+.momentum {
+  > .full {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .panel-head {
+    align-items: flex-start;
+    flex-wrap: nowrap;
+
+    p {
+      max-width: 70ch;
+    }
+  }
+
+  .seg.sm {
+    flex: none;
+  }
+
+  .grow {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+
+  // no sort control on this board, so the caption gets the whole line
+  .board-sub {
+    grid-column: 1 / -1;
+  }
+
+  .board-list .empty-note {
+    padding: 40px 20px;
+  }
+}
+
+@media (max-width: 767px) {
+  .section-head h2 {
+    font-size: 26px;
+  }
+
+  .momentum .panel-head {
+    flex-wrap: wrap;
+  }
+
+  // the title, then the tabs, then the caption: one to a line
+  .momentum .board-head {
+    h2,
+    .seg.tabs {
+      grid-column: 1 / -1;
+    }
+
+    .seg.tabs {
+      grid-row: 2;
+      justify-self: start;
+    }
+
+    .board-sub {
+      grid-row: 3;
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Last-90-days charts
 // ---------------------------------------------------------------------------
 .snapshot {

@@ -1,0 +1,271 @@
+// Same pair as the attendance trend: warm for growing, cool for slowing.
+// The side of the zero line and the sign on the number say it too.
+:host {
+  --up: var(--accent);
+  --down: #1e88d2;
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --down: #3d9be0;
+  }
+}
+
+.ao-momentum {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.head-row,
+.m-row {
+  display: grid;
+  grid-template-columns:
+    minmax(84px, 150px) minmax(72px, 0.8fr) minmax(90px, 1.4fr) 60px 104px;
+  align-items: center;
+  gap: 14px;
+}
+
+.head-row {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+  white-space: nowrap;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .axis-col {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  em {
+    font-style: normal;
+  }
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0 14px;
+}
+
+.m-row {
+  height: 36px;
+  font-size: 13px;
+}
+
+.ao-name {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.spark {
+  width: 100%;
+  height: 24px;
+  overflow: visible;
+
+  polyline {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .all {
+    stroke: var(--line-3);
+  }
+
+  .recent {
+    stroke: var(--text-2);
+  }
+}
+
+// Bars grow out from a zero line down the middle
+.track {
+  position: relative;
+  height: 36px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    left: 50%;
+    width: 1px;
+    background: var(--line-2);
+  }
+
+  i {
+    position: absolute;
+    top: 50%;
+    height: 12px;
+    margin-top: -6px;
+    transition: width 0.3s ease-out;
+
+    &.up {
+      left: calc(50% + 1px);
+      border-radius: 0 4px 4px 0;
+      background: var(--up);
+    }
+
+    &.down {
+      right: 50%;
+      border-radius: 4px 0 0 4px;
+      background: var(--down);
+    }
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.m-row .delta {
+  font: 700 18px/1 var(--font-cond);
+  color: var(--text);
+}
+
+.m-row .from-col {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fold {
+  height: 32px;
+  margin: 2px 0;
+  border: 1px dashed var(--line-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: 600 12px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 12px;
+  color: var(--muted);
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .legend-note {
+    margin-left: auto;
+    color: var(--dim);
+  }
+
+  .sw {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+
+    &.up {
+      background: var(--up);
+    }
+
+    &.down {
+      background: var(--down);
+    }
+  }
+}
+
+.text-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.m-empty {
+  padding: 20px 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+// Narrow: the trend line goes first, then the before → now column
+@media (max-width: 900px) {
+  .head-row,
+  .m-row {
+    grid-template-columns: minmax(84px, 140px) minmax(80px, 1fr) 60px 104px;
+  }
+
+  .spark-col {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .head-row,
+  .m-row {
+    grid-template-columns: minmax(72px, 120px) minmax(60px, 1fr) 58px;
+    gap: 10px;
+  }
+
+  .from-col {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track i {
+    transition: none;
+  }
+}

@@ -1,6 +1,5 @@
 import {Component, Input, OnChanges} from '@angular/core';
 import {UtilService} from 'src/app/services/util.service';
-import {AoPaxStats} from 'types';
 
 @Component({
   selector: 'app-pax-list-item',
@@ -8,7 +7,8 @@ import {AoPaxStats} from 'types';
   styleUrls: ['./pax-list-item.component.scss'],
 })
 export class PaxListItemComponent implements OnChanges {
-  @Input() pax!: AoPaxStats;
+  /** Any ranked PAX; only the name is read. */
+  @Input() pax!: {name: string};
   @Input() subtext!: string;
   @Input() metric!: string;
   /** Small label under the metric ("BDs", "per week"). */

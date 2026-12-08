@@ -155,6 +155,111 @@
         </section>
       </ng-container>
 
+      <!-- momentum: the last N weeks against the N before, whatever range is picked -->
+      <ng-container *ngIf="momentum && momentum.hasData">
+        <div class="section-head">
+          <div>
+            <h2>Momentum</h2>
+            <p>
+              The last {{ momentumWeeks }} weeks against the {{ momentumWeeks }} weeks before, through yesterday.
+              It looks back from today, whatever range is picked above.
+            </p>
+          </div>
+          <div class="seg" role="group" aria-label="Compare the last">
+            <button
+              type="button"
+              *ngFor="let weeks of momentumWindows"
+              [class.on]="momentumWeeks === weeks"
+              [attr.aria-pressed]="momentumWeeks === weeks"
+              (click)="setMomentumWeeks(weeks)">
+              {{ weeks }} weeks
+            </button>
+          </div>
+        </div>
+
+        <div class="split momentum">
+          <!-- how attendance is going: the numbers, and a year of weeks -->
+          <section class="panel main">
+            <div class="panel-head">
+              <div>
+                <h2>Attendance trend</h2>
+                <p>Week by week for the past year. Pick a number to put it on the chart.</p>
+              </div>
+            </div>
+            <app-attendance-trend [momentum]="momentum" [bbShort]="bbShort"></app-attendance-trend>
+          </section>
+
+          <!-- who is accelerating, and who is easing off -->
+          <section class="panel board side">
+            <div class="board-head">
+              <h2>PAX momentum</h2>
+              <div class="seg sm tabs" role="group" aria-label="Which PAX">
+                <button
+                  type="button"
+                  *ngFor="let tab of moversTabs"
+                  [class.on]="moversTab === tab.key"
+                  [attr.aria-pressed]="moversTab === tab.key"
+                  (click)="setMoversTab(tab.key)">
+                  {{ tab.label }}
+                </button>
+              </div>
+              <p class="board-sub">
+                Posting {{ moversTab === 'up' ? 'more' : 'less' }} than in the {{ momentumWeeks }} weeks before
+              </p>
+            </div>
+            <div class="board-list" [class.open]="showMoreMovers">
+              <app-pax-list-item
+                *ngFor="let pax of movers; let i = index; trackBy: trackByName"
+                [pax]="pax"
+                [index]="i"
+                [showMore]="showMoreMovers"
+                [subtext]="pax.subtext"
+                [metric]="pax.metric"
+                unit="posts"
+                (click)="rememberBbType()">
+              </app-pax-list-item>
+              <div class="empty-note" *ngIf="movers.length === 0">
+                {{ moversTab === 'up' ? 'Nobody has picked up the pace here.' : 'Nobody has eased off here.' }}
+              </div>
+            </div>
+            <div
+              class="panel-foot more-foot has-note"
+              [class.has-4]="movers.length > 3"
+              [class.has-more]="movers.length > limit">
+              <button type="button" class="text-btn" [attr.aria-expanded]="showMoreMovers" (click)="showMoreMovers = !showMoreMovers">
+                {{ showMoreMovers ? 'Show fewer' : 'Show all ' + (movers.length | number) }}
+              </button>
+              <span class="note">A change of {{ moverMinChange }}+ posts</span>
+            </div>
+          </section>
+
+          <!-- which AOs are growing and which are slowing -->
+          <section class="panel full" *ngIf="multiAo && momentum.aos.length > 1">
+            <div class="panel-head">
+              <div>
+                <h2>AO momentum</h2>
+                <p>
+                  Each AO's change in {{ aoMomentumBy === 'posts' ? 'posts' : 'PAX per ' + bbSingular }},
+                  from the {{ momentumWeeks }} weeks before to the last {{ momentumWeeks }}. Biggest gain first.
+                </p>
+              </div>
+              <div class="seg sm" role="group" aria-label="Measure the AOs by">
+                <button type="button" [class.on]="aoMomentumBy === 'posts'" [attr.aria-pressed]="aoMomentumBy === 'posts'" (click)="aoMomentumBy = 'posts'">Posts</button>
+                <button type="button" [class.on]="aoMomentumBy === 'avg'" [attr.aria-pressed]="aoMomentumBy === 'avg'" (click)="aoMomentumBy = 'avg'">PAX per {{ bbShort }}</button>
+              </div>
+            </div>
+            <div class="panel-body grow">
+              <app-ao-momentum
+                [data]="momentum.aos"
+                [windowWeeks]="momentumWeeks"
+                [bbShort]="bbShort"
+                [metric]="aoMomentumBy">
+              </app-ao-momentum>
+            </div>
+          </section>
+        </div>
+      </ng-container>
+
       <!-- attendance heatmap: the whole history, with its own year picker -->
       <section class="panel" *ngIf="yearGridBds && yearGridBds.length > 0">
         <div class="panel-head">

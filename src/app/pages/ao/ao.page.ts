@@ -10,6 +10,7 @@ import {AuthService} from 'src/app/services/auth.service';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
+import {computeMomentum, Momentum, PaxMomentum} from 'src/app/util/momentum';
 import {AoPaxStats, Backblast, BBType} from 'types';
 
 import {canonicalAoName, CANYON_AOS, CITY_OF_TREES_AOS, HIGH_DESERT_AOS, REGION, REGION_AGNOSTIC_AOS, SETTLERS_AOS} from '../../../../constants';
@@ -54,6 +55,13 @@ interface Crumb {
 }
 
 type QTab = 'top'|'bottom'|'none';
+type MoversTab = 'up'|'down';
+
+/** A PAX on the momentum board, with his row already worded. */
+interface Mover extends PaxMomentum {
+  metric: string;
+  subtext: string;
+}
 
 const REGION_SETS: Array<[REGION, Set<string>]> = [
   [REGION.CITY_OF_TREES, CITY_OF_TREES_AOS],
@@ -72,6 +80,17 @@ const ALL_TIME_MIN_BDS_FOR_Q_LISTS = 10;
 
 /** Charts at the top of the page always reflect this lookback. */
 const TRAILING_DAYS = 90;
+
+/** The momentum section compares the last N weeks with the N before. */
+const MOMENTUM_WINDOWS = [4, 13];
+const DEFAULT_MOMENTUM_WEEKS = 13;
+/**
+ * A PAX's posts have to move by at least this much to make the momentum
+ * board: one post more or fewer is a coin flip, not a trend.
+ */
+const MOVER_MIN_CHANGE = 2;
+/** Longest either momentum list gets. */
+const MOVER_LIMIT = 100;
 
 /**
  * "Regular attender" — posted ≥ this fraction of the AO's workouts in the
@@ -151,6 +170,26 @@ export class AoPage {
   // Trailing-90-day region/AO snapshot — independent of the date range picker
   qDepthRows: QDepthRow[] = [];
   dowRows: DayOfWeekRow[] = [];
+
+  // Momentum: the last N weeks against the N before. Like the snapshot
+  // charts, it looks back from today whatever range is picked.
+  momentum?: Momentum;
+  momentumWeeks = DEFAULT_MOMENTUM_WEEKS;
+  readonly momentumWindows = MOMENTUM_WINDOWS;
+  /** Rank the AOs' momentum by posts or by PAX per beatdown. */
+  aoMomentumBy: 'posts'|'avg' = 'posts';
+  moversTab: MoversTab = 'up';
+  readonly moversTabs: Array<{key: MoversTab; label: string}> = [
+    {key: 'up', label: 'Heating up'},
+    {key: 'down', label: 'Cooling off'},
+  ];
+  heatingUp: Mover[] = [];
+  coolingOff: Mover[] = [];
+  showMoreMovers = false;
+  readonly moverMinChange = MOVER_MIN_CHANGE;
+  /** The unfiltered history the momentum is worked out from. */
+  private momentumBds: Backblast[] = [];
+
   // Precomputed properties instead of getters
   all = false;
   /** Posts a PAX needs before his weekly rate is ranked. */
@@ -239,8 +278,58 @@ export class AoPage {
         this.qTab === 'bottom' ? this.bottomQs : this.noQs;
   }
 
-  trackByName(_: number, pax: AoPaxStats) {
+  trackByName(_: number, pax: {name: string}) {
     return pax.name;
+  }
+
+  setMoversTab(tab: MoversTab) {
+    this.moversTab = tab;
+    this.showMoreMovers = false;
+  }
+
+  /** The list behind the picked momentum tab. */
+  get movers(): Mover[] {
+    return this.moversTab === 'up' ? this.heatingUp : this.coolingOff;
+  }
+
+  setMomentumWeeks(weeks: number) {
+    if (weeks === this.momentumWeeks) return;
+    this.momentumWeeks = weeks;
+    this.showMoreMovers = false;
+    this.buildMomentum();
+  }
+
+  /**
+   * Works out the momentum section: the weekly trend, each AO's change and
+   * each PAX's change, the last N weeks against the N before.
+   */
+  private buildMomentum() {
+    const weeks = this.momentumWeeks;
+    const momentum = computeMomentum(this.momentumBds, {
+      windowWeeks: weeks,
+      aoName: ao => this.utilService.normalizeName(ao),
+      // an AO every region shares would skew a comparison between AOs
+      skipAo: ao => this.multiAo && REGION_AGNOSTIC_AOS.has(ao.toLowerCase()),
+    });
+    this.momentum = momentum;
+
+    const word = (pax: PaxMomentum): Mover => ({
+      ...pax,
+      metric: `${pax.delta > 0 ? '+' : '\u2212'}${Math.abs(pax.delta)}`,
+      subtext: pax.isNew ?
+          `New in the last ${weeks} weeks \u00b7 ${pax.now} ${
+              pax.now === 1 ? 'post' : 'posts'}` :
+          `${pax.before} \u2192 ${pax.now} posts`,
+    });
+    this.heatingUp = momentum.pax.filter(pax => pax.delta >= MOVER_MIN_CHANGE)
+                         .sort((a, b) => b.delta - a.delta || b.now - a.now)
+                         .slice(0, MOVER_LIMIT)
+                         .map(word);
+    this.coolingOff =
+        momentum.pax.filter(pax => pax.delta <= -MOVER_MIN_CHANGE)
+            .sort((a, b) => a.delta - b.delta || b.before - a.before)
+            .slice(0, MOVER_LIMIT)
+            .map(word);
   }
 
   get kotterRoute(): string {
@@ -483,6 +572,9 @@ export class AoPage {
    * for whatever AOs are scoped to this page (region, single AO, or all).
    */
   private computeTrailingSnapshots(allData: Backblast[]): void {
+    this.momentumBds = allData;
+    this.buildMomentum();
+
     const cutoff = moment().subtract(TRAILING_DAYS, 'days').startOf('day');
     const recent =
         allData.filter(bb => moment(bb.date).isSameOrAfter(cutoff, 'day'));
