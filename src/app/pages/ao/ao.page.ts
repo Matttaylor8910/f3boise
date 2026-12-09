@@ -149,7 +149,7 @@ export class AoPage implements AfterViewInit, OnDestroy {
   popularAos: PopularAo[] = [];
   showMorePopularAos = false;
   /** Rank the AOs by posts (the default) or by how many beatdowns they held. */
-  popularAosBy: 'posts'|'bds' = 'posts';
+  popularAosBy: 'posts'|'bds'|'avg' = 'posts';
 
   leaderboard: AoPaxStats[] = [];
   topQs: AoPaxStats[] = [];
@@ -860,10 +860,11 @@ export class AoPage implements AfterViewInit, OnDestroy {
   /** Most AOs meet about as often, so posts tell them apart better. */
   rankPopularAos(by = this.popularAosBy) {
     this.popularAosBy = by;
-    const most = Math.max(1, ...this.popularAos.map(ao => ao[by]));
+    const of = (ao: PopularAo) => by === 'avg' ? ao.avgAttendance : ao[by];
+    const most = Math.max(1, ...this.popularAos.map(of));
     this.popularAos = this.popularAos
-                          .map(ao => ({...ao, share: ao[by] / most}))
-                          .sort((a, b) => b[by] - a[by] || b.posts - a.posts);
+                          .map(ao => ({...ao, share: of(ao) / most}))
+                          .sort((a, b) => of(b) - of(a) || b.posts - a.posts);
   }
 
   toggleLeaderboardView() {
