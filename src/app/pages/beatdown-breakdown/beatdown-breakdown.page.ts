@@ -25,6 +25,8 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
   userId: string|null = null;
   user: FirebaseUser|null = null;
   paxName: string|undefined;
+  /** True when ?pax= names who to show, so no sign-in is needed. */
+  paxOverride = false;
   wrappedData: WrappedData|null = null;
   currentSlideIndex = 0;
   bestiePhotoUrl: string|null = null;
@@ -68,6 +70,7 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
     // Check for test pax query parameter
     const paxParam = this.route.snapshot.queryParams['pax'];
     if (paxParam) {
+      this.paxOverride = true;
       // Bypass auth and load data for specified pax
       this.loadWrappedDataForPax(paxParam);
       return;
@@ -177,6 +180,15 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
   }
 
   async onLetsRoll() {
+    if (this.paxOverride) {
+      // A PAX was named in the URL: roll right in, no sign-in. If the data is
+      // still loading, loadWrappedDataForPax scrolls once it lands.
+      if (this.wrappedData) {
+        this.currentSlideIndex = 1;
+        this.scrollToSlide(1);
+      }
+      return;
+    }
     if (this.user?.uid) {
       // User is authenticated, scroll to the first content slide
       this.currentSlideIndex = 1;

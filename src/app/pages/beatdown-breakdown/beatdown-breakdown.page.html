@@ -1,4 +1,4 @@
-<ion-content class="ion-no-padding" [class.no-scroll]="!user || !wrappedData">
+<ion-content class="ion-no-padding" [class.no-scroll]="(!user && !paxOverride) || !wrappedData">
   <!-- Wrapped data slides -->
   <div class="wrapped-slides" #slidesContainer>
     <!-- "Too early" slide (future year or before Dec 20) -->
