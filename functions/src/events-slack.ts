@@ -9,21 +9,24 @@ import * as functionsV1 from "firebase-functions/v1";
  * SLACK_EVENTS_TOKEN (Secret Manager) is meant to be the incoming webhook the
  * old script used ("F3 Boise Calendar", posting to #events), which takes the
  * name and :f3: icon below as given. A bot token works too: it posts to
- * SLACK_EVENTS_CHANNEL, but shows that name and icon only if its app has the
- * chat:write.customize scope.
+ * SLACK_EVENTS_CHANNEL (#events unless that's set), but shows that name and
+ * icon only if its app has the chat:write.customize scope. The app has to be
+ * in the channel, or hold chat:write.public.
  */
 const SLACK_SECRET = "SLACK_EVENTS_TOKEN";
 const BOT_NAME = "F3 Boise Events";
 const BOT_ICON = ":f3:";
-const SITE = "https://f3boise.com";
-const TIME_ZONE = "America/Boise";
-const EVENTS_COLLECTION = "events";
+/** Where a bot token posts when SLACK_EVENTS_CHANNEL doesn't say. */
+const DEFAULT_CHANNEL = "#events";
+export const SITE = "https://f3boise.com";
+export const TIME_ZONE = "America/Boise";
+export const EVENTS_COLLECTION = "events";
 /** "The next few weeks" in the Monday digest; the old script used 31 too. */
 const DIGEST_DAYS = 31;
 /** Keeps one long write-up from burying the rest of the digest. */
 const MAX_DESCRIPTION = 1200;
 
-interface StoredEvent {
+export interface StoredEvent {
   title?: string;
   description?: string;
   location?: string;
@@ -41,7 +44,7 @@ interface StoredEvent {
  * @param {number} offsetDays Days from today
  * @return {string} YYYY-MM-DD
  */
-function boiseDay(offsetDays = 0): string {
+export function boiseDay(offsetDays = 0): string {
   const today = new Intl.DateTimeFormat("en-CA", {timeZone: TIME_ZONE})
     .format(new Date());
   const date = new Date(`${today}T12:00:00Z`);
@@ -130,13 +133,16 @@ async function postToSlack(lead: string, blocks: string[]): Promise<void> {
       body: JSON.stringify(message),
     });
     if (!response.ok) {
-      throw new Error(`Slack webhook answered ${response.status}`);
+      // Slack says why in the body: no_service, channel_is_archived, ...
+      const reason = (await response.text()).slice(0, 200);
+      throw new Error(
+        `Slack webhook answered ${response.status}: ${reason}`);
     }
     return;
   }
 
-  const channel = process.env.SLACK_EVENTS_CHANNEL;
-  if (!channel) throw new Error("SLACK_EVENTS_CHANNEL is not set");
+  const channel =
+    (process.env.SLACK_EVENTS_CHANNEL ?? "").trim() || DEFAULT_CHANNEL;
   const response = await fetch("https://slack.com/api/chat.postMessage", {
     method: "POST",
     headers: {
@@ -146,7 +152,10 @@ async function postToSlack(lead: string, blocks: string[]): Promise<void> {
     body: JSON.stringify({...message, channel}),
   });
   const result = await response.json() as {ok: boolean; error?: string};
-  if (!result.ok) throw new Error(`Slack refused the post: ${result.error}`);
+  if (!result.ok) {
+    throw new Error(
+      `Slack refused the post to ${channel}: ${result.error}`);
+  }
 }
 
 /** Monday morning: what's on the calendar for the next few weeks. */

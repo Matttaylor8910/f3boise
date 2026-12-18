@@ -18,6 +18,8 @@ ROLES=(
                                            # and make callables publicly invokable (setIamPolicy)
   roles/iam.serviceAccountUser             # functions run as the App Engine default account
   roles/artifactregistry.repoAdmin         # CLI sets a cleanup policy on function build images
+  roles/cloudscheduler.admin               # the Monday events digest is a scheduled function,
+                                           # and each deploy updates its Cloud Scheduler job
 )
 
 # The CLI refuses to deploy functions unless this API is on, and the deploy

@@ -5,10 +5,12 @@
 #   - Service Account User        (roles/iam.serviceAccountUser)
 #   - Service Usage Consumer      (roles/serviceusage.serviceUsageConsumer)
 #   - Artifact Registry Repo Admin (roles/artifactregistry.repoAdmin)
+#   - Cloud Scheduler Admin       (roles/cloudscheduler.admin)
 # Admin rather than Developer because a callable function is made publicly
 # invokable by setting its IAM policy. Service Account User lets it deploy
 # functions that run as the App Engine default account; Repo Admin lets the
-# CLI set a cleanup policy on build images instead of warning about them.
+# CLI set a cleanup policy on build images instead of warning about them;
+# Scheduler Admin lets it update the job behind the Monday events digest.
 
 name: Deploy Cloud Functions on merge
 'on':
