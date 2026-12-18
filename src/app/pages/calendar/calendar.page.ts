@@ -1,13 +1,13 @@
 import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {AlertController, ModalController, ToastController} from '@ionic/angular';
+import {ActionSheetController, AlertController, ModalController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {LoginMode, LoginModalComponent} from 'src/app/components/login-modal/login-modal.component';
 import {AdminCapabilityService} from 'src/app/services/admin-capability.service';
 import {AuthService} from 'src/app/services/auth.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
-import {EVENT_CATEGORIES, EventsService, firstDay, googleCalendarUrl, lastDay, soonLabel, timeLabel} from 'src/app/services/events.service';
+import {EVENT_CATEGORIES, EVENTS_FEED_HOST, EventsService, firstDay, googleCalendarUrl, lastDay, soonLabel, timeLabel} from 'src/app/services/events.service';
 import {UtilService} from 'src/app/services/util.service';
 import {F3Event, F3EventCategory, Pax} from 'types';
 
@@ -148,6 +148,7 @@ export class CalendarPage implements OnInit, OnDestroy {
       private readonly utilService: UtilService,
       private readonly modalController: ModalController,
       private readonly alertController: AlertController,
+      private readonly actionSheetController: ActionSheetController,
       private readonly toastController: ToastController,
       private readonly route: ActivatedRoute,
       private readonly router: Router,
@@ -268,6 +269,48 @@ export class CalendarPage implements OnInit, OnDestroy {
    * Anyone can add an event, signed in or not: the Slack posts link straight
    * here and a sign-in wall kept PAX from getting any further.
    */
+  /**
+   * Offers the whole calendar as a feed: subscribed to once, every event
+   * (and every change to one) turns up in the PAX's own calendar.
+   */
+  async subscribe() {
+    const webcal = `webcal://${EVENTS_FEED_HOST}`;
+    const sheet = await this.actionSheetController.create({
+      header: 'Subscribe to F3 Boise events',
+      subHeader: 'Every event lands in your own calendar, and stays current.',
+      buttons: [
+        {
+          text: 'Apple Calendar or Outlook',
+          icon: 'calendar-outline',
+          // the phone or computer hands a webcal link to its calendar app
+          handler: () => {
+            window.location.href = webcal;
+          },
+        },
+        {
+          text: 'Google Calendar',
+          icon: 'logo-google',
+          handler: () => {
+            window.open(
+                'https://calendar.google.com/calendar/r?cid=' +
+                    encodeURIComponent(webcal),
+                '_blank', 'noopener');
+          },
+        },
+        {
+          text: 'Copy the feed link',
+          icon: 'copy-outline',
+          handler: () => {
+            this.utilService.copyToClipboard(
+                `https://${EVENTS_FEED_HOST}`, 'Feed link copied');
+          },
+        },
+        {text: 'Cancel', role: 'cancel', icon: 'close'},
+      ],
+    });
+    await sheet.present();
+  }
+
   async addEvent() {
     await this.openEditor();
   }

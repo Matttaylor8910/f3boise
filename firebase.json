@@ -11,6 +11,10 @@
     ],
     "rewrites": [
       {
+        "source": "/events.ics",
+        "function": "eventsFeed"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

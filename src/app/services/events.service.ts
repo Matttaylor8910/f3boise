@@ -18,6 +18,13 @@ export const EVENT_CATEGORIES:
 
 const DAY = 'YYYY-MM-DD';
 
+/**
+ * Every event as a calendar feed (the eventsFeed function, behind a Hosting
+ * rewrite). Always the live site: that's what a calendar app will go on
+ * reading long after the page that handed it out is closed.
+ */
+export const EVENTS_FEED_HOST = 'f3boise.com/events.ics';
+
 /** An event as read out of a picture; '' wherever the picture didn't say. */
 export interface ScannedEvent {
   /** False when the picture isn't announcing an event at all. */
