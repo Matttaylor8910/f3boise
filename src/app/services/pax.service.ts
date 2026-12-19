@@ -35,7 +35,7 @@ export class PaxService {
   }
 
   async loadPaxData(): Promise<Pax[]> {
-    this.allData = await this.http.get(URL + 'all') as Pax[];
+    this.allData = await this.http.getOrSaved(URL + 'all', 'pax') as Pax[];
     this.allData.forEach(pax => {
       this.paxMap.set(pax.name.toLowerCase(), pax);
     });
@@ -43,7 +43,8 @@ export class PaxService {
   }
 
   async loadPaxTree(): Promise<PaxTree> {
-    const tree = await this.http.get(URL + 'tree') as PaxTree;
+    const tree =
+        await this.http.getOrSaved(URL + 'tree', 'paxTree') as PaxTree;
     this.parentMap.clear();
     this.childrenMap.clear();
     for (const {pax_name, parent} of Object.values(tree)) {

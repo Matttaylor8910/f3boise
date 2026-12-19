@@ -212,6 +212,21 @@ service cloud.firestore {
           (postedEvent() || isElevatedActor(request.auth.uid));
     }
 
+    /**
+     * The daily copy of the stats server's data the site falls back to when
+     * that server is down. Written only by the syncApiSnapshot function.
+     * paxRoster is the one copy that carries emails.
+     */
+    match /apiSnapshots/{dataset} {
+      allow get: if dataset != 'paxRoster' || verified();
+      allow list, write: if false;
+
+      match /chunks/{chunk} {
+        allow get: if dataset != 'paxRoster' || verified();
+        allow list, write: if false;
+      }
+    }
+
     /** Default: deny until a collection is enumerated above */
     match /{document=**} {
       allow read, write: if false;

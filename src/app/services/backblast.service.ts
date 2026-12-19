@@ -23,7 +23,9 @@ export class BackblastService {
 
   async loadAllData(type: BBType): Promise<Backblast[]> {
     const url = `${BASE_URL}/${this.getRoute(type)}/all`;
-    let backblasts = await this.http.get(url) as Backblast[];
+    const backblasts = await this.http.getOrSaved(
+        url, type === BBType.BACKBLAST ? 'backblasts' : 'doubleDowns') as
+        Backblast[];
     backblasts.forEach(backblast => {
       backblast.ao = this.utilService.normalizeName(backblast.ao);
     });

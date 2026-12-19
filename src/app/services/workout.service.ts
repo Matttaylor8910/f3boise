@@ -39,7 +39,7 @@ export class WorkoutService {
   }
 
   async loadAllData(): Promise<Workout[]> {
-    this.allData = (await this.http.get(URL) as Workout[])
+    this.allData = (await this.http.getOrSaved(URL, 'workouts') as Workout[])
                        .map(this.mapWorkout.bind(this))
                        .sort((a, b) => {
                          return a.name.localeCompare(b.name);

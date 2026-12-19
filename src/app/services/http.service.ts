@@ -3,6 +3,8 @@ import {Injectable} from '@angular/core';
 import {BehaviorSubject} from 'rxjs';
 import {take} from 'rxjs/operators';
 
+import {ApiSnapshotService, SnapshotDataset} from './api-snapshot.service';
+
 @Injectable({providedIn: 'root'})
 export class HttpService {
   /**
@@ -11,9 +13,36 @@ export class HttpService {
    */
   readonly down$ = new BehaviorSubject<boolean>(false);
 
+  /**
+   * When the saved copy on screen was taken, while the server is down and
+   * pages are showing that copy instead.
+   */
+  readonly savedCopyFrom$ = new BehaviorSubject<Date|null>(null);
+
   constructor(
       private readonly http: HttpClient,
+      private readonly snapshots: ApiSnapshotService,
   ) {}
+
+  /**
+   * Read from the stats server, and from the daily saved copy of that
+   * dataset when the server can't be reached.
+   */
+  async getOrSaved(url: string, dataset: SnapshotDataset): Promise<any> {
+    try {
+      const data = await this.get(url);
+      if (this.savedCopyFrom$.value) this.savedCopyFrom$.next(null);
+      return data;
+    } catch (error) {
+      const saved = await this.snapshots.load(dataset).catch(() => null);
+      if (!saved) throw error;
+      const shown = this.savedCopyFrom$.value;
+      if (!shown || saved.syncedAt < shown) {
+        this.savedCopyFrom$.next(saved.syncedAt);
+      }
+      return saved.data;
+    }
+  }
 
   /**
    * Hit the given data and return the response

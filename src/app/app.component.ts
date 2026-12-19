@@ -16,6 +16,9 @@ export class AppComponent {
   /** The stats server stopped answering, so pages can't load their data. */
   readonly serverDown$ = this.http.down$;
 
+  /** When the saved copy being shown was taken, if one is on screen. */
+  readonly savedCopyFrom$ = this.http.savedCopyFrom$;
+
   constructor(
       private readonly appUpdate: AppUpdateService,
       private readonly http: HttpService,
