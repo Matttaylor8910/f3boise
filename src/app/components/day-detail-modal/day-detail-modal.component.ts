@@ -1,4 +1,4 @@
-import {Component, Input, OnDestroy, OnInit} from '@angular/core';
+import {Component, ElementRef, HostListener, Input, OnDestroy, OnInit} from '@angular/core';
 import {NavigationStart, Router} from '@angular/router';
 import {ModalController} from '@ionic/angular';
 import * as moment from 'moment';
@@ -50,12 +50,33 @@ export class DayDetailModalComponent implements OnInit, OnDestroy {
   beatdowns: DayBeatdown[] = [];
 
   private navSubscription?: Subscription;
+  private expanding = false;
 
   constructor(
       readonly utilService: UtilService,
       private readonly modalController: ModalController,
       private readonly router: Router,
+      private readonly el: ElementRef<HTMLElement>,
   ) {}
+
+  /**
+   * Ionic locks the content's scroll until the sheet is fully open, and only a
+   * drag opens it, so a mouse wheel or trackpad did nothing at the half-height
+   * stop. Scrolling down there now opens the sheet the rest of the way, the
+   * same as dragging the content up does on a phone.
+   */
+  @HostListener('wheel', ['$event'])
+  async onWheel(event: WheelEvent) {
+    if (event.deltaY <= 0 || this.expanding) return;
+    const modal = this.el.nativeElement.closest('ion-modal');
+    if (!modal || (await modal.getCurrentBreakpoint()) === 1) return;
+    this.expanding = true;
+    try {
+      await modal.setCurrentBreakpoint(1);
+    } finally {
+      this.expanding = false;
+    }
+  }
 
   ngOnInit() {
     const day = moment(this.date, ['YYYY/MM/DD', 'YYYY-MM-DD']);
