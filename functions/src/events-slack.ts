@@ -6,17 +6,20 @@ import * as functionsV1 from "firebase-functions/v1";
  * Google Calendar: a digest of what's coming every Monday morning, and a
  * post whenever a PAX adds an event in the app.
  *
- * SLACK_EVENTS_TOKEN (Secret Manager) is meant to be the incoming webhook the
- * old script used ("F3 Boise Calendar", posting to #events), which takes the
- * name and :f3: icon below as given. A bot token works too: it posts to
- * SLACK_EVENTS_CHANNEL (#events unless that's set), but shows that name and
- * icon only if its app has the chat:write.customize scope. The app has to be
- * in the channel, or hold chat:write.public.
+ * Both post to SLACK_EVENTS_CHANNEL, or #events when that isn't set.
+ *
+ * SLACK_EVENTS_TOKEN (Secret Manager) is the incoming webhook the old script
+ * used ("F3 Boise Calendar"). It is the older kind, which takes the channel,
+ * name and :f3: icon below as given; left to itself it posts to
+ * #bot-playground. A webhook made inside a Slack app ignores all three and
+ * posts only where it was installed. A bot token works too, but shows that
+ * name and icon only if its app has the chat:write.customize scope, and the
+ * app has to be in the channel or hold chat:write.public.
  */
 const SLACK_SECRET = "SLACK_EVENTS_TOKEN";
 const BOT_NAME = "F3 Boise Events";
 const BOT_ICON = ":f3:";
-/** Where a bot token posts when SLACK_EVENTS_CHANNEL doesn't say. */
+/** Where posts go when SLACK_EVENTS_CHANNEL doesn't say. */
 const DEFAULT_CHANNEL = "#events";
 export const SITE = "https://f3boise.com";
 export const TIME_ZONE = "America/Boise";
@@ -118,8 +121,12 @@ async function postToSlack(lead: string, blocks: string[]): Promise<void> {
 
   const links = `<${SITE}/calendar?new=1|Add new event> | ` +
     `<${SITE}/calendar|See all events>`;
+  const channel =
+    (process.env.SLACK_EVENTS_CHANNEL ?? "").trim() || DEFAULT_CHANNEL;
   const message = {
     text: [lead, ...blocks, links].join("\n\n"),
+    // the webhook's own channel is #bot-playground; it posts where it's told
+    channel,
     username: BOT_NAME,
     icon_emoji: BOT_ICON,
     unfurl_links: false,
@@ -136,20 +143,19 @@ async function postToSlack(lead: string, blocks: string[]): Promise<void> {
       // Slack says why in the body: no_service, channel_is_archived, ...
       const reason = (await response.text()).slice(0, 200);
       throw new Error(
-        `Slack webhook answered ${response.status}: ${reason}`);
+        `Slack webhook answered ${response.status} for ${channel}: ` +
+        reason);
     }
     return;
   }
 
-  const channel =
-    (process.env.SLACK_EVENTS_CHANNEL ?? "").trim() || DEFAULT_CHANNEL;
   const response = await fetch("https://slack.com/api/chat.postMessage", {
     method: "POST",
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Authorization": `Bearer ${secret}`,
     },
-    body: JSON.stringify({...message, channel}),
+    body: JSON.stringify(message),
   });
   const result = await response.json() as {ok: boolean; error?: string};
   if (!result.ok) {
