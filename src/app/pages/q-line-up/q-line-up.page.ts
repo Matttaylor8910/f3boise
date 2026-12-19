@@ -2,9 +2,9 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import * as moment from 'moment';
 import {Subscription} from 'rxjs';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {QClaimService} from 'src/app/services/q-claim.service';
 import {QService} from 'src/app/services/q.service';
 import {UtilService} from 'src/app/services/util.service';
-import {openSlack} from 'src/app/util/slack';
 import {Pax, QLineUp} from 'types';
 
 import {canonicalAoName, CANYON_AOS, CITY_OF_TREES_AOS, HIGH_DESERT_AOS, REGION_AGNOSTIC_AOS, SETTLERS_AOS} from '../../../../constants';
@@ -43,6 +43,8 @@ interface Cell {
   past: boolean;
   /** The viewer has this Q. */
   mine: boolean;
+  /** The viewer has it alone and it's still ahead, so he can give it back. */
+  canRelease: boolean;
   /** Doesn't match the PAX filter. */
   dimmed: boolean;
 }
@@ -53,6 +55,8 @@ interface AoRow {
   name: string;
   /** Backblast AO name (lowercase), the AO page route and Slack key. */
   route: string;
+  /** The AO as the line up's backend spells it, for writing a Q back. */
+  key: string;
   region: string;
   /** One of the viewer's own AOs. */
   mine: boolean;
@@ -94,8 +98,8 @@ const REGIONS: Array<{name: string, aos: Set<string>}> = [
 
 /**
  * Who has the Q, a week at a time: AOs down the side, days across the top,
- * and every open slot a tap away from the AO's Slack channel. The week on
- * show starts today and steps seven days either way.
+ * and every open slot a tap away from being the viewer's. The week on show
+ * starts today and steps seven days either way.
  */
 @Component({
   selector: 'app-q-line-up',
@@ -143,6 +147,8 @@ export class QLineUpPage implements OnInit, OnDestroy {
   private loadSeq = 0;
   /** The viewer's PAX name, lowercase, or '' when nobody is known. */
   myName = '';
+  /** Really signed in, not just a name picked from the roster. */
+  signedIn = false;
   private myAos = new Set<string>();
   private paxSubscription?: Subscription;
 
@@ -150,11 +156,14 @@ export class QLineUpPage implements OnInit, OnDestroy {
       public readonly utilService: UtilService,
       private readonly qService: QService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly qClaim: QClaimService,
   ) {}
 
   ngOnInit() {
     this.paxSubscription =
-        this.currentPaxService.pax$.subscribe(async (pax: Pax|undefined) => {
+        this.currentPaxService.current$.subscribe(async current => {
+          const pax: Pax|undefined = current?.pax;
+          this.signedIn = current?.source === 'auth';
           this.myName = pax?.name.toLowerCase() ?? '';
           const aos =
               pax ? await this.currentPaxService.getMyAos(pax.name) : [];
@@ -223,9 +232,26 @@ export class QLineUpPage implements OnInit, OnDestroy {
     this.buildDayRows();
   }
 
-  /** An open slot: straight to the AO's Slack channel to claim it. */
-  claim(cell: Cell) {
-    openSlack(cell.ao);
+  /** An open slot: the viewer takes the Q, once he has said he means it. */
+  async claim(row: AoRow, cell: Cell) {
+    const changed = await this.qClaim.take(this.slotFor(row, cell));
+    if (changed) this.reload();
+  }
+
+  /** The viewer's own Q: back on the sheet for someone else. */
+  async release(row: AoRow, cell: Cell) {
+    const changed = await this.qClaim.release(this.slotFor(row, cell));
+    if (changed) this.reload();
+  }
+
+  private slotFor(row: AoRow, cell: Cell) {
+    return {key: row.key, ao: row.name, route: row.route, date: cell.date};
+  }
+
+  /** Re-read the week on show without dropping back to the skeleton. */
+  private reload() {
+    this.cache.clear();
+    this.loadWeek(true);
   }
 
   trackByRow(_index: number, row: AoRow) {
@@ -294,10 +320,12 @@ export class QLineUpPage implements OnInit, OnDestroy {
     const dates = this.days.map(day => moment(day.date));
 
     const byAo = new Map<string, Map<string, QLineUp>>();
+    const keys = new Map<string, string>();
     for (const slot of lineup) {
       const dayMap = byAo.get(slot.ao) ?? new Map<string, QLineUp>();
       dayMap.set(slot.date, slot);
       byAo.set(slot.ao, dayMap);
+      keys.set(slot.ao, slot.key ?? slot.ao);
     }
 
     this.all =
@@ -310,6 +338,7 @@ export class QLineUpPage implements OnInit, OnDestroy {
               return {
                 name,
                 route,
+                key: keys.get(name) ?? name,
                 region: this.regionOf(route),
                 mine: false,
                 cells,
@@ -362,6 +391,7 @@ export class QLineUpPage implements OnInit, OnDestroy {
       soon: state === 'open' && daysOut >= 0 && daysOut <= WARNING_DAYS,
       past: daysOut < 0,
       mine: false,
+      canRelease: false,
       dimmed: false,
     };
   }
@@ -379,6 +409,9 @@ export class QLineUpPage implements OnInit, OnDestroy {
       row.mine = this.myAos.has(row.route);
       for (const cell of row.cells) {
         cell.mine = !!this.myName && cell.qs.some(q => q.toLowerCase() === this.myName);
+        // Giving a Q back clears the whole slot, so not with a co-Q on it
+        cell.canRelease = cell.mine && this.signedIn && !cell.past &&
+            cell.qs.length === 1;
       }
     }
   }

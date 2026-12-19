@@ -98,7 +98,7 @@
             <div class="panel-head">
               <div>
                 <h2>Open Q slots at your AOs</h2>
-                <p>Next 7 days. Sign up with /post-q-sheet in Slack.</p>
+                <p>Next 7 days. Take one here and it's on the Q sheet.</p>
               </div>
               <a class="more" routerLink="/q-line-up">Full Q lineup</a>
             </div>
@@ -113,7 +113,13 @@
                   <div class="t"><a routerLink="/ao/{{ slot.route }}">{{ slot.ao }}</a></div>
                   <div class="d">{{ slot.dateLabel }} &middot; no Q yet</div>
                 </div>
-                <app-slack-link [ao]="slot.route" label="Claim it"></app-slack-link>
+                <button
+                  type="button"
+                  class="take-q"
+                  [attr.aria-label]="'Take the Q at ' + slot.ao + ' on ' + slot.dateLabel"
+                  (click)="takeQ(slot)">
+                  Take it
+                </button>
               </div>
             </div>
             <ng-template #noSlots>

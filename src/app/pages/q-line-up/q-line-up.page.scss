@@ -792,3 +792,49 @@
     }
   }
 }
+
+// ── taking a Q, and giving one back ───────────────────────────────────────
+
+// under the viewer's own name: his way out of a Q he can't make
+.release {
+  display: block;
+  margin-top: 2px;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: 600 12px var(--ion-font-family);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--accent-text);
+  }
+}
+
+// on a phone an open slot is the one thing to press on its row
+.day-list .cell.open.take,
+.day-list .cell.open.take.soon {
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  font-size: 14px;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--accent-hover);
+    color: var(--accent-ink);
+  }
+}
+
+.day-list .release {
+  min-height: 32px;
+  padding: 4px 0 4px 8px;
+  font-size: 13px;
+}

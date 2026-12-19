@@ -158,21 +158,29 @@
                       <app-pax-avatar [name]="q" [size]="24"></app-pax-avatar>
                       <span class="name">{{ utilService.normalizeName(q) }}</span>
                     </a>
+                    <button
+                      type="button"
+                      class="release"
+                      *ngIf="cell.canRelease"
+                      [attr.aria-label]="'Give back your Q at ' + row.name + ' on ' + days[i].full"
+                      (click)="release(row, cell)">
+                      Give it back
+                    </button>
                   </ng-container>
 
                   <ng-container *ngSwitchCase="'open'">
-                    <!-- the AO meets but nobody's signed up: a tap away from Slack -->
+                    <!-- the AO meets but nobody's signed up: a tap away from his -->
                     <button
                       type="button"
                       class="cell open"
                       *ngIf="!cell.past"
                       [class.soon]="cell.soon"
-                      [attr.aria-label]="'Claim the Q at ' + row.name + ' on ' + days[i].full + ', opens Slack'"
-                      (click)="claim(cell)">
+                      [attr.aria-label]="'Take the Q at ' + row.name + ' on ' + days[i].full"
+                      (click)="claim(row, cell)">
                       <ion-icon name="add" class="plus" aria-hidden="true"></ion-icon>
-                      <ion-icon name="logo-slack" class="slack" aria-hidden="true"></ion-icon>
+                      <ion-icon name="hand-left-outline" class="slack" aria-hidden="true"></ion-icon>
                       <span class="rest">{{ cell.soon ? 'Needs a Q' : 'Open' }}</span>
-                      <span class="hover">Claim</span>
+                      <span class="hover">Take it</span>
                     </button>
                     <span class="cell missed" *ngIf="cell.past">No Q</span>
                   </ng-container>
@@ -206,16 +214,23 @@
                 <app-pax-avatar [name]="q" [size]="24"></app-pax-avatar>
                 <span class="name">{{ utilService.normalizeName(q) }}</span>
               </a>
+              <button
+                type="button"
+                class="release"
+                *ngIf="item.cell.canRelease"
+                (click)="release(item.row, item.cell)">
+                Give it back
+              </button>
             </ng-container>
             <ng-container *ngSwitchCase="'open'">
               <button
                 type="button"
-                class="cell open"
+                class="cell open take"
                 *ngIf="!item.cell.past"
                 [class.soon]="item.cell.soon"
-                (click)="claim(item.cell)">
-                <ion-icon name="logo-slack" aria-hidden="true"></ion-icon>
-                Claim the Q
+                [attr.aria-label]="'Take the Q at ' + item.row.name"
+                (click)="claim(item.row, item.cell)">
+                Take it
               </button>
               <span class="cell missed" *ngIf="item.cell.past">No Q</span>
             </ng-container>
@@ -241,9 +256,10 @@
         <span class="key"><span class="swatch soon"></span>Needs a Q soon</span>
         <span class="key"><span class="swatch closed"></span>Closed</span>
         <span class="how">
-          Tap an open slot to claim it in Slack, or run
+          Tap an open slot to take the Q<ng-container *ngIf="!signedIn"> once you're signed in</ng-container>.
+          It's the same sheet
           <a href="https://docs.google.com/document/d/1hPpxsF7Zi2frYCTAs4skRielxEF23XcSSdXpje-LMzM" target="_blank" rel="noopener">/post-q-sheet</a>
-          in the AO channel.
+          shows in Slack.
         </span>
       </footer>
     </section>

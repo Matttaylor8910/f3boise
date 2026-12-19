@@ -43,6 +43,10 @@ export interface QLineUp {
   closed: boolean;
   text: string|null;
   qs: string[]|null;
+
+  // client only field: the AO name as the backend spells it (e.g.
+  // "camels-back"), which is what it wants back when a Q is set
+  key?: string;
 }
 
 export interface Workout {

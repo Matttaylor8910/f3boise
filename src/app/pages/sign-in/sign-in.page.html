@@ -1,0 +1,105 @@
+<ion-content>
+  <main class="si" [class.si--code]="step === 'code'">
+    <!-- 1. The number -->
+    <ng-container *ngIf="step === 'phone'">
+      <span class="si-ring si-ring--outer" aria-hidden="true"></span>
+      <span class="si-ring si-ring--inner" aria-hidden="true"></span>
+
+      <span class="si-mark" aria-hidden="true">F3</span>
+      <h1 class="si-title">Show up<br>in the gloom.</h1>
+      <p class="si-sub">Free, peer-led workouts for men.</p>
+
+      <form class="si-form" (ngSubmit)="send()" novalidate>
+        <label class="si-label" for="si-phone">Mobile number</label>
+        <div class="si-phone" [class.si-phone--ready]="e164">
+          <span class="si-cc" aria-hidden="true">+1</span>
+          <input
+            id="si-phone"
+            name="phone"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel-national"
+            placeholder="(208) 555-0123"
+            [value]="national"
+            (input)="onPhone($event)"
+            [disabled]="busy" />
+        </div>
+        <p class="si-error" role="alert" *ngIf="error">{{ error }}</p>
+        <button class="si-primary" type="submit" [disabled]="busy || !e164">
+          <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+          <span *ngIf="!busy">Text me a code</span>
+        </button>
+        <p class="si-fine">
+          US numbers only. Msg &amp; data rates may apply. Protected by
+          reCAPTCHA: Google's
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a>
+          and
+          <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a>
+          apply.
+        </p>
+        <button class="si-link si-other" type="button" (click)="otherWays()">
+          No number on file? Find yourself by F3 name
+        </button>
+      </form>
+
+      <footer class="si-foot">
+        <span>New here?</span>
+        <a routerLink="/workouts">Find a workout near you</a>
+      </footer>
+    </ng-container>
+
+    <!-- 2. The code texted to it -->
+    <ng-container *ngIf="step === 'code'">
+      <button class="si-back" type="button" aria-label="Back" (click)="edit()">
+        <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+      </button>
+      <h1 class="si-title si-title--code">Enter the code</h1>
+      <p class="si-sub">Sent to {{ national }}.</p>
+
+      <form class="si-code-form" (ngSubmit)="verify()" novalidate>
+        <div class="si-code" [class.si-code--busy]="busy">
+          <span
+            class="si-box"
+            *ngFor="let digit of boxes; let i = index"
+            [class.si-box--next]="codeFocused && !busy && i === code.length"
+            aria-hidden="true">{{ digit }}</span>
+          <!-- one real field over the boxes, so a texted code autofills -->
+          <input
+            #codeInput
+            class="si-code-input"
+            name="code"
+            type="text"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+            pattern="[0-9]*"
+            maxlength="6"
+            aria-label="6-digit code"
+            [value]="code"
+            (input)="onCode($event)"
+            (focus)="codeFocused = true"
+            (blur)="codeFocused = false"
+            [disabled]="busy" />
+        </div>
+        <p class="si-error" role="alert" *ngIf="error">{{ error }}</p>
+
+        <div class="si-resend">
+          <span *ngIf="wait > 0">Resend code in {{ waitLabel }}</span>
+          <button class="si-link" type="button" *ngIf="wait === 0" (click)="send()" [disabled]="busy">
+            Send a new code
+          </button>
+          <button class="si-link" type="button" (click)="edit()">Wrong number?</button>
+        </div>
+
+        <button class="si-primary si-continue" type="submit" [disabled]="busy || finishing || !codeComplete">
+          <ion-spinner *ngIf="busy || finishing" name="crescent"></ion-spinner>
+          <span *ngIf="!busy && !finishing">Continue</span>
+        </button>
+      </form>
+    </ng-container>
+
+    <p class="si-check" role="status" *ngIf="check">
+      One more step: tick &ldquo;I'm not a robot&rdquo; below and we'll text your code.
+    </p>
+    <div #recaptcha class="si-recaptcha" [class.si-recaptcha--shown]="check"></div>
+  </main>
+</ion-content>

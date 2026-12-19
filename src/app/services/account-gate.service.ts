@@ -54,13 +54,15 @@ export class AccountGateService {
 
   /**
    * Call once a phone number has signed in.
+   * @param landOn Where to take him once his PAX record is found, in place
+   *     of his profile
    * @returns Whether he ended up signed in to a PAX's account
    */
-  async afterPhoneSignIn(): Promise<boolean> {
+  async afterPhoneSignIn(landOn?: string): Promise<boolean> {
     if (this.running) return false;
     this.running = true;
     try {
-      return await this.run();
+      return await this.run(false, landOn);
     } finally {
       this.running = false;
     }
@@ -86,7 +88,7 @@ export class AccountGateService {
     }
   }
 
-  private async run(quiet = false): Promise<boolean> {
+  private async run(quiet = false, landOn?: string): Promise<boolean> {
     if (!this.auth.currentUser) return false;
 
     if (!this.auth.currentUser.email) {
@@ -109,7 +111,8 @@ export class AccountGateService {
       // Signing in to join a challenge shouldn't walk him away from it
       if (!quiet && !this.router.url.startsWith('/challenges')) {
         await this.router.navigateByUrl(
-            `/pax/${encodeURIComponent(pax.name)}`, {replaceUrl: true});
+            landOn ?? `/pax/${encodeURIComponent(pax.name)}`,
+            {replaceUrl: true});
       }
     }
     this.close();

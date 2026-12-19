@@ -1,7 +1,7 @@
 import {Component, HostBinding, OnDestroy, OnInit} from '@angular/core';
 import {NavigationEnd, Router} from '@angular/router';
 import {filter, Subscription} from 'rxjs';
-import {STATIC_PAGES} from 'src/app/config/static-pages';
+import {CHROMELESS_PAGES} from 'src/app/config/static-pages';
 import {SidebarService} from 'src/app/services/sidebar.service';
 
 interface Tab {
@@ -174,7 +174,7 @@ export class TabBarComponent implements OnInit, OnDestroy {
     const url = this.router.url.split('?')[0];
     const isYearRoute = /^\/(\d{4})$/.test(url);
     const isMobile = window.innerWidth < 1024;
-    this.visible = isMobile && !STATIC_PAGES.includes(url) && !isYearRoute;
+    this.visible = isMobile && !CHROMELESS_PAGES.includes(url) && !isYearRoute;
 
     this.measureRail();
 

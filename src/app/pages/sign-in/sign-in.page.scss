@@ -1,0 +1,383 @@
+// The front door, from the F3 app design: one column, the pitch up top and
+// the number at the thumb. Colours are the app's own tokens, so it follows
+// light and dark like every other page.
+ion-content {
+  --background: var(--bg);
+}
+
+.si {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 440px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(var(--safe-area-inset-top) + 56px) 24px
+      calc(var(--safe-area-inset-bottom) + 28px);
+  overflow: hidden;
+  color: var(--text);
+}
+
+.si--code {
+  padding-top: calc(var(--safe-area-inset-top) + 20px);
+}
+
+// two faint rings off the top corner
+.si-ring {
+  position: absolute;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  pointer-events: none;
+
+  &--outer {
+    top: -80px;
+    right: -120px;
+    width: 360px;
+    height: 360px;
+  }
+
+  &--inner {
+    top: -20px;
+    right: -60px;
+    width: 240px;
+    height: 240px;
+  }
+}
+
+.si-mark {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 700 30px var(--font-cond);
+}
+
+.si-title {
+  position: relative;
+  margin: 40px 0 0;
+  font: 700 64px/0.92 var(--font-cond);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+
+  &--code {
+    margin-top: 24px;
+    font-size: 52px;
+    line-height: 0.95;
+  }
+}
+
+.si-sub {
+  margin: 18px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.si-title--code + .si-sub {
+  margin-top: 12px;
+}
+
+.si-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 40px;
+}
+
+.si-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.si-phone {
+  display: flex;
+  align-items: center;
+  height: 58px;
+  border: 1px solid var(--line-hover);
+  border-radius: 14px;
+  background: var(--surface);
+  overflow: hidden;
+
+  &:focus-within,
+  &--ready {
+    border-color: var(--accent);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 16px;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: 600 18px var(--ion-font-family);
+    letter-spacing: 0.02em;
+
+    &::placeholder {
+      color: var(--dim);
+      font-weight: 500;
+    }
+  }
+}
+
+.si-cc {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 14px 0 18px;
+  border-right: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.si-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 56px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 17px var(--ion-font-family);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  ion-spinner {
+    width: 22px;
+    height: 22px;
+    color: var(--accent-ink);
+  }
+}
+
+.si-fine {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1.45;
+
+  a {
+    color: inherit;
+  }
+}
+
+.si-error {
+  margin: 0;
+  color: var(--accent-text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.si-link {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 600 14px var(--ion-font-family);
+  text-align: left;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    text-decoration: underline;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}
+
+.si-other {
+  margin-top: -4px;
+}
+
+.si-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 14px;
+
+  a {
+    padding: 12px 0;
+    color: var(--accent-text);
+    font-weight: 600;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+// ── the code ──────────────────────────────────────────────────────────────
+
+.si-back {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--text);
+  font-size: 24px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface);
+  }
+}
+
+.si-code-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.si-code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 32px;
+
+  &--busy {
+    opacity: 0.6;
+  }
+}
+
+.si-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 64px;
+  border: 1px solid var(--line-hover);
+  border-radius: 12px;
+  background: var(--surface);
+  font: 700 34px var(--font-cond);
+
+  &--next {
+    border: 2px solid var(--accent);
+
+    &::after {
+      content: '';
+      width: 2px;
+      height: 30px;
+      background: var(--accent);
+      animation: si-caret 1.1s steps(1) infinite;
+    }
+  }
+}
+
+@keyframes si-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .si-box--next::after {
+    animation: none;
+  }
+}
+
+// The field itself lies over the boxes, see-through: it takes the taps, the
+// keyboard and the autofilled code, and the boxes show what it holds.
+.si-code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: transparent;
+  caret-color: transparent;
+  // 16px keeps iOS from zooming the page when it takes focus
+  font-size: 16px;
+  cursor: text;
+}
+
+.si-code + .si-error {
+  margin-top: 14px;
+}
+
+.si-resend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--dim);
+  font-size: 14px;
+}
+
+.si-continue {
+  margin-top: auto;
+}
+
+// ── reCAPTCHA, only ever seen when the invisible check stalls ─────────────
+
+.si-check {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.si-recaptcha {
+  display: none;
+  margin-top: 12px;
+
+  &--shown {
+    display: block;
+  }
+}
+
+@media (max-height: 700px) {
+  .si {
+    padding-top: calc(var(--safe-area-inset-top) + 28px);
+  }
+
+  .si-title {
+    margin-top: 24px;
+    font-size: 52px;
+  }
+}

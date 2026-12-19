@@ -14,6 +14,7 @@ import {EventsService, soonLabel, timeLabel} from 'src/app/services/events.servi
 import {PaxService} from 'src/app/services/pax.service';
 import {PreblastHcService} from 'src/app/services/preblast-hc.service';
 import {QService} from 'src/app/services/q.service';
+import {QClaimService} from 'src/app/services/q-claim.service';
 import {UpcomingBd, UpcomingBdService, UpcomingDay} from 'src/app/services/upcoming-bd.service';
 import {UtilService} from 'src/app/services/util.service';
 import {Backblast, BBType, Challenge, ChallengeMetric, Pax, PaxOrigin} from 'types';
@@ -54,6 +55,8 @@ interface MyWeek {
 interface OpenSlot {
   ao: string;
   route: string;
+  /** The AO as the line up's backend spells it, for taking the Q. */
+  key: string;
   date: string;
   dateLabel: string;
   weekday: string;
@@ -252,6 +255,7 @@ export class DashboardPage implements OnInit, OnDestroy {
       private readonly authService: AuthService,
       private readonly currentPaxService: CurrentPaxService,
       private readonly qService: QService,
+      private readonly qClaim: QClaimService,
       private readonly challengesService: ChallengesService,
       private readonly challengeStandingsService: ChallengeStandingsService,
       private readonly preblastHcService: PreblastHcService,
@@ -381,6 +385,12 @@ export class DashboardPage implements OnInit, OnDestroy {
     } else if (hcs) {
       this.loadUpcomingHcs();
     }
+  }
+
+  /** Take an open Q at one of the viewer's AOs, then re-read the slots. */
+  async takeQ(slot: OpenSlot) {
+    const changed = await this.qClaim.take(slot);
+    if (changed) await this.loadOpenSlots();
   }
 
   async openLoginModal() {
@@ -614,6 +624,7 @@ export class DashboardPage implements OnInit, OnDestroy {
             .map(slot => ({
                    ao: slot.ao,
                    route: slot.ao.toLowerCase(),
+                   key: slot.key ?? slot.ao,
                    date: slot.date,
                    dateLabel: moment(slot.date).format('ddd, MMM D'),
                    weekday: moment(slot.date).format('ddd'),

@@ -49,6 +49,15 @@ export class AuthButtonComponent implements OnInit, OnDestroy {
     return !!this.user || !!this.current;
   }
 
+  /** The app's front door, which brings him back to where he was. */
+  goSignIn() {
+    const url = this.router.url;
+    void this.router.navigate(
+        ['/sign-in'],
+        {queryParams: url.startsWith('/sign-in') ? {} : {next: url}});
+    if (window.innerWidth < 1024) this.sidebarService.close();
+  }
+
   async openLoginModal(mode: LoginMode = 'pick') {
     const modal = await this.modalController.create({
       component: LoginModalComponent,

@@ -62,7 +62,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   private resizeListener?: () => void;
 
   // Routes that should hide sidebar (public static pages and special views)
-  private staticPages = ['/', '/fng', '/workouts'];
+  private staticPages = ['/', '/fng', '/workouts', '/sign-in'];
 
   /**
    * The things people check on daily or weekly, in the order they ask:
