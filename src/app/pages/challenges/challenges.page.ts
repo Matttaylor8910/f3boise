@@ -8,6 +8,8 @@ import {BBType, Challenge, ChallengeLog, ChallengeParticipant, Pax} from 'types'
 import {CreateChallengeModalComponent} from '../../components/create-challenge-modal/create-challenge-modal.component';
 import {LogProgressModalComponent} from '../../components/log-progress-modal/log-progress-modal.component';
 import {LoginModalComponent, LoginMode} from '../../components/login-modal/login-modal.component';
+import {goToSignIn} from 'src/app/util/sign-in';
+
 import {AuthService} from '../../services/auth.service';
 import {BackblastService} from '../../services/backblast.service';
 import {ChallengesService} from '../../services/challenges.service';
@@ -166,7 +168,7 @@ export class ChallengesPage implements OnInit, OnDestroy {
 
   /** Signed in, but the confirmation link was never clicked. */
   get unverified(): boolean {
-    return !!this.user && !this.user.emailVerified;
+    return !!this.user && !this.authService.isIn(this.user);
   }
 
   async createChallenge() {
@@ -174,7 +176,7 @@ export class ChallengesPage implements OnInit, OnDestroy {
       await this.openLoginModal();
       return;
     }
-    if (!this.user.emailVerified) {
+    if (!this.authService.isIn(this.user)) {
       await this.openLoginModal('verify');
       return;
     }
@@ -196,6 +198,11 @@ export class ChallengesPage implements OnInit, OnDestroy {
   }
 
   async openLoginModal(mode: LoginMode = 'pick') {
+    // signing in is the phone page's job; the modal only confirms an email
+    if (mode !== 'verify') {
+      await goToSignIn(this.router);
+      return;
+    }
     const modal = await this.modalController.create({
       component: LoginModalComponent,
       componentProps: {mode},

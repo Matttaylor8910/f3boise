@@ -33,7 +33,7 @@
     <div class="divider" role="separator"></div>
     <button type="button" role="menuitem" class="item" (click)="switchPax()">
       <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
-      <span class="item-text">Not you? Switch PAX</span>
+      <span class="item-text">Not you? Sign in as yourself</span>
     </button>
   </ng-container>
   <ng-template #signedIn>
@@ -42,6 +42,13 @@
       <span class="item-text">
         Confirm your email
         <small>One tap on the link we sent</small>
+      </span>
+    </button>
+    <button type="button" role="menuitem" class="item" *ngIf="!unverified" (click)="invite()">
+      <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+      <span class="item-text">
+        Invite a man
+        <small>His F3 name and number get him in</small>
       </span>
     </button>
     <button type="button" role="menuitem" class="item" *ngIf="!unverified" (click)="managePhone()">

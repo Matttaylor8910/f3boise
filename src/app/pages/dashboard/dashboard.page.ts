@@ -3,9 +3,9 @@ import {Router} from '@angular/router';
 import {IonInfiniteScroll, ModalController} from '@ionic/angular';
 import * as moment from 'moment';
 import {firstValueFrom, Subscription} from 'rxjs';
-import {LoginModalComponent} from 'src/app/components/login-modal/login-modal.component';
 import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
 import {AuthService} from 'src/app/services/auth.service';
+import {goToSignIn} from 'src/app/util/sign-in';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {ChallengeStanding, ChallengeStandingsService} from 'src/app/services/challenge-standings.service';
 import {ChallengesService} from 'src/app/services/challenges.service';
@@ -393,12 +393,9 @@ export class DashboardPage implements OnInit, OnDestroy {
     if (changed) await this.loadOpenSlots();
   }
 
-  async openLoginModal() {
-    const modal = await this.modalController.create({
-      component: LoginModalComponent,
-      cssClass: 'login-modal',
-    });
-    await modal.present();
+  /** The phone sign-in page, and back here afterwards. */
+  async signIn() {
+    await goToSignIn(this.router);
   }
 
   /** The celebration sheet for a PAX crossing a century of beatdowns. */

@@ -215,8 +215,24 @@ ion-content {
   }
 }
 
-.si-other {
-  margin-top: -4px;
+.si-invite {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+
+  ion-icon {
+    flex: none;
+    margin-top: 2px;
+    font-size: 15px;
+    color: var(--accent-text);
+  }
 }
 
 .si-foot {

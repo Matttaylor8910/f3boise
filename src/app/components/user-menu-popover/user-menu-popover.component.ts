@@ -2,6 +2,7 @@ import {Component, Input} from '@angular/core';
 import {NavigationExtras, Router} from '@angular/router';
 import {ModalController, PopoverController, ToastController} from '@ionic/angular';
 import {AuthService} from 'src/app/services/auth.service';
+import {goToSignIn} from 'src/app/util/sign-in';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {UserProfilesService} from 'src/app/services/user-profiles.service';
 import {formatPhone} from 'src/app/util/phone';
@@ -66,22 +67,28 @@ export class UserMenuPopoverComponent {
     return this.user?.email || this.phone || 'Signed in';
   }
 
-  /** Forget the chosen PAX and offer the roster again. */
+  /** Not him: forget the PAX this device remembered. */
   async switchPax() {
     await this.popoverController.dismiss();
     this.currentPaxService.clearChoice();
-    await this.openLoginModal('pick');
+    await goToSignIn(this.router);
   }
 
-  /** A real sign-in, for the things a chosen PAX can't do. */
+  /** A real sign-in, for the things a remembered PAX can't do. */
   async signIn() {
     await this.popoverController.dismiss();
-    await this.openLoginModal('signin');
+    await goToSignIn(this.router);
+  }
+
+  /** Bring another man into the app. */
+  async invite() {
+    await this.popoverController.dismiss();
+    await this.router.navigateByUrl('/invite');
   }
 
   /** Signed in, but the confirmation link was never clicked. */
   get unverified(): boolean {
-    return !!this.user && !this.user.emailVerified;
+    return !!this.user && !this.authService.isIn(this.user);
   }
 
   /** Back to the "check your email" screen, with a resend. */

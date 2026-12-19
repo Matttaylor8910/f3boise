@@ -554,7 +554,7 @@ export class CalendarPage implements OnInit, OnDestroy {
   }
 
   private canEdit(event: F3Event): boolean {
-    if (!this.user?.emailVerified) return false;
+    if (!this.authService.isIn(this.user)) return false;
     return this.elevated || event.createdBy === this.user.email ||
         event.createdBy === this.user.uid;
   }
@@ -567,12 +567,12 @@ export class CalendarPage implements OnInit, OnDestroy {
         day: this.selectedDay || undefined,
         // an event from someone not signed in (or not yet confirmed) has no
         // owner, so only admins and Nantans can change it afterwards
-        createdBy: this.user?.emailVerified ?
+        createdBy: this.authService.isIn(this.user) ?
             (this.user.email || this.user.uid) : ANONYMOUS,
         createdByName:
             this.pax ? this.utilService.normalizeName(this.pax.name) : '',
         // reading a picture costs money, so it's for confirmed PAX
-        canScan: !!this.user?.emailVerified,
+        canScan: this.authService.isIn(this.user),
       },
       cssClass: 'event-editor-modal',
       backdropDismiss: false,

@@ -200,15 +200,15 @@
       <ng-template #claimPax>
         <div class="claim" *ngIf="!pax">
           <div class="claim-text">
-            <h2>{{ user ? 'Link your PAX' : 'Already a PAX?' }}</h2>
+            <h2>{{ user ? 'We can\'t find your PAX' : 'Already a PAX?' }}</h2>
             <p *ngIf="!user">
-              Tell us who you are to see your streak, your AOs, tomorrow's Q and the open slots you could fill.
+              Sign in with your phone number to see your streak, your AOs, tomorrow's Q and the open slots you could fill.
             </p>
             <p *ngIf="user">
-              We couldn't match your email to a PAX. Ask Backslash in Slack to link it, or pick yourself from the roster for now.
+              You're signed in, but your account doesn't match anyone on the roster. Ask Backslash in Slack to sort it out.
             </p>
           </div>
-          <button type="button" class="claim-btn" (click)="openLoginModal()">{{ user ? 'Pick my PAX' : 'I\'m a PAX' }}</button>
+          <button type="button" class="claim-btn" *ngIf="!user" (click)="signIn()">Sign in</button>
         </div>
       </ng-template>
 

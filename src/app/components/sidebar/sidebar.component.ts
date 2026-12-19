@@ -7,6 +7,7 @@ import {AuthService} from 'src/app/services/auth.service';
 import {ChallengesService} from 'src/app/services/challenges.service';
 import {CurrentPaxService, MyAo} from 'src/app/services/current-pax.service';
 import {PaxService} from 'src/app/services/pax.service';
+import {PHONE_LINK_PARAM} from 'src/app/services/account-gate.service';
 import {SidebarService} from 'src/app/services/sidebar.service';
 import {UtilService} from 'src/app/services/util.service';
 import {Challenge, Pax} from 'types';
@@ -640,6 +641,8 @@ export class SidebarComponent implements OnInit, OnDestroy {
   }
 
   private async handleEmailLinkSignIn() {
+    // a link that ties a phone to an account is the account gate's to finish
+    if (window.location.search.includes(PHONE_LINK_PARAM)) return;
     if (this.authService.isSignInWithEmailLink()) {
       try {
         await this.authService.signInWithEmailLink();

@@ -1,0 +1,173 @@
+<ion-header class="wide-hide">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <app-sidebar-toggle></app-sidebar-toggle>
+    </ion-buttons>
+    <ion-title>Invite a man</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page inv">
+    <!-- It's done -->
+    <section class="inv-card inv-done" *ngIf="done as outcome; else form" aria-live="polite">
+      <div class="inv-check"><ion-icon name="checkmark" aria-hidden="true"></ion-icon></div>
+      <ng-container *ngIf="outcome.phone; else noted">
+        <h1>{{ outcome.label }} is in</h1>
+        <p>
+          The next time <strong>{{ outcome.phone }}</strong> signs in, it's his
+          account. Tell him to open f3boise.com and tap Sign in.
+        </p>
+      </ng-container>
+      <ng-template #noted>
+        <h1>{{ outcome.label }} is on the list</h1>
+        <p>
+          His name will come up for anyone who types it. He can't sign in
+          until someone adds his number.
+        </p>
+      </ng-template>
+      <button type="button" class="inv-primary" (click)="another()">Invite another man</button>
+    </section>
+
+    <ng-template #form>
+      <header class="inv-head">
+        <div class="eyebrow accent">Invite only</div>
+        <h1>Bring a man in</h1>
+        <p class="sub">
+          His F3 name and his phone number. The next time he signs in with
+          that number, he's in.
+        </p>
+      </header>
+
+      <form class="inv-card" (ngSubmit)="submit()" novalidate>
+        <!-- 1. Who -->
+        <div class="inv-field" *ngIf="!chosen">
+          <label class="inv-label" for="inv-name">F3 name</label>
+          <input
+            #nameInput
+            id="inv-name"
+            class="inv-input"
+            name="name"
+            type="text"
+            autocomplete="off"
+            autocapitalize="words"
+            spellcheck="false"
+            placeholder="Start typing his name"
+            role="combobox"
+            aria-autocomplete="list"
+            aria-controls="inv-matches"
+            [attr.aria-expanded]="matches.length > 0 || canAddNew"
+            [value]="query"
+            (input)="onQuery($event)"
+            (keydown)="onKey($event)" />
+
+          <ul id="inv-matches" class="inv-matches" role="listbox" *ngIf="matches.length > 0 || canAddNew">
+            <li
+              *ngFor="let match of matches; let i = index; trackBy: trackByKey"
+              role="option"
+              [attr.aria-selected]="i === active"
+              [class.on]="i === active"
+              (mouseenter)="active = i"
+              (click)="pick(match)">
+              <app-pax-avatar [name]="match.name" [size]="36"></app-pax-avatar>
+              <span class="who">
+                <span class="name">{{ match.label }}</span>
+                <span class="note">{{ match.note }}</span>
+              </span>
+              <span class="tag" *ngIf="match.hasPhone">In</span>
+            </li>
+            <li
+              class="new"
+              *ngIf="canAddNew"
+              role="option"
+              [attr.aria-selected]="active === matches.length"
+              [class.on]="active === matches.length"
+              (mouseenter)="active = matches.length"
+              (click)="addNew()">
+              <span class="plus"><ion-icon name="add" aria-hidden="true"></ion-icon></span>
+              <span class="who">
+                <span class="name">Add &ldquo;{{ query.trim() }}&rdquo;</span>
+                <span class="note">A new man nobody has named in the app yet</span>
+              </span>
+            </li>
+          </ul>
+          <p class="inv-hint" *ngIf="matches.length === 0 && !canAddNew">
+            An FNG who was named this morning? Type the name he was given.
+          </p>
+        </div>
+
+        <!-- 2. The man, and his number -->
+        <ng-container *ngIf="chosen">
+          <div class="inv-who">
+            <app-pax-avatar *ngIf="picked" [name]="picked.name" [size]="48"></app-pax-avatar>
+            <span class="plus big" *ngIf="!picked"><ion-icon name="person-add-outline" aria-hidden="true"></ion-icon></span>
+            <span class="who">
+              <span class="name">{{ chosenLabel }}</span>
+              <span class="note">{{ picked ? picked.note : 'New to the app' }}</span>
+            </span>
+            <button type="button" class="inv-link" (click)="change()" [disabled]="busy">Change</button>
+          </div>
+
+          <p class="inv-notice" *ngIf="picked?.hasPhone">
+            <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+            <span>
+              He already signs in with a number<ng-container *ngIf="picked?.last2"> ending {{ picked?.last2 }}</ng-container>.
+              Only an admin can change it.
+            </span>
+          </p>
+
+          <div class="inv-field" *ngIf="!picked">
+            <span class="inv-label" id="inv-region-label">His region</span>
+            <div class="inv-regions" role="radiogroup" aria-labelledby="inv-region-label">
+              <button
+                type="button"
+                role="radio"
+                *ngFor="let r of regions"
+                [attr.aria-checked]="region === r.id"
+                [class.on]="region === r.id"
+                [disabled]="busy"
+                (click)="region = r.id">
+                {{ r.label }}
+              </button>
+            </div>
+          </div>
+
+          <div class="inv-field">
+            <label class="inv-label" for="inv-phone">
+              His mobile number
+              <span class="optional" *ngIf="phoneOptional">Skip it if you don't know it</span>
+            </label>
+            <div class="inv-phone">
+              <span class="cc" aria-hidden="true">+1</span>
+              <input
+                #phoneInput
+                id="inv-phone"
+                name="phone"
+                type="tel"
+                inputmode="tel"
+                autocomplete="off"
+                placeholder="(208) 555-0123"
+                [value]="national"
+                (input)="onPhone($event)"
+                [disabled]="busy" />
+            </div>
+          </div>
+
+          <p class="inv-error" role="alert" *ngIf="error">{{ error }}</p>
+          <p class="inv-hint" *ngIf="!error && newName && !region">Pick his region to go on.</p>
+
+          <button class="inv-primary" type="submit" [disabled]="!canSubmit">
+            <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+            <span *ngIf="!busy">{{ submitLabel }}</span>
+          </button>
+        </ng-container>
+      </form>
+
+      <p class="inv-foot">
+        <ion-icon name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
+        You're vouching for him: whoever holds that number signs in as this
+        man, and the invite carries your name.
+      </p>
+    </ng-template>
+  </div>
+</ion-content>

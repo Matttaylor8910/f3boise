@@ -11,6 +11,7 @@ import {CreateChallengeModalComponent} from '../../../components/create-challeng
 import {LogProgressModalComponent} from '../../../components/log-progress-modal/log-progress-modal.component';
 import {LoginModalComponent, LoginMode} from '../../../components/login-modal/login-modal.component';
 import {AuthService} from '../../../services/auth.service';
+import {goToSignIn} from '../../../util/sign-in';
 import {BackblastService} from '../../../services/backblast.service';
 import {ChallengesService} from '../../../services/challenges.service';
 import {CurrentPaxService} from '../../../services/current-pax.service';
@@ -106,11 +107,15 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     this.challengeId = this.route.snapshot.params['id'];
   }
 
+  /** Whether the signed-in user counted as a PAX when last heard from. */
+  private wasIn = false;
+
   ngOnInit() {
     // Subscribe to auth state
     const authSub = this.authService.authState$.subscribe(user => {
-      const becameVerified =
-          !this.user?.emailVerified && !!user?.emailVerified;
+      const isIn = this.authService.isIn(user);
+      const becameVerified = !this.wasIn && isIn;
+      this.wasIn = isIn;
       this.user = user;
       this.authKnown = true;
       this.checkParticipation();
@@ -390,11 +395,11 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
 
   /** Signed in, but the confirmation link was never clicked. */
   get unverified(): boolean {
-    return !!this.user && !this.user.emailVerified;
+    return !!this.user && !this.authService.isIn(this.user);
   }
 
   async joinChallenge() {
-    if (!this.user?.emailVerified) {
+    if (!this.authService.isIn(this.user)) {
       // Save challenge ID to localStorage so we can auto-join after sign-in
       localStorage.setItem('pendingChallengeJoin', this.challengeId);
       await this.openLoginModal(this.user ? 'verify' : 'pick');
@@ -617,6 +622,11 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   }
 
   async openLoginModal(mode: LoginMode = 'pick') {
+    // signing in is the phone page's job; the modal only confirms an email
+    if (mode !== 'verify') {
+      await goToSignIn(this.router);
+      return;
+    }
     const modal = await this.modalController.create({
       component: LoginModalComponent,
       componentProps: {mode},
@@ -751,7 +761,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
 
   /** The PAX who posted it, or the challenge creator, may change or remove it. */
   canManageCheckIn(checkIn: {userId: string}): boolean {
-    if (!this.user?.emailVerified) return false;
+    if (!this.authService.isIn(this.user)) return false;
     const me = (this.user.email || this.user.uid || '').toLowerCase();
     return this.isOwner() || checkIn.userId.toLowerCase() === me;
   }

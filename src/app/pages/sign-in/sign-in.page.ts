@@ -1,8 +1,6 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {ModalController} from '@ionic/angular';
 import {firstValueFrom, Subscription} from 'rxjs';
-import {LoginModalComponent} from 'src/app/components/login-modal/login-modal.component';
 import {PhoneVerifyComponent} from 'src/app/components/phone-verify/phone-verify.component';
 import {AccountGateService} from 'src/app/services/account-gate.service';
 import {AuthService} from 'src/app/services/auth.service';
@@ -12,7 +10,9 @@ const HOME = '/stats';
 const CODE_LENGTH = 6;
 
 /**
- * The front door of the app: a mobile number, then the code texted to it.
+ * The front door of the app, and the only one: a mobile number, then the
+ * code texted to it. There is no looking yourself up and no signing up; a
+ * number gets in because someone who is already in added it.
  * The number-and-code mechanics (and the reCAPTCHA fallbacks) are the phone
  * verifier's; this is that flow as a full-screen page of its own.
  *
@@ -38,7 +38,6 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
       private readonly gate: AccountGateService,
       private readonly router: Router,
       private readonly route: ActivatedRoute,
-      private readonly modalController: ModalController,
   ) {
     super(authService);
     this.verifiedSubscription =
@@ -76,25 +75,10 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
     return local ? next : HOME;
   }
 
-  /**
-   * For a PAX with no number on his account yet: find himself on the roster
-   * and sign in with his email, the way the rest of the site does.
-   */
-  async otherWays(): Promise<void> {
-    const modal = await this.modalController.create({
-      component: LoginModalComponent,
-      componentProps: {mode: 'pick'},
-      cssClass: 'login-modal',
-    });
-    await modal.present();
-    const {data} = await modal.onDidDismiss();
-    if (data?.verified || this.authService.isVerified) await this.leave();
-  }
-
   /** Someone already signed in has no business on this page. */
   private async skipIfSignedIn(): Promise<void> {
     const user = await firstValueFrom(this.authService.authState$);
-    if (user?.emailVerified) await this.leave();
+    if (this.authService.isIn(user)) await this.leave();
   }
 
   private async onSignedIn(): Promise<void> {

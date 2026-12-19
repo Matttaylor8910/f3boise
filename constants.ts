@@ -108,6 +108,28 @@ export const CANYON_AOS = new Set<string>([
 ]);
 
 // Region agnostic AOs (appear in all regions but should be listed separately)
+/** What each region is called, in the order they are usually listed. */
+export const REGION_LABELS: Record<REGION, string> = {
+  [REGION.CITY_OF_TREES]: 'City of Trees',
+  [REGION.HIGH_DESERT]: 'High Desert',
+  [REGION.SETTLERS]: 'Settlers',
+  [REGION.CANYON]: 'Canyon',
+};
+
+/**
+ * The region an AO belongs to, by its backblast name (lowercase), or
+ * undefined for one that travels or that we don't know.
+ */
+export function regionOfAo(ao: string): REGION|undefined {
+  // an AO still out of bounds is filed under the name it will plant
+  const names = [ao, ao.replace(/^otb /, '')];
+  if (names.some(n => CITY_OF_TREES_AOS.has(n))) return REGION.CITY_OF_TREES;
+  if (names.some(n => HIGH_DESERT_AOS.has(n))) return REGION.HIGH_DESERT;
+  if (names.some(n => SETTLERS_AOS.has(n))) return REGION.SETTLERS;
+  if (names.some(n => CANYON_AOS.has(n))) return REGION.CANYON;
+  return undefined;
+}
+
 export const REGION_AGNOSTIC_AOS = new Set<string>([
   AO.BLACK_OPS,
 ]);

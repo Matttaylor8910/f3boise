@@ -1,9 +1,9 @@
 import {AfterViewInit, Component, ElementRef, OnInit, ViewChild} from '@angular/core';
 import {ActivatedRoute, NavigationExtras, Router} from '@angular/router';
 import {ModalController, ToastController} from '@ionic/angular';
-import {LoginModalComponent} from 'src/app/components/login-modal/login-modal.component';
 import {WrappedData} from 'src/app/interfaces/wrapped-data.interface';
 import {AuthService} from 'src/app/services/auth.service';
+import {goToSignIn} from 'src/app/util/sign-in';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
 import {WrappedService} from 'src/app/services/wrapped.service';
@@ -195,14 +195,8 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
       this.scrollToSlide(1);
       return;
     }
-    // Not signed in: find yourself, set a password if you like, come back
-    const modal = await this.modalController.create({
-      component: LoginModalComponent,
-      cssClass: 'login-modal',
-    });
-    await modal.present();
-    await modal.onDidDismiss();
-    if (this.user?.uid) this.onLetsRoll();
+    // Not signed in: the phone page, and back here afterwards
+    await goToSignIn(this.router);
   }
 
   private async handleEmailLinkSignIn() {

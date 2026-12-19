@@ -129,6 +129,11 @@ const routes: Routes = [
                             .then(m => m.AoDirectoryPageModule)
   },
   {
+    path: 'invite',
+    loadChildren: () =>
+        import('./pages/invite/invite.module').then(m => m.InvitePageModule)
+  },
+  {
     path: 'sign-in',
     loadChildren: () =>
         import('./pages/sign-in/sign-in.module').then(m => m.SignInPageModule)

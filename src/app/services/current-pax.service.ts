@@ -4,7 +4,9 @@ import {BehaviorSubject, combineLatest, from, Observable, of} from 'rxjs';
 import {map, shareReplay, switchMap} from 'rxjs/operators';
 import {Backblast, Pax} from 'types';
 
-import {AuthService} from './auth.service';
+import {REGION, regionOfAo} from '../../../constants';
+
+import {AuthService, MemberClaim} from './auth.service';
 import {BackblastService} from './backblast.service';
 import {PaxService} from './pax.service';
 import {UtilService} from './util.service';
@@ -76,8 +78,10 @@ export class CurrentPaxService {
           // trusted as a PAX he picked from the roster
           const email: string|undefined =
               user?.emailVerified ? user.email : undefined;
-          return email ? from(this.paxService.getPaxByEmail(email)) :
-                         of(undefined);
+          if (email) return from(this.paxService.getPaxByEmail(email));
+          // Invited by phone and not on the roster: his account says who
+          const member = user ? this.authService.member : undefined;
+          return member ? from(this.memberPax(member)) : of(undefined);
         }),
     );
     this.current$ =
@@ -108,6 +112,34 @@ export class CurrentPaxService {
       // nothing to clear
     }
     this.chosenName$.next(null);
+  }
+
+  /**
+   * The PAX record for a man invited by phone who isn't on the roster. He
+   * has no stats yet, so this is little more than his name, until the
+   * roster catches up with him.
+   */
+  async memberPax(member: MemberClaim): Promise<Pax> {
+    let onRoster: Pax|undefined;
+    try {
+      onRoster = await this.paxService.getPax(member.pax);
+    } catch (e) {
+      // roster unreachable: his name is enough to go on
+    }
+    return onRoster ?? {id: '', name: member.pax, parent: null};
+  }
+
+  /**
+   * The region a PAX calls home: where the AO he posts at most is. Resolves
+   * undefined for a man with no posts, or whose AOs all travel.
+   */
+  async getRegion(paxName: string): Promise<REGION|undefined> {
+    const aos = await this.getMyAos(paxName);
+    for (const ao of aos) {
+      const region = regionOfAo(ao.name);
+      if (region) return region;
+    }
+    return undefined;
   }
 
   private async resolve(authPax: Pax|undefined, chosenName: string|null):

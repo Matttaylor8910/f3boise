@@ -89,7 +89,7 @@ export class AuthButtonComponent implements OnInit, OnDestroy {
 
   /** Signed in, but the confirmation link was never clicked. */
   get unverified(): boolean {
-    return !!this.user && !this.user.emailVerified;
+    return !!this.user && !this.authService.isIn(this.user);
   }
 
   /** The PAX page behind the name, when there is a PAX to show. */

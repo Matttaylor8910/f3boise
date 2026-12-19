@@ -2,7 +2,7 @@
   <div
     class="gate"
     *ngIf="state.kind !== 'idle'"
-    [class.gate--working]="state.kind === 'setting-up' || state.kind === 'loading-profile'"
+    [class.gate--working]="state.kind === 'loading-profile'"
     role="dialog"
     aria-modal="true"
     aria-live="polite">
@@ -11,14 +11,7 @@
     <div class="gate-body" *ngIf="state.kind === 'setting-up' || state.kind === 'loading-profile'">
       <div class="gate-orbit">
         <span class="gate-ring"></span>
-        <app-pax-avatar
-          *ngIf="state.kind === 'loading-profile' && state.pax; else logo"
-          [name]="state.pax.name"
-          [size]="88">
-        </app-pax-avatar>
-        <ng-template #logo>
-          <img class="gate-logo" src="/assets/f3.jpg" alt="" />
-        </ng-template>
+        <img class="gate-logo" src="/assets/f3.jpg" alt="" />
       </div>
 
       <ng-container *ngIf="state.kind === 'setting-up'">
@@ -31,26 +24,157 @@
       </ng-container>
 
       <ng-container *ngIf="state.kind === 'loading-profile'">
-        <h1 *ngIf="state.pax">Welcome back, {{ utilService.normalizeName(state.pax.name) }}</h1>
-        <h1 *ngIf="!state.pax">Loading your PAX profile</h1>
-        <p>Pulling up your posts, streaks and AOs&hellip;</p>
+        <h1>Checking your number</h1>
+        <p>Looking you up&hellip;</p>
       </ng-container>
     </div>
 
-    <!-- The number isn't on anybody's account -->
+    <!-- Found him: who he is and where he's from, then he's in -->
+    <div class="gate-body gate-welcome" *ngIf="state.kind === 'welcome'">
+      <app-pax-avatar class="gate-face" [name]="state.pax.name" [size]="104"></app-pax-avatar>
+      <p class="gate-eyebrow">Welcome back</p>
+      <h1>{{ utilService.normalizeName(state.pax.name) }}</h1>
+      <p class="gate-region" *ngIf="state.region">
+        <ion-icon name="location" aria-hidden="true"></ion-icon>
+        F3 {{ state.region }}
+      </p>
+      <span class="gate-progress" aria-hidden="true">
+        <span [style.animation-duration.ms]="welcomeMs"></span>
+      </span>
+    </div>
+
+    <!-- Nobody has invited this number yet -->
     <div class="gate-body" *ngIf="state.kind === 'unlinked'">
+      <div class="gate-badge gate-badge--warn">
+        <ion-icon name="lock-closed-outline"></ion-icon>
+      </div>
+      <h1>You're not in yet</h1>
+      <p>
+        <strong>{{ formatPhone(state.phone) }}</strong> isn't tied to a PAX.
+        The app is invite only: any man who's already in can add your number,
+        and the next time you sign in, you're in.
+      </p>
+
+      <!-- ...unless he's in Slack already, and can let himself in -->
+      <form class="gate-card" (ngSubmit)="sendLink()" novalidate>
+        <h2>
+          <ion-icon name="logo-slack" aria-hidden="true"></ion-icon>
+          Already in the F3 Boise Slack?
+        </h2>
+        <p>
+          Enter the email your Slack account is under. We'll send a link
+          that ties this number to your F3 account.
+        </p>
+        <label class="gate-sr" for="gate-email">Your Slack email</label>
+        <input
+          id="gate-email"
+          class="gate-input"
+          name="email"
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          autocapitalize="off"
+          spellcheck="false"
+          placeholder="you@example.com"
+          [value]="email"
+          (input)="onEmail($event)"
+          [disabled]="busy" />
+        <p class="gate-error" role="alert" *ngIf="error">{{ error }}</p>
+        <button class="gate-btn" type="submit" [disabled]="busy || !emailReady">
+          <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+          <span *ngIf="!busy">Email me a link</span>
+        </button>
+      </form>
+
+      <p class="gate-aside">
+        New to F3? You're welcome to look around: find a workout near you
+        and come out in the gloom.
+      </p>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="browse()">Browse workouts</button>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="signIn()">Try a different number</button>
+    </div>
+
+    <!-- The link is in his inbox -->
+    <div class="gate-body" *ngIf="state.kind === 'link-sent'">
+      <div class="gate-badge gate-badge--mail">
+        <ion-icon name="mail-unread-outline"></ion-icon>
+      </div>
+      <h1>Check your email</h1>
+      <p>
+        <ng-container *ngIf="state.paxName">{{ utilService.normalizeName(state.paxName) }}, we</ng-container>
+        <ng-container *ngIf="!state.paxName">We</ng-container>
+        sent a link to <strong>{{ state.email }}</strong>. Open it and
+        <strong>{{ formatPhone(state.phone) }}</strong> is linked to your F3
+        account.
+      </p>
+      <p class="gate-aside">
+        It works on any device and is good for an hour. Nothing there? Check
+        spam.
+      </p>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="otherEmail(state.phone)">Use a different email</button>
+      <button class="gate-btn gate-btn--quiet" type="button" (click)="browse()">Browse workouts meanwhile</button>
+    </div>
+
+    <!-- Opened the link on a device that never saw the number -->
+    <div class="gate-body" *ngIf="state.kind === 'confirm-link'">
       <div class="gate-badge gate-badge--warn">
         <ion-icon name="phone-portrait-outline"></ion-icon>
       </div>
-      <h1>This number isn't tied to a PAX yet</h1>
+      <h1>Is this your number?</h1>
       <p>
-        <strong>{{ formatPhone(state.phone) }}</strong> isn't on anyone's
-        account. Sign in with your email once and add it yourself, or ask an
-        admin to add it for you.
+        <strong>{{ formatPhone(state.phone) }}</strong> asked to be linked to
+        your F3 account<ng-container *ngIf="state.paxName">, {{ utilService.normalizeName(state.paxName) }}</ng-container>.
+        Whoever holds that number will be able to sign in as you.
       </p>
-      <button class="gate-btn" type="button" (click)="signIn('email')">Sign in with email</button>
-      <button class="gate-btn gate-btn--quiet" type="button" (click)="signIn('phone')">Try a different number</button>
-      <button class="gate-btn gate-btn--quiet" type="button" (click)="close()">Not now</button>
+      <button class="gate-btn" type="button" [disabled]="busy" (click)="confirm(state.phone)">
+        <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>
+        <span *ngIf="!busy">Yes, link it</span>
+      </button>
+      <button class="gate-btn gate-btn--quiet" type="button" [disabled]="busy" (click)="decline()">It isn't mine</button>
+    </div>
+
+    <!-- Number and Slack email are tied together -->
+    <div class="gate-body gate-welcome" *ngIf="state.kind === 'linked'">
+      <app-pax-avatar class="gate-face" *ngIf="state.paxName" [name]="state.paxName" [size]="104"></app-pax-avatar>
+      <p class="gate-eyebrow">You're in</p>
+      <h1>Welcome<ng-container *ngIf="state.paxName">, {{ utilService.normalizeName(state.paxName) }}</ng-container></h1>
+      <p class="gate-region" *ngIf="state.region">
+        <ion-icon name="location" aria-hidden="true"></ion-icon>
+        F3 {{ state.region }}
+      </p>
+      <p>
+        Your phone number is now linked to your F3 account. From here on,
+        that's how you sign in.
+      </p>
+      <dl class="gate-facts">
+        <div>
+          <dt><ion-icon name="phone-portrait-outline" aria-hidden="true"></ion-icon></dt>
+          <dd>
+            <strong>{{ formatPhone(state.phone) }}</strong>
+            <span>Sign in with this number</span>
+          </dd>
+          <ion-icon class="gate-tick" name="checkmark-circle" aria-label="Linked"></ion-icon>
+        </div>
+        <div>
+          <dt><ion-icon name="mail-outline" aria-hidden="true"></ion-icon></dt>
+          <dd>
+            <strong>{{ state.email }}</strong>
+            <span>Your Slack email</span>
+          </dd>
+          <ion-icon class="gate-tick" name="checkmark-circle" aria-label="Confirmed"></ion-icon>
+        </div>
+      </dl>
+      <button class="gate-btn" type="button" (click)="enter()">Let's go</button>
+    </div>
+
+    <!-- The emailed link couldn't be finished -->
+    <div class="gate-body" *ngIf="state.kind === 'link-failed'">
+      <div class="gate-badge gate-badge--warn">
+        <ion-icon name="alert-circle-outline"></ion-icon>
+      </div>
+      <h1>That didn't work</h1>
+      <p>{{ state.message }}</p>
+      <button class="gate-btn" type="button" (click)="signIn()">Back to sign in</button>
     </div>
 
     <!-- Linked onto the account he already had -->
@@ -63,7 +187,7 @@
         Your number is now on your account. Sign in with it once more and
         you're in.
       </p>
-      <button class="gate-btn" type="button" (click)="signIn('phone')">Sign in</button>
+      <button class="gate-btn" type="button" (click)="signIn()">Sign in</button>
       <button class="gate-btn gate-btn--quiet" type="button" (click)="close()">Not now</button>
     </div>
   </div>

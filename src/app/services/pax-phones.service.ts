@@ -1,5 +1,6 @@
 import {Injectable} from '@angular/core';
 import {AngularFirestore} from '@angular/fire/compat/firestore';
+import {AngularFireFunctions} from '@angular/fire/compat/functions';
 import firebase from 'firebase/compat/app';
 import {firstValueFrom, Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
@@ -42,13 +43,24 @@ export interface PaxPhone {
   source: 'admin'|'self';
 }
 
+/** What became of a number waiting to be tied to an email. */
+export interface PhoneLinkResult {
+  linked: boolean;
+  /** The number now on his account, when `linked`. */
+  phone?: string;
+  /** A number waiting that he has to say is his before it is linked. */
+  confirm?: string;
+  /** His name on the roster. */
+  name?: string;
+}
+
 /** Doc ids are emails the way Firebase Auth stores them. */
 export function paxPhoneId(email: string): string {
   return email.toLowerCase().trim();
 }
 
 /**
- * Ties phone numbers to PAX. There are exactly two ways a number gets onto
+ * Ties phone numbers to PAX. There are two everyday ways a number gets onto
  * an account, and both end with one Firebase account holding the PAX's email
  * and his phone:
  *
@@ -57,13 +69,51 @@ export function paxPhoneId(email: string): string {
  *   email, creating it if he has never signed in.
  * - A signed-in PAX proves a number with a text code, which links it right
  *   in the browser; {@link recordOwn} then notes it here so admins see it.
+ *
+ * A third way is the PAX who isn't in yet but is in Slack: he proves a
+ * number, then his Slack email, and the two are tied together for him. See
+ * {@link requestLink} and {@link completeLink}.
  */
 @Injectable({providedIn: 'root'})
 export class PaxPhonesService {
   constructor(
       private readonly firestore: AngularFirestore,
+      private readonly functions: AngularFireFunctions,
       private readonly auth: AuthService,
   ) {}
+
+  /**
+   * A PAX who is in Slack lets himself in: the phone that just signed in
+   * asks to be tied to his Slack email. The number then waits (an hour)
+   * for him to open the sign-in link sent to that address.
+   * @returns His name on the roster
+   * @throws With the server's words when the email isn't on the roster
+   */
+  async requestLink(email: string): Promise<string> {
+    const result = await firstValueFrom(
+        this.functions.httpsCallable<{email: string}, {name: string}>(
+            'requestPhoneLink')({email}));
+    return result.name;
+  }
+
+  /**
+   * Called once the emailed link has signed him in: put the waiting number
+   * on his account. Pass the number being linked; without it (the link was
+   * opened on a device that never saw the number) the answer carries the
+   * number in `confirm` for him to say yes or no to.
+   */
+  async completeLink(phone?: string): Promise<PhoneLinkResult> {
+    return await firstValueFrom(
+        this.functions.httpsCallable<{phone?: string}, PhoneLinkResult>(
+            'completePhoneLink')({phone}));
+  }
+
+  /** It isn't his number: drop the request waiting under his email. */
+  async declineLink(): Promise<void> {
+    await firstValueFrom(
+        this.functions.httpsCallable<{decline: boolean}, PhoneLinkResult>(
+            'completePhoneLink')({decline: true}));
+  }
 
   /**
    * Whether this PAX can sign in with a text code. Readable signed out, so

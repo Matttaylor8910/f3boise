@@ -266,8 +266,11 @@ export const scanEventImage = functionsV1
   .runWith({secrets: [API_KEY_SECRET], timeoutSeconds: 120, memory: "512MB"})
   .https.onCall(async (data, context): Promise<ScannedEvent> => {
     const HttpsError = functionsV1.https.HttpsError;
-    // each scan costs money, so it's for PAX who have confirmed their email
-    if (!context.auth?.token.email_verified) {
+    // each scan costs money, so it's for PAX who are in: a confirmed
+    // email, or a man invited by phone (see invites.ts)
+    const token = context.auth?.token;
+    if (!context.auth ||
+        (!token?.email_verified && token?.["member"] !== true)) {
       throw new HttpsError(
         "permission-denied",
         "Sign in to fill an event in from a picture.");

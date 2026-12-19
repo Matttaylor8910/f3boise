@@ -3,13 +3,27 @@ import 'firebase/compat/auth';
 import {Injectable, isDevMode} from '@angular/core';
 import {AngularFireAuth} from '@angular/fire/compat/auth';
 import firebase from 'firebase/compat/app';
-import {merge, Observable, Subject} from 'rxjs';
-import {map, shareReplay} from 'rxjs/operators';
+import {from, merge, Observable, Subject} from 'rxjs';
+import {map, shareReplay, switchMap} from 'rxjs/operators';
 
 // Use any for User type since Firebase compat types are complex
 // The actual type will be inferred from AngularFireAuth observables at runtime
 type FirebaseUser = any;
 type FirebaseUserCredential = any;
+
+/**
+ * What the account of a man who isn't on the roster carries in place of a
+ * confirmed email: he was invited by phone, and this says who he is. Set
+ * only by the `invitePax` Cloud Function.
+ */
+export interface MemberClaim {
+  /** His F3 name. */
+  pax: string;
+  /** His `appPax` doc. */
+  appPaxId: string;
+  /** His home region, e.g. "city-of-trees". */
+  region?: string;
+}
 
 /**
  * Firebase Auth, wrapped. Accounts are email + password, where the email is
@@ -42,11 +56,19 @@ export class AuthService {
           this.afAuth.authState,
           this.refreshed$.pipe(map(() => this.auth.currentUser)),
           )
-          .pipe(shareReplay({bufferSize: 1, refCount: true}));
+          .pipe(
+              // his claims are read before anyone hears he is signed in
+              switchMap(
+                  user => from(this.loadMember()).pipe(map(() => user))),
+              shareReplay({bufferSize: 1, refCount: true}),
+          );
 
-  /** The signed-in user once he has confirmed his email, else null. */
+  /** The signed-in user once he counts as a PAX (see isIn), else null. */
   readonly verifiedUser$: Observable<FirebaseUser|null> =
-      this.authState$.pipe(map(user => user?.emailVerified ? user : null));
+      this.authState$.pipe(map(user => this.isIn(user) ? user : null));
+
+  /** The signed-in account's member claim, as last read. */
+  private memberClaim?: MemberClaim;
 
   /** The reCAPTCHA behind the last text we asked for. */
   private phoneVerifier?: {clear(): void};
@@ -101,6 +123,46 @@ export class AuthService {
   /** Signed in and the email has been confirmed. */
   get isVerified(): boolean {
     return !!this.currentUser?.emailVerified;
+  }
+
+  /**
+   * Whether this user is in: a PAX with a confirmed email, or a man invited
+   * by phone who has no email. Everything that writes as a PAX asks this,
+   * and the Firestore rules ask the same.
+   */
+  isIn(user: FirebaseUser|null = this.currentUser): boolean {
+    if (!user) return false;
+    return !!user.emailVerified ||
+        (!!this.memberClaim && user.uid === this.currentUser?.uid);
+  }
+
+  /** Who the signed-in man is, when he was invited without an email. */
+  get member(): MemberClaim|undefined {
+    return this.memberClaim;
+  }
+
+  /**
+   * Read the member claim off the signed-in account's ID token. Cheap: the
+   * token is only fetched when the one in hand has expired.
+   */
+  async loadMember(): Promise<MemberClaim|undefined> {
+    const user = this.auth.currentUser;
+    let claim: MemberClaim|undefined;
+    try {
+      const claims = (await user?.getIdTokenResult())?.claims;
+      if (claims?.['member'] === true && typeof claims['pax'] === 'string') {
+        claim = {
+          pax: claims['pax'],
+          appPaxId: String(claims['appPaxId'] ?? ''),
+          region: typeof claims['region'] === 'string' ? claims['region'] :
+                                                         undefined,
+        };
+      }
+    } catch (e) {
+      // offline with an expired token: nobody until we can ask again
+    }
+    this.memberClaim = claim;
+    return claim;
   }
 
   /**
@@ -338,6 +400,23 @@ export class AuthService {
       this.clearStoredEmail();
 
       return credential;
+    } catch (error: any) {
+      throw this.handleAuthError(error);
+    }
+  }
+
+  /**
+   * Email a link that signs in whoever opens it as the owner of that
+   * address. Resolves whether or not an account exists for it yet.
+   * @param email Where to send it
+   * @param url The page in this app the link opens
+   */
+  async sendSignInLink(email: string, url: string): Promise<void> {
+    try {
+      await this.auth.sendSignInLinkToEmail(
+          email.trim(), {url, handleCodeInApp: true});
+      // the link is finished with the address it was sent to
+      window.localStorage.setItem(this.EMAIL_STORAGE_KEY, email.trim());
     } catch (error: any) {
       throw this.handleAuthError(error);
     }

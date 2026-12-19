@@ -6,10 +6,15 @@ service cloud.firestore {
      * Accounts are made with the email the roster has on file, and those
      * emails are public, so until its owner clicks the confirmation link an
      * account proves nothing. Every write that acts as a PAX needs this.
+     *
+     * A man invited by phone who isn't on the roster has no email at all:
+     * the invitePax Cloud Function gives his account the `member` claim,
+     * which counts the same.
      */
     function verified() {
       return request.auth != null &&
-          request.auth.token.email_verified == true;
+          (request.auth.token.email_verified == true ||
+           request.auth.token.get('member', false) == true);
     }
 
     /** Legacy app data — keep permissive reads for public pages */
@@ -176,6 +181,26 @@ service cloud.firestore {
      */
     match /paxPhoneHints/{email} {
       allow get: if true;
+    }
+
+    /**
+     * Men who are in the app, or have been named in it, without being on
+     * the Slack roster: FNGs mostly. Anyone who is in can read them, so a
+     * name typed once turns up for the next person. Written only by the
+     * invitePax Cloud Function, and never holds a phone number.
+     */
+    match /appPax/{id} {
+      allow read: if verified();
+      allow write: if false;
+    }
+
+    /**
+     * A phone number waiting to be tied to a roster email, between a PAX
+     * proving the number and opening the link emailed to him. Only the
+     * requestPhoneLink and completePhoneLink Cloud Functions touch it.
+     */
+    match /phoneLinkRequests/{email} {
+      allow read, write: if false;
     }
 
     /**
