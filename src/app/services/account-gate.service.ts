@@ -51,8 +51,26 @@ export const WELCOME_MS = 1700;
 /**
  * Marks the emailed sign-in link that ties a phone to a Slack email, so
  * this service finishes it and nothing else in the app tries to.
+ *
+ * Not `link`: Firebase reads a query parameter of that name as the real
+ * link wrapped inside this one, and then finds no sign-in code in it.
  */
-export const PHONE_LINK_PARAM = 'link=phone';
+const PHONE_LINK_PARAM = 'tie';
+/** The first links sent used `link=phone`, which is why they did nothing. */
+const OLD_PHONE_LINK_PARAM = 'link';
+
+/**
+ * The address Firebase should be shown when this page was opened by a link
+ * that ties a phone to a Slack email, or null when it wasn't.
+ */
+export function phoneLinkHref(): string|null {
+  const url = new URL(window.location.href);
+  const marked = url.searchParams.get(PHONE_LINK_PARAM) === 'phone' ||
+      url.searchParams.get(OLD_PHONE_LINK_PARAM) === 'phone';
+  if (!marked) return null;
+  url.searchParams.delete(OLD_PHONE_LINK_PARAM);
+  return url.toString();
+}
 /** localStorage: the number and email of the link this browser asked for. */
 const PENDING_LINK_KEY = 'pendingPhoneLink';
 
@@ -87,9 +105,9 @@ export class AccountGateService {
       private readonly currentPax: CurrentPaxService,
       private readonly router: Router,
   ) {
-    if (this.auth.isSignInWithEmailLink() &&
-        window.location.search.includes(PHONE_LINK_PARAM)) {
-      void this.finishLink();
+    const link = phoneLinkHref();
+    if (link && this.auth.isSignInWithEmailLink(link)) {
+      void this.finishLink(link);
     } else {
       void this.resume();
     }
@@ -140,7 +158,7 @@ export class AccountGateService {
     if (!phone) throw new Error('Sign in with your phone number first.');
 
     const paxName = await this.paxPhones.requestLink(email);
-    const url = `${window.location.origin}/sign-in?${PHONE_LINK_PARAM}` +
+    const url = `${window.location.origin}/sign-in?${PHONE_LINK_PARAM}=phone` +
         `&e=${encodeURIComponent(email)}`;
     await this.auth.sendSignInLink(email, url);
     try {
@@ -178,7 +196,7 @@ export class AccountGateService {
    * The app was opened by the emailed link. Sign in as the owner of that
    * email, then put the waiting number on his account.
    */
-  private async finishLink(): Promise<void> {
+  private async finishLink(link: string): Promise<void> {
     this.running = true;
     this.state$.next({kind: 'loading-profile'});
     // The address is in the link for when it's opened on another device.
@@ -187,7 +205,7 @@ export class AccountGateService {
                    new URLSearchParams(window.location.search).get('e') || '')
                       .toLowerCase();
     try {
-      await this.auth.signInWithEmailLink(email);
+      await this.auth.signInWithEmailLink(email, link);
     } catch (e) {
       this.state$.next({
         kind: 'link-failed',
