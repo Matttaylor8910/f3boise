@@ -17,7 +17,7 @@ const REDIRECTED_KEY = 'home-redirected-to-dashboard';
 })
 export class HomePage implements OnInit, OnDestroy {
   // default to these counts for the home page
-  paxCount: number = 100;
+  paxCount: number = 300;
   aoCount: number = 10;
   /** Places a man can work out this week. */
   locations = 0;
