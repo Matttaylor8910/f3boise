@@ -1,3 +1,5 @@
+import {Capacitor} from '@capacitor/core';
+import {MARKETING_ROUTES} from 'src/app/guards/native-app.guard';
 import {Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {NavigationEnd, NavigationExtras, Router} from '@angular/router';
 import {ToastController} from '@ionic/angular';
@@ -245,6 +247,13 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
+    // the installed app leaves the website's marketing pages out
+    if (Capacitor.isNativePlatform()) {
+      for (const group of this.groups) {
+        group.items = group.items.filter(
+            item => !MARKETING_ROUTES.includes(item.route));
+      }
+    }
     // Handle email link sign-in (check on every page load)
     this.handleEmailLinkSignIn();
 

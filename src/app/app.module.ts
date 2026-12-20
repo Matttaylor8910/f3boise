@@ -1,4 +1,4 @@
-import {HttpClientModule} from '@angular/common/http';
+import {HTTP_INTERCEPTORS, HttpClientModule} from '@angular/common/http';
 import {NgModule} from '@angular/core';
 import {ScreenTrackingService, UserTrackingService} from '@angular/fire/analytics';
 import {AngularFireModule} from '@angular/fire/compat';
@@ -11,6 +11,8 @@ import {RouteReuseStrategy} from '@angular/router';
 import {ServiceWorkerModule} from '@angular/service-worker';
 import {AnimationController, IonicModule, IonicRouteStrategy} from '@ionic/angular';
 import {environment} from 'src/environments/environment';
+
+import {NativeHttpInterceptor} from './services/native-http.interceptor';
 
 import {AppRoutingModule} from './app-routing.module';
 import {AppComponent} from './app.component';
@@ -62,6 +64,7 @@ function firestoreEmulator(): [string, number]|undefined {
     UserTrackingService,
     {provide: RouteReuseStrategy, useClass: IonicRouteStrategy},
     {provide: USE_FIRESTORE_EMULATOR, useFactory: firestoreEmulator},
+    {provide: HTTP_INTERCEPTORS, useClass: NativeHttpInterceptor, multi: true},
   ],
   bootstrap: [AppComponent],
 })

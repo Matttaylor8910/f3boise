@@ -11,7 +11,10 @@
     "test": "ng test",
     "lint": "ng lint",
     "build:prod": "ionic build --prod --release",
-    "deploy": "npm run build:prod && firebase deploy"
+    "deploy": "npm run build:prod && firebase deploy",
+    "ios:sync": "ng build --configuration production && cap sync ios",
+    "ios:open": "cap open ios",
+    "ios": "npm run ios:sync && npm run ios:open"
   },
   "private": true,
   "dependencies": {
@@ -24,6 +27,11 @@
     "@angular/platform-browser-dynamic": "^14.0.0",
     "@angular/router": "^14.0.0",
     "@angular/service-worker": "^14.3.0",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
     "@ionic/angular": "^6.1.9",
     "canvas-confetti": "^1.9.4",
     "html2canvas": "^1.4.1",
@@ -44,6 +52,8 @@
     "@angular/compiler": "^14.0.0",
     "@angular/compiler-cli": "^14.0.0",
     "@angular/language-service": "^14.0.0",
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.7.1",
     "@ionic/angular-toolkit": "^6.0.0",
     "@types/canvas-confetti": "^1.9.0",
     "@types/html2canvas": "^1.0.0",

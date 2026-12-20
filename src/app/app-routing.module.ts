@@ -3,10 +3,12 @@ import {PreloadAllModules, RouterModule, Routes} from '@angular/router';
 
 import {AdminGuard} from './guards/admin.guard';
 import {LuckyGuard} from './guards/lucky.guard';
+import {NativeAppGuard} from './guards/native-app.guard';
 
 const routes: Routes = [
   {
     path: '',
+    canActivate: [NativeAppGuard],
     loadChildren: () =>
         import('./pages/home/home.module').then(m => m.HomePageModule)
   },
@@ -29,11 +31,13 @@ const routes: Routes = [
   },
   {
     path: 'fng',
+    canActivate: [NativeAppGuard],
     loadChildren: () =>
         import('./pages/fng/fng.module').then(m => m.FNGPageModule)
   },
   {
     path: 'workouts',
+    canActivate: [NativeAppGuard],
     loadChildren: () => import('./pages/workouts/workouts.module')
                             .then(m => m.WorkoutsPageModule)
   },
