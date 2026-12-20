@@ -1,0 +1,168 @@
+# Builds the iOS app and uploads it to App Store Connect (TestFlight) on a
+# GitHub macOS runner with Xcode 27: full screen on iPhone Duo needs the
+# iOS 27.1 SDK, and no laptop needs the macOS that takes.
+#
+# Needs, as a repo secret:
+#   ASC_KEY_<TEAM_ID>   the App Store Connect API key (.p8) of the Apple team
+#                       in ios/asc.json; the key's keyId and issuerId go in
+#                       that file (identifiers, fine to commit).
+#
+# The archive is signed with a development certificate the run creates
+# through the API and revokes at the end; the upload is signed with the
+# team's cloud-managed distribution certificate. The build number is the
+# run number, so every run uploads a new build of the version in the Xcode
+# project (MARKETING_VERSION).
+name: iOS release
+run-name: "iOS build ${{ github.run_number }} to TestFlight"
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      CI: 1
+      # build 1 went up from a laptop, so the runs start above it
+      BUILD_NUMBER: ${{ github.run_number }}0
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Team and key ids
+        run: |
+          echo "TEAM=$(jq -r '.teamId // empty' ios/asc.json)" >> "$GITHUB_ENV"
+          echo "KEY_ID=$(jq -r '.keyId // empty' ios/asc.json)" >> "$GITHUB_ENV"
+          echo "ISSUER_ID=$(jq -r '.issuerId // empty' ios/asc.json)" >> "$GITHUB_ENV"
+
+      # Fail here, in seconds, rather than after minutes of a Mac runner
+      - name: Preflight
+        env:
+          HAVE_KEY: ${{ secrets[format('ASC_KEY_{0}', env.TEAM)] != '' }}
+        run: |
+          if [ -z "$TEAM" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER_ID" ]; then
+            echo "::error::ios/asc.json needs teamId, keyId and issuerId (App Store Connect > Users and Access > Integrations)"; exit 1
+          fi
+          if [ "$HAVE_KEY" != "true" ]; then
+            echo "::error::No App Store Connect key for Apple team $TEAM: add the .p8 as the ASC_KEY_$TEAM repo secret"; exit 1
+          fi
+          echo "team $TEAM, key $KEY_ID, build $BUILD_NUMBER"
+
+      - name: Tooling
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+          # the images carry a Metal toolchain that TOOLCHAINS resolves to,
+          # and it lacks the Swift compatibility libraries prebuilt binaries
+          # force-load: pin the real one (actions/runner-images#13135)
+          echo "TOOLCHAINS=com.apple.dt.toolchain.XcodeDefault" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Dependencies
+        run: npm ci
+
+      - name: Web build
+        run: |
+          npx ng build --configuration production
+          npx cap sync ios
+
+      - name: Signing
+        env:
+          P8: ${{ secrets[format('ASC_KEY_{0}', env.TEAM)] }}
+        run: |
+          mkdir -p ~/.private_keys
+          # xcodebuild's PEM parser is strict (64-column base64, newline
+          # terminated, no CRs) and a pasted secret may have lost its line
+          # breaks: rebuild the PEM from the base64 body
+          BODY=$(printf '%s' "$P8" | sed -e 's/-----BEGIN[^-]*-----//' -e 's/-----END[^-]*-----//' | tr -cd 'A-Za-z0-9+/=')
+          while [ $(( ${#BODY} % 4 )) -ne 0 ]; do BODY=${BODY%?}; done
+          { echo '-----BEGIN PRIVATE KEY-----'; printf '%s' "$BODY" | fold -w 64; echo; echo '-----END PRIVATE KEY-----'; } > ~/.private_keys/AuthKey_${KEY_ID}.p8
+          openssl pkey -in ~/.private_keys/AuthKey_${KEY_ID}.p8 -noout && echo "key parses (openssl)"
+
+          # A development certificate just for this run, made through the
+          # API and revoked at the end. Apple lets the key hold one at a
+          # time, so one left by a run that died before its revoke is
+          # cleared first; only certificates this workflow made are touched.
+          node scripts/ios/asc.mjs get "/certificates?filter[certificateType]=DEVELOPMENT&fields[certificates]=displayName&limit=200" \
+            | jq -r '.data[] | select(.attributes.displayName | startswith("F3 CI run ")) | .id' \
+            | while read -r id; do echo "revoking stale certificate $id"; node scripts/ios/asc.mjs delete "/certificates/$id" || true; done
+          openssl genrsa -out "$RUNNER_TEMP/ci.key" 2048 2>/dev/null
+          openssl req -new -key "$RUNNER_TEMP/ci.key" -out "$RUNNER_TEMP/ci.csr" -subj "/CN=F3 CI run $GITHUB_RUN_ID"
+          BODY=$(jq -cn --rawfile csr "$RUNNER_TEMP/ci.csr" '{data:{type:"certificates",attributes:{csrContent:$csr,certificateType:"DEVELOPMENT"}}}')
+          node scripts/ios/asc.mjs post /certificates "$BODY" > "$RUNNER_TEMP/cert.json"
+          echo "CERT_ID=$(jq -r .data.id "$RUNNER_TEMP/cert.json")" >> "$GITHUB_ENV"
+          jq -r .data.attributes.certificateContent "$RUNNER_TEMP/cert.json" | base64 -d > "$RUNNER_TEMP/ci.der"
+          openssl x509 -inform DER -in "$RUNNER_TEMP/ci.der" -out "$RUNNER_TEMP/ci.pem"
+
+          # into a throwaway keychain that codesign may use without prompting
+          KC="$RUNNER_TEMP/ci.keychain-db"; KCPW=$(openssl rand -hex 12)
+          security create-keychain -p "$KCPW" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPW" "$KC"
+          security import "$RUNNER_TEMP/ci.key" -k "$KC" -T /usr/bin/codesign -T /usr/bin/security
+          security import "$RUNNER_TEMP/ci.pem" -k "$KC" -T /usr/bin/codesign -T /usr/bin/security
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPW" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KC"
+
+      - name: Archive
+        working-directory: ios/App
+        run: |
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$HOME/.private_keys/AuthKey_${KEY_ID}.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          if ! xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' \
+                -archivePath "$RUNNER_TEMP/F3.xcarchive" archive "${AUTH[@]}" \
+                DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" \
+                CURRENT_PROJECT_VERSION="$BUILD_NUMBER" > "$RUNNER_TEMP/ios-archive.log" 2>&1; then
+            grep -E "error:" "$RUNNER_TEMP/ios-archive.log" | sort -u | head -20
+            exit 1
+          fi
+          echo "archived $(/usr/libexec/PlistBuddy -c 'Print :ApplicationProperties:CFBundleShortVersionString' "$RUNNER_TEMP/F3.xcarchive/Info.plist") ($BUILD_NUMBER)"
+
+      - name: Upload to App Store Connect
+        run: |
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$HOME/.private_keys/AuthKey_${KEY_ID}.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID")
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          if ! xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/F3.xcarchive" -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+                -exportPath "$RUNNER_TEMP/ios-export" "${AUTH[@]}" > "$RUNNER_TEMP/ios-upload.log" 2>&1; then
+            grep -E "error:" "$RUNNER_TEMP/ios-upload.log" | sort -u | head -20
+            exit 1
+          fi
+          echo "Uploaded build $BUILD_NUMBER. It shows in TestFlight once Apple finishes processing (a few minutes)."
+
+      - name: Revoke the run's certificate
+        if: always() && env.CERT_ID != ''
+        run: node scripts/ios/asc.mjs delete "/certificates/$CERT_ID" || true
+
+      - name: Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release-logs
+          path: |
+            ${{ runner.temp }}/ios-archive.log
+            ${{ runner.temp }}/ios-upload.log
+          if-no-files-found: ignore

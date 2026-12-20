@@ -5,7 +5,7 @@ import type {CapacitorConfig} from '@capacitor/cli';
  * into the app, so it opens without a network and updates with each release.
  */
 const config: CapacitorConfig = {
-  appId: 'com.f3boise.app',
+  appId: 'com.matt.workouts',
   appName: 'F3 Boise',
   webDir: 'www',
   ios: {
