@@ -79,6 +79,8 @@ const WARNING_DAYS = 2;
  * without this a failed request would leave the skeleton up for good.
  */
 const LOAD_TIMEOUT_MS = 15000;
+/** How far ahead "My Qs" looks: as far as a Q can be taken. */
+const MINE_DAYS_AHEAD = 120;
 
 function orTimeout<T>(work: Promise<T>): Promise<T> {
   return Promise.race([
@@ -132,6 +134,16 @@ export class QLineUpPage implements OnInit, OnDestroy {
   /** Qs held by whoever the PAX filter names, over the week on show. */
   matchCount = 0;
 
+  /**
+   * "My Qs": every Q the viewer has from today on, as one list, in place of
+   * the week.
+   */
+  mineMode = false;
+  mineLoading = false;
+  mineFailed = false;
+  private mineRows: Array<{row: AoRow, cell: Cell, day: string}> = [];
+  private mineSeq = 0;
+
   /** Counts over the rows on show. */
   slotCount = 0;
   filledCount = 0;
@@ -170,6 +182,8 @@ export class QLineUpPage implements OnInit, OnDestroy {
           this.myAos = new Set(aos.map(ao => ao.name));
           this.markMine();
           this.applyFilter();
+          // whose Qs "My Qs" lists just changed
+          if (this.mineMode) this.myName ? this.loadMine() : this.leaveMine();
         });
     this.loadWeek();
   }
@@ -183,6 +197,7 @@ export class QLineUpPage implements OnInit, OnDestroy {
     if (this.loading) return;
     this.cache.clear();
     this.loadWeek(true);
+    if (this.mineMode) this.loadMine(true);
   }
 
   previousWeek() {
@@ -210,16 +225,86 @@ export class QLineUpPage implements OnInit, OnDestroy {
     this.applyFilter();
   }
 
-  /** Whether the PAX filter is set to the viewer's own name. */
-  get showingMine(): boolean {
-    return !!this.myName && this.filterText.trim().toLowerCase() === this.myName;
+  /** The viewer's own upcoming Qs as one list, and back to the week. */
+  toggleMine() {
+    if (this.mineMode) {
+      this.leaveMine();
+      return;
+    }
+    this.mineMode = true;
+    this.filterText = '';
+    this.applyFilter();
+    this.loadMine();
   }
 
-  /** One tap to the viewer's own Qs, and one back. */
-  toggleMine() {
-    this.filterText =
-        this.showingMine ? '' : this.utilService.normalizeName(this.myName);
-    this.applyFilter();
+  private leaveMine() {
+    this.mineMode = false;
+    this.mineSeq++;
+    this.mineLoading = false;
+    this.buildDayRows();
+  }
+
+  retryMine() {
+    this.loadMine();
+  }
+
+  /**
+   * Reads the line up from today as far ahead as a Q can be taken and keeps
+   * the viewer's own. A quiet load leaves the list up while it re-reads.
+   */
+  private async loadMine(quiet = false) {
+    const seq = ++this.mineSeq;
+    const today = moment().startOf('day');
+    this.mineFailed = false;
+    this.mineLoading = !quiet;
+    let lineup: QLineUp[];
+    try {
+      lineup = await orTimeout(this.qService.getQLineUp(
+          today.format(FORMAT),
+          today.clone().add(MINE_DAYS_AHEAD, 'days').format(FORMAT)));
+    } catch {
+      if (seq !== this.mineSeq) return;
+      this.mineLoading = false;
+      this.mineFailed = !quiet;
+      return;
+    }
+    if (seq !== this.mineSeq) return;
+
+    const mine = (slot: QLineUp) => !slot.closed &&
+        (slot.qs ?? []).some(q => !!q && q.toLowerCase() === this.myName);
+    this.mineRows =
+        lineup.filter(mine)
+            .sort(
+                (a, b) => a.date.localeCompare(b.date) ||
+                    a.ao.localeCompare(b.ao))
+            .map(slot => {
+              const date = moment(slot.date);
+              const route = canonicalAoName(slot.ao);
+              const cell = this.toCell(slot.ao, date, today, slot);
+              cell.mine = true;
+              cell.canRelease =
+                  this.signedIn && !cell.past && cell.qs.length === 1;
+              const row: AoRow = {
+                name: slot.ao,
+                route,
+                key: slot.key ?? slot.ao,
+                region: this.regionOf(route),
+                mine: this.myAos.has(route),
+                cells: [cell],
+                open: 0,
+              };
+              return {row, cell, day: this.dayLabel(date, today)};
+            });
+    this.mineLoading = false;
+    this.buildDayRows();
+  }
+
+  /** "Today", "Tomorrow", then "Thu, Dec 31". */
+  private dayLabel(date: moment.Moment, today: moment.Moment): string {
+    const daysOut = date.diff(today, 'days');
+    if (daysOut === 0) return 'Today';
+    if (daysOut === 1) return 'Tomorrow';
+    return date.format(date.year() === today.year() ? 'ddd, MMM D' : 'ddd, MMM D, YYYY');
   }
 
   clearFilterText() {
@@ -232,23 +317,57 @@ export class QLineUpPage implements OnInit, OnDestroy {
     this.buildDayRows();
   }
 
-  /** An open slot: the viewer takes the Q, once he has said he means it. */
+  /**
+   * An open slot: one tap and the Q is the viewer's. The slot shows as his
+   * at once and stays where it is on the page; if the line up refuses (most
+   * likely someone beat him to it) the week is re-read to show who has it.
+   */
   async claim(row: AoRow, cell: Cell) {
-    const changed = await this.qClaim.take(this.slotFor(row, cell));
-    if (changed) this.reload();
+    if (cell.state !== 'open') return;
+    const outcome =
+        await this.qClaim.takeFor(this.slotFor(row, cell), name => {
+          cell.state = 'taken';
+          cell.qs = [name.toLowerCase()];
+          cell.soon = false;
+          this.markMine();
+          this.applyFilter();
+        });
+    if (outcome === 'taken') {
+      // the saved copy of this week doesn't have it yet
+      this.cache.clear();
+    } else if (outcome === 'refused') {
+      this.reload();
+    }
   }
 
   /** The viewer's own Q: back on the sheet for someone else. */
   async release(row: AoRow, cell: Cell) {
     const changed = await this.qClaim.release(this.slotFor(row, cell));
-    if (changed) this.reload();
+    if (!changed) return;
+    this.cache.clear();
+    if (this.mineMode) {
+      this.mineRows = this.mineRows.filter(item => item.cell !== cell);
+      this.buildDayRows();
+      // the week behind the list has that slot too
+      this.loadWeek(true);
+      return;
+    }
+    const daysOut = moment(cell.date).diff(moment().startOf('day'), 'days');
+    cell.state = 'open';
+    cell.qs = [];
+    cell.soon = daysOut >= 0 && daysOut <= WARNING_DAYS;
+    this.markMine();
+    this.applyFilter();
   }
 
   private slotFor(row: AoRow, cell: Cell) {
     return {key: row.key, ao: row.name, route: row.route, date: cell.date};
   }
 
-  /** Re-read the week on show without dropping back to the skeleton. */
+  /**
+   * Re-read the week on show without dropping back to the skeleton, or
+   * moving a phone off the day it is on.
+   */
   private reload() {
     this.cache.clear();
     this.loadWeek(true);
@@ -303,7 +422,7 @@ export class QLineUpPage implements OnInit, OnDestroy {
     if (seq !== this.loadSeq) return;
     this.cache.set(from, lineup);
 
-    this.build(start, lineup);
+    this.build(start, lineup, quiet);
     this.loading = false;
   }
 
@@ -314,7 +433,7 @@ export class QLineUpPage implements OnInit, OnDestroy {
     return offset > 0 ? `In ${offset} weeks` : `${- offset} weeks ago`;
   }
 
-  private build(start: moment.Moment, lineup: QLineUp[]) {
+  private build(start: moment.Moment, lineup: QLineUp[], keepDay = false) {
     const today = moment().startOf('day');
     this.days = this.buildDays(start);
     const dates = this.days.map(day => moment(day.date));
@@ -351,9 +470,12 @@ export class QLineUpPage implements OnInit, OnDestroy {
 
     this.markMine();
 
-    // a phone opens on today, or on the first day when today isn't in view
-    const todayIndex = this.days.findIndex(day => day.isToday);
-    this.selectedDay = todayIndex >= 0 ? todayIndex : 0;
+    // a phone opens on today, or on the first day when today isn't in view;
+    // a re-read of the same week leaves it on the day he picked
+    if (!keepDay) {
+      const todayIndex = this.days.findIndex(day => day.isToday);
+      this.selectedDay = todayIndex >= 0 ? todayIndex : 0;
+    }
 
     this.applyFilter();
   }
@@ -478,6 +600,11 @@ export class QLineUpPage implements OnInit, OnDestroy {
   }
 
   private buildDayRows() {
+    if (this.mineMode) {
+      this.dayRows = this.mineRows;
+      this.matchCount = this.mineRows.length;
+      return;
+    }
     const text = this.filterText.trim();
     if (text) {
       // A phone shows one day at a time, which hides a PAX's Qs behind six

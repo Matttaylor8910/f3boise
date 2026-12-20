@@ -95,15 +95,22 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
     event.stopPropagation();
     if (this.busy) return;
     this.busy = true;
+    const before = this.bd.q;
     try {
-      const outcome = await this.qClaim.takeFor({
-        ao: this.bd.ao,
-        route: this.bd.route,
-        date: this.bd.date,
-        start: this.bd.start,
-      });
-      if (outcome === 'taken' && this.me) {
-        this.bd.q = this.me.pax.name;
+      const outcome = await this.qClaim.takeFor(
+          {
+            ao: this.bd.ao,
+            route: this.bd.route,
+            date: this.bd.date,
+            start: this.bd.start,
+          },
+          // his straight away; the line up takes a second or two
+          name => {
+            this.bd.q = name;
+            this.changed.emit();
+          });
+      if (outcome === 'refused') {
+        this.bd.q = before;
         this.changed.emit();
       }
     } finally {

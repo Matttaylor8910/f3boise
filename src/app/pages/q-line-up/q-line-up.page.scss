@@ -838,3 +838,49 @@
   padding: 4px 0 4px 8px;
   font-size: 13px;
 }
+
+// ── My Qs: the viewer's upcoming Qs as one list, at any width ─────────────
+
+.grid-panel.mine-mode {
+  .day-list {
+    display: block;
+
+    .row:first-child {
+      border-top: 0;
+    }
+
+    .row.mine {
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .row-end {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      max-width: 55%;
+    }
+
+    .cell {
+      width: auto;
+      max-width: 100%;
+
+      & + .cell {
+        margin-top: 0;
+      }
+
+      &.taken {
+        padding-right: 0;
+      }
+    }
+
+    // the day is what tells one Q from the next here
+    .when {
+      color: var(--text);
+    }
+  }
+
+  .mine-skeleton .row:first-child {
+    border-top: 0;
+  }
+}

@@ -387,10 +387,14 @@ export class DashboardPage implements OnInit, OnDestroy {
     }
   }
 
-  /** Take an open Q at one of the viewer's AOs, then re-read the slots. */
+  /** Take an open Q at one of the viewer's AOs, on one tap. */
   async takeQ(slot: OpenSlot) {
-    const changed = await this.qClaim.take(slot);
-    if (changed) await this.loadOpenSlots();
+    const outcome = await this.qClaim.takeFor(slot, () => {
+      // off the list at once; the line up takes a second or two
+      this.openSlots = this.openSlots.filter(open => open !== slot);
+    });
+    // someone beat him to it: show the list as it really stands
+    if (outcome === 'refused') await this.loadOpenSlots();
   }
 
   /**

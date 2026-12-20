@@ -14,14 +14,22 @@
 
     <header class="page-head">
       <div>
-        <div class="eyebrow accent">{{ weekLabel }} &middot; {{ rangeLabel }}</div>
-        <h1>Who's got the Q</h1>
-        <p class="sub" *ngIf="loading">Reading the line up&hellip;</p>
-        <p class="sub" *ngIf="!loading && !failed && filterText.trim() && rows.length > 0">
-          <strong>{{ matchCount }}</strong> {{ matchCount === 1 ? 'Q' : 'Qs' }}
-          {{ showingMine ? 'on your name' : 'matching &ldquo;' + filterText.trim() + '&rdquo;' }} {{ weekLabel | lowercase }}
+        <div class="eyebrow accent" *ngIf="!mineMode">{{ weekLabel }} &middot; {{ rangeLabel }}</div>
+        <div class="eyebrow accent" *ngIf="mineMode">From today on</div>
+        <h1>{{ mineMode ? 'My Qs' : 'Who\'s got the Q' }}</h1>
+        <p class="sub" *ngIf="mineMode && mineLoading">Finding your Qs&hellip;</p>
+        <p class="sub" *ngIf="mineMode && !mineLoading && !mineFailed">
+          <ng-container *ngIf="matchCount > 0">
+            <strong>{{ matchCount }}</strong> {{ matchCount === 1 ? 'Q' : 'Qs' }} coming up on your name
+          </ng-container>
+          <ng-container *ngIf="matchCount === 0">Nothing on your name yet</ng-container>
         </p>
-        <p class="sub" *ngIf="!loading && !failed && !filterText.trim() && slotCount > 0">
+        <p class="sub" *ngIf="!mineMode && loading">Reading the line up&hellip;</p>
+        <p class="sub" *ngIf="!mineMode && !loading && !failed && filterText.trim() && rows.length > 0">
+          <strong>{{ matchCount }}</strong> {{ matchCount === 1 ? 'Q' : 'Qs' }}
+          matching &ldquo;{{ filterText.trim() }}&rdquo; {{ weekLabel | lowercase }}
+        </p>
+        <p class="sub" *ngIf="!mineMode && !loading && !failed && !filterText.trim() && slotCount > 0">
           <strong>{{ filledCount }}</strong> of <strong>{{ slotCount }}</strong> beatdowns have a Q
           <ng-container *ngIf="openCount > 0">
             &middot; <strong class="open">{{ openCount }}</strong> open
@@ -34,7 +42,7 @@
       </div>
 
       <!-- the week on show, and the way to the next one -->
-      <div class="actions week-nav" role="group" aria-label="Week">
+      <div class="actions week-nav" role="group" aria-label="Week" *ngIf="!mineMode">
         <button type="button" class="week-today" (click)="thisWeek()" [disabled]="weekOffset === 0">Today</button>
         <div class="week-step">
           <button type="button" (click)="previousWeek()" aria-label="Previous week">
@@ -49,7 +57,7 @@
     </header>
 
     <div class="filters">
-      <div class="seg" role="group" aria-label="Filter by region" *ngIf="tabs.length > 2">
+      <div class="seg" role="group" aria-label="Filter by region" *ngIf="tabs.length > 2 && !mineMode">
         <button
           type="button"
           *ngFor="let tab of tabs"
@@ -63,12 +71,12 @@
         type="button"
         class="my-qs"
         *ngIf="myName"
-        [class.on]="showingMine"
-        [attr.aria-pressed]="showingMine"
+        [class.on]="mineMode"
+        [attr.aria-pressed]="mineMode"
         (click)="toggleMine()">
-        <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>My Qs
+        <ion-icon [name]="mineMode ? 'arrow-back' : 'megaphone-outline'" aria-hidden="true"></ion-icon>{{ mineMode ? 'Full line up' : 'My Qs' }}
       </button>
-      <label class="pax-filter">
+      <label class="pax-filter" *ngIf="!mineMode">
         <ion-icon name="person-outline" aria-hidden="true"></ion-icon>
         <span class="sr-only">Filter by PAX</span>
         <input
@@ -85,7 +93,7 @@
     </div>
 
     <!-- Phones: a strip of days, and the picked day's beatdowns under it -->
-    <div class="day-strip" role="tablist" aria-label="Day" *ngIf="!failed && !filterText.trim()">
+    <div class="day-strip" role="tablist" aria-label="Day" *ngIf="!failed && !mineMode && !filterText.trim()">
       <button
         type="button"
         role="tab"
@@ -101,9 +109,9 @@
       </button>
     </div>
 
-    <section class="panel grid-panel" [class.is-loading]="loading" *ngIf="!failed">
+    <section class="panel grid-panel" [class.is-loading]="loading && !mineMode" [class.mine-mode]="mineMode" *ngIf="!failed || mineMode">
       <!-- Wide screens: AOs down the side, the week across the top -->
-      <div class="grid-scroller" *ngIf="loading || rows.length > 0">
+      <div class="grid-scroller" *ngIf="!mineMode && (loading || rows.length > 0)">
         <table class="grid">
           <thead>
             <tr>
@@ -196,7 +204,7 @@
       </div>
 
       <!-- Phones: the picked day as a list -->
-      <div class="day-list" *ngIf="!loading && rows.length > 0">
+      <div class="day-list" *ngIf="mineMode ? !mineLoading && !mineFailed : !loading && rows.length > 0">
         <div class="row" *ngFor="let item of dayRows; trackBy: trackByDayRow" [class.mine]="item.row.mine">
           <div class="row-main">
             <a class="t ao-name" routerLink="/ao/{{ item.row.route }}">{{ item.row.name }}</a>
@@ -237,12 +245,26 @@
             <span class="cell closed" *ngSwitchCase="'closed'">{{ item.cell.text || 'Closed' }}</span>
           </div>
         </div>
-        <div class="empty-note" *ngIf="dayRows.length === 0">
+        <div class="empty-note" *ngIf="!mineMode && dayRows.length === 0">
           Nothing on the line up for {{ days[selectedDay].full }}.
+        </div>
+        <div class="empty-note" *ngIf="mineMode && dayRows.length === 0">
+          You don't have a Q coming up.
+          <button type="button" class="link" (click)="toggleMine()">Find an open slot</button>
         </div>
       </div>
 
-      <div class="empty-note" *ngIf="!loading && rows.length === 0">
+      <div class="mine-skeleton" *ngIf="mineMode && mineLoading" aria-hidden="true">
+        <div class="row" *ngFor="let n of [1, 2, 3]">
+          <div class="row-main"><span class="sk sk-name"></span><span class="sk sk-sub"></span></div>
+        </div>
+      </div>
+      <div class="empty-note" *ngIf="mineMode && mineFailed">
+        Couldn't load your Qs.
+        <button type="button" class="link" (click)="retryMine()">Try again</button>
+      </div>
+
+      <div class="empty-note" *ngIf="!mineMode && !loading && rows.length === 0">
         <ng-container *ngIf="filterText; else noLineup">
           Nobody matching &ldquo;{{ filterText }}&rdquo; has a Q this week.
           <button type="button" class="link" (click)="clearFilterText()">Clear the filter</button>
@@ -250,7 +272,7 @@
         <ng-template #noLineup>Nothing on the line up for this week yet.</ng-template>
       </div>
 
-      <footer class="panel-foot legend">
+      <footer class="panel-foot legend" *ngIf="!mineMode">
         <span class="key"><span class="swatch taken"></span>Has a Q</span>
         <span class="key"><span class="swatch open"></span>Open</span>
         <span class="key"><span class="swatch soon"></span>Needs a Q soon</span>
@@ -264,7 +286,7 @@
       </footer>
     </section>
 
-    <div class="panel empty-note" *ngIf="failed">
+    <div class="panel empty-note" *ngIf="failed && !mineMode">
       Couldn't load the line up.
       <button type="button" class="link" (click)="retry()">Try again</button>
     </div>
