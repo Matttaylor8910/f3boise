@@ -4,6 +4,7 @@ import * as moment from 'moment';
 import {Subscription} from 'rxjs';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {WorkoutService} from 'src/app/services/workout.service';
 import {Pax} from 'types';
 
 /** Set once a linked PAX has been sent to their dashboard this session. */
@@ -18,6 +19,8 @@ export class HomePage implements OnInit, OnDestroy {
   // default to these counts for the home page
   paxCount: number = 100;
   aoCount: number = 10;
+  /** Places a man can work out this week. */
+  locations = 0;
   currentYear = new Date().getFullYear();
 
   /** The signed-in PAX, when there is one. */
@@ -36,6 +39,7 @@ export class HomePage implements OnInit, OnDestroy {
       private readonly backblastService: BackblastService,
       private readonly router: Router,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly workoutService: WorkoutService,
   ) {
     this.initialLoad = !this.router.navigated;
   }
@@ -89,8 +93,19 @@ export class HomePage implements OnInit, OnDestroy {
       }
     });
 
+    try {
+      this.locations = (await this.workoutService.getAllData()).length;
+    } catch (e) {
+      // the count just doesn't show
+    }
     this.aoCount = aos.size;
     this.paxCount = uniquePaxLast90Days.size - (uniquePaxLast90Days.size % 25);
+  }
+
+  /** Down the page to one of its parts. */
+  goTo(event: Event, id: string) {
+    event.preventDefault();
+    document.getElementById(id)?.scrollIntoView({behavior: 'smooth', block: 'start'});
   }
 
   navTo(url: string) {

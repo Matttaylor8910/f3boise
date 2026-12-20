@@ -467,6 +467,16 @@
         <input type="text" [(ngModel)]="aoEditName" placeholder="AO name">
       </div>
 
+      <div class="form-group" *ngIf="aoEditRegionOptions.length > 1">
+        <label>Region</label>
+        <select [(ngModel)]="aoEditRegionId" [disabled]="aoSaving">
+          <option *ngFor="let r of aoEditRegionOptions" [ngValue]="r.id">{{ r.name }}</option>
+        </select>
+        <p class="field-hint" *ngIf="aoEditRegionId !== selectedAo.regionId">
+          Saving moves this AO and its schedule to {{ aoEditRegionName }}.
+        </p>
+      </div>
+
       <div class="form-group">
         <label>About</label>
         <textarea [(ngModel)]="aoEditDescription" rows="5" placeholder="Describe the AO…"></textarea>

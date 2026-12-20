@@ -37,10 +37,10 @@ const routes: Routes = [
         import('./pages/fng/fng.module').then(m => m.FNGPageModule)
   },
   {
+    // the old page framed the F3 Nation map; our own finder replaced it
     path: 'workouts',
-    canActivate: [InstalledAppGuard],
-    loadChildren: () => import('./pages/workouts/workouts.module')
-                            .then(m => m.WorkoutsPageModule)
+    redirectTo: 'find',
+    pathMatch: 'full',
   },
   {
     // where and when an AO meets: the page a new man lands on

@@ -1,112 +1,125 @@
 <ion-content>
-  <div class="top-container">
-    <div class="main-img">
-      <h1>Accelerate with us</h1>
-      <h2>Fitness + Fellowship + Faith</h2>
-    </div>
-  </div>
-  <div class="content">
-    <app-header></app-header>
-    <div class="section">
-      <h6 class="font-2 black-ops">THIS IS</h6>
-      <h1 class="font-5 black-ops">F3 BOISE</h1>
-      <h6 class="font-1 black-ops">FREE workout groups for MEN</h6>
-      <img class="space-above space-below" src="../../../assets/shadow.png">
-      <img class="space-above space-below" height="200" src="../../../assets/f3-boise.png">
-    </div>
-    <div class="section">
-      <div class="two-column-container">
-        <div class="flex-column">
-          <h6 class="font-2 black-ops">WE ARE</h6>
-          <p class="font-1">
-            {{ paxCount }}+ guys that meet up in small groups to workout in parks and public spaces around the treasure valley.
-          </p>
-          <p class="font-1">
-            <b>We hold {{ aoCount }}+ workouts in Boise each week. Weekday workouts are generally 45 MIN & 60 MIN on Saturday.</b>
-          </p>
-        </div>
-        <div class="flex-column">
-          <h6 class="font-2 black-ops">A PART OF</h6>
-          <p class="font-1">
-            F3 Nation, a network of 3,275 free, peer-led workouts for men in 252 regions with a mission to:
-          </p>
-          <p class="font-1">
-            <b>plant, grow and serve small workout groups for men invigorating male community leadership.</b>
-          </p>
-        </div>
-      </div>
-    </div>
-    <div class="core-principles">
-      <div class="priciples-container section">
-        <img src="../../../assets/f3-white.png">
-        <h1 class="font-3 black-ops">CORE PRINCIPLES</h1>
-        <div class="space-between">
-          <div class="principle flex-column">
-            <ion-icon name="cash-outline"></ion-icon>
-            <h2>Free of Charge</h2>
-            <ion-text color="medium">Never pay to workout, ever.</ion-text>
-          </div>
-          <div class="principle flex-column">
-            <ion-icon name="people-outline"></ion-icon>
-            <h2>Open to all Men</h2>
-            <ion-text color="medium">No matter the man, you are welcome here.</ion-text>
-          </div>
-          <div class="principle flex-column">
-            <ion-icon name="rainy-outline"></ion-icon>
-            <h2>Held Outdoors</h2>
-            <ion-text color="medium">Rain or Shine, Hot or Cold, we are out there.</ion-text>
-          </div>
-          <div class="principle flex-column">
-            <ion-icon name="sync-outline"></ion-icon>
-            <h2>Peer Led</h2>
-            <ion-text color="medium">Rotating fashion of men leading each other.</ion-text>
-          </div>
-          <div class="principle flex-column">
-            <ion-icon name="help-buoy-outline"></ion-icon>
-            <h2>Ends with a COT</h2>
-            <ion-text color="medium">Always ends with a Circle of Trust.</ion-text>
-          </div>
-        </div>
-      </div>
-    </div>
-    <div class="section">
-      <img width="200" src="../../../assets/f3-shovel-flag.png">
-      <h1 class="font-4 black-ops">FIND A WORKOUT</h1>
-      <h1 class="font-2 black-ops">all you gotta do is <b>SHOW UP</b></h1>
-      <ion-button color="secondary" fill="outline" size="large" class="space-above black-ops" (click)="navTo('/workouts')">
-        Find a workout
-      </ion-button>
-    </div>
-    <div class="section">
-      <h6 class="font-4 black-ops">[F.N.G.]</h6>
-      <ion-text color="medium" class="font-1">
-        Hey Friendly New Guy… What did you <i>think</i> FNG stood for?
-      </ion-text>
+  <div class="home">
+    <!-- the way around, and the way in -->
+    <header class="bar">
+      <a class="brand" routerLink="/" aria-label="F3 Boise, home">
+        <img src="assets/f3-white.png" alt="">
+        <span>F3 Boise</span>
+      </a>
+      <nav aria-label="Site">
+        <a href="#workouts" (click)="goTo($event, 'workouts')">Workouts</a>
+        <a href="#about" (click)="goTo($event, 'about')">What is F3</a>
+        <a routerLink="/calendar">Events</a>
+      </nav>
+      <a class="bar-cta" [routerLink]="pax ? '/stats' : '/sign-in'">
+        <ion-icon [name]="pax ? 'sunny-outline' : 'person-circle-outline'" aria-hidden="true"></ion-icon>
+        {{ pax ? 'My Today' : 'Sign in' }}
+      </a>
+    </header>
 
-      <h6 class="font-2 space-above space-below">ARE YOU LOOKING TO ACCELERATE YOUR LIFE?</h6>
-
-      <div class="space-above space-below font-1">
-        We welcome men of all fitness levels to our workouts and have no requirement for membership other that you show up at the appointed time + place and follow the workout leader [the “Q” in F³ lexicon]. If you still have questions just ask any of the guys and they'll help or point you in the right direction!
-      </div>
-
-      <ion-button color="secondary" fill="outline" size="large" class="space-above black-ops" (click)="navTo('/fng')">
-        What to expect
-      </ion-button>
-    </div>
-    <div class="footer section">
-      <div class="space-between">
-        <p>
-          © Copyright {{ currentYear }}   |   F3 Boise    |   All Rights Reserved   |   Powered by the PAX
+    <!-- what this is, in one breath -->
+    <section class="hero">
+      <div class="hero-in">
+        <p class="kicker">Fitness &middot; Fellowship &middot; Faith</p>
+        <h1>Free workouts for men, before work, all over the Treasure Valley.</h1>
+        <p class="lede">
+          F3 Boise is {{ paxCount }}+ guys who meet in parks and parking lots
+          to get better together. No fees, no sign-up, no experience needed.
+          Pick a workout and show up.
         </p>
-        <div>
-          <ion-button color="light" fill="clear" href="https://www.instagram.com/f3boise/" target="_blank">
-            <ion-icon slot="icon-only" name="logo-instagram"></ion-icon>
-          </ion-button>
-          <ion-button fill="clear" href="https://twitter.com/f3boise" target="_blank">
-            <ion-icon slot="icon-only" name="logo-twitter"></ion-icon>
-          </ion-button>
+        <div class="hero-actions">
+          <a class="btn" href="#workouts" (click)="goTo($event, 'workouts')">
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            Find a workout
+          </a>
+          <a class="btn ghost" href="#how" (click)="goTo($event, 'how')">How it works</a>
+        </div>
+        <ul class="stats" aria-label="F3 Boise in numbers">
+          <li><strong>$0</strong><span>Always free</span></li>
+          <li *ngIf="locations > 0"><strong>{{ locations }}</strong><span>places to work out</span></li>
+          <li><strong>{{ paxCount }}+</strong><span>men in the last 90 days</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- the part he came for: what's on, and where -->
+    <section class="band" id="workouts">
+      <div class="band-in">
+        <p class="eyebrow accent">This week</p>
+        <h2>Pick one and show up</h2>
+        <p class="band-sub">
+          Every workout below is open to you. There's nothing to book and
+          nobody to tell: pick a morning and be there a few minutes early.
+        </p>
+        <app-workout-finder [embedded]="true"></app-workout-finder>
+      </div>
+    </section>
+
+    <!-- what F3 is, for a man who has never heard of it -->
+    <section class="band alt" id="about">
+      <div class="band-in about">
+        <div class="about-text">
+          <p class="eyebrow accent">What is F3</p>
+          <h2>Three F's, and the first one is the easy part</h2>
+          <dl class="fs">
+            <div>
+              <dt>Fitness</dt>
+              <dd>A 45 to 60 minute workout outdoors: bootcamps, rucks and runs. Every one of them scales to where you are today.</dd>
+            </div>
+            <div>
+              <dt>Fellowship</dt>
+              <dd>The reason guys keep coming back. Coffee afterwards, and men who notice when you're missing.</dd>
+            </div>
+            <div>
+              <dt>Faith</dt>
+              <dd>Not a church and not a religion. Just the idea that life is about more than yourself. Every belief is welcome.</dd>
+            </div>
+          </dl>
+          <p class="nation">
+            F3 Boise is part of <a href="https://f3nation.com" target="_blank" rel="noopener">F3 Nation</a>,
+            a network of free, peer-led workouts for men in cities across the country.
+          </p>
+        </div>
+        <img class="about-photo" src="assets/workouts.jpg" alt="Men of F3 Boise with their flags after a workout" loading="lazy">
+      </div>
+    </section>
+
+    <!-- how a morning goes -->
+    <section class="band" id="how">
+      <div class="band-in how">
+        <img class="how-photo" src="assets/fng.jpg" alt="Three men on a field at sunrise" loading="lazy">
+        <div class="how-text">
+          <app-first-workout></app-first-workout>
+          <a class="more" routerLink="/fng">
+            More on what to expect
+            <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
         </div>
       </div>
-    </div>
+    </section>
+
+    <!-- one more nudge, and the way in for a man who already posts -->
+    <section class="band closing">
+      <div class="band-in">
+        <h2>The hardest part is the first morning</h2>
+        <p>After that there are a couple dozen guys expecting you.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#workouts" (click)="goTo($event, 'workouts')">Find a workout</a>
+          <a class="btn ghost" [routerLink]="pax ? '/stats' : '/sign-in'">{{ pax ? 'Open my Today' : 'I already post: sign in' }}</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p>&copy; {{ currentYear }} F3 Boise &middot; Powered by the PAX</p>
+      <div class="social">
+        <a href="https://www.instagram.com/f3boise/" target="_blank" rel="noopener" aria-label="F3 Boise on Instagram">
+          <ion-icon name="logo-instagram" aria-hidden="true"></ion-icon>
+        </a>
+        <a href="https://twitter.com/f3boise" target="_blank" rel="noopener" aria-label="F3 Boise on X">
+          <ion-icon name="logo-twitter" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
+    </footer>
   </div>
 </ion-content>

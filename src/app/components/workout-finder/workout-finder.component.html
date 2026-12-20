@@ -1,0 +1,233 @@
+<header class="page-head" *ngIf="!embedded">
+  <div>
+    <div class="eyebrow accent">Free &middot; Open to all men &middot; Just show up</div>
+    <div class="title-row">
+      <h1>Find the gloom</h1>
+      <button type="button" class="signin" *ngIf="guest" (click)="signIn()">
+        <ion-icon name="person-circle-outline" aria-hidden="true"></ion-icon>
+        Sign in
+      </button>
+    </div>
+    <p class="sub" *ngIf="!loaded && !failed">Checking the calendar&hellip;</p>
+    <p class="sub" *ngIf="loaded && dayTotal > 0">
+      <strong>{{ dayTotal }}</strong> {{ dayTotal === 1 ? 'workout' : 'workouts' }} {{ dayWord }}<ng-container *ngIf="origin">, closest first</ng-container>.
+    </p>
+  </div>
+</header>
+
+<!-- on someone else's page: just the count, their heading is above -->
+<p class="embedded-sub" *ngIf="embedded && loaded && dayTotal > 0">
+  <strong>{{ dayTotal }}</strong> {{ dayTotal === 1 ? 'workout' : 'workouts' }} {{ dayWord }}<ng-container *ngIf="origin">, closest first</ng-container>. Tap one for the details.
+</p>
+
+<div class="panel empty-note" *ngIf="failed">
+  Couldn't reach the calendar.
+  <button type="button" class="link" (click)="retry()">Try again</button>
+</div>
+
+<ng-container *ngIf="loaded; else loading">
+  <!-- when, and what kind -->
+  <div class="filters">
+    <div class="days" role="group" aria-label="Day">
+      <button
+        type="button"
+        class="day"
+        *ngFor="let pill of pills; trackBy: trackByPill"
+        [class.on]="pill.date === selected"
+        [attr.aria-pressed]="pill.date === selected"
+        (click)="pickDay(pill.date)">
+        <span class="day-name">{{ pill.label }}</span>
+        <span class="day-date">{{ pill.sub }}</span>
+      </button>
+    </div>
+    <div class="chips" role="group" aria-label="Narrow the list">
+      <button
+        type="button"
+        class="chip near"
+        *ngIf="canLocate"
+        [class.on]="!!origin"
+        [attr.aria-pressed]="!!origin"
+        [disabled]="locationState === 'asking'"
+        (click)="toggleNearMe()">
+        <ion-spinner *ngIf="locationState === 'asking'" name="crescent"></ion-spinner>
+        <ion-icon *ngIf="locationState !== 'asking'" [name]="origin ? 'navigate' : 'navigate-outline'" aria-hidden="true"></ion-icon>
+        Near me
+      </button>
+      <button
+        type="button"
+        class="chip"
+        *ngFor="let k of kindsOffered"
+        [class.on]="kind === k.key"
+        [attr.aria-pressed]="kind === k.key"
+        (click)="pickKind(k.key)">
+        {{ k.label }}
+      </button>
+    </div>
+  </div>
+
+  <!-- the device said no, or couldn't say -->
+  <p class="locate-note" role="status" *ngIf="locationState === 'denied'">
+    <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+    <span>Location is off for F3, so these are in time order. Turn it on in your device settings to see the closest first.</span>
+  </p>
+  <p class="locate-note" role="status" *ngIf="locationState === 'failed'">
+    <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+    <span>Your device couldn't work out where you are. <button type="button" class="link" (click)="locate()">Try again</button></span>
+  </p>
+
+  <div class="find-grid" *ngIf="hero as h">
+    <div class="find-main">
+      <!-- the one to lead with -->
+      <section
+        class="panel hero"
+        [id]="cardId(h)"
+        [class.focused]="focused === cardId(h)"
+        aria-label="The one to post at">
+        <div class="hero-top">
+          <div class="eyebrow accent"><span class="dot" aria-hidden="true"></span>{{ origin && h.miles !== null ? 'Closest' : 'First up' }} {{ dayWord }}</div>
+          <span class="badge" [ngClass]="'kind-' + h.kind">{{ h.kindLabel }}</span>
+        </div>
+        <div class="hero-title">
+          <h2><a routerLink="/ao/{{ h.route }}/details">{{ h.ao }}</a></h2>
+          <div class="hero-time">{{ h.hour }}<span class="tail" *ngIf="h.meridiem"> {{ h.meridiem }}</span></div>
+        </div>
+        <ul class="hero-meta">
+          <li *ngIf="h.miles !== null">
+            <ion-icon name="navigate" aria-hidden="true"></ion-icon>
+            <span><strong>{{ milesLabel(h.miles) }} mi</strong> away</span>
+          </li>
+          <li *ngIf="h.address">
+            <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+            <span>{{ h.address }}</span>
+          </li>
+          <li>
+            <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
+            <span *ngIf="h.q">Led by <strong>{{ utilService.normalizeName(h.q) }}</strong></span>
+            <span *ngIf="!h.q">Leader to be decided</span>
+          </li>
+          <li class="going" *ngIf="committed(h) > 1">
+            <ion-icon name="people" aria-hidden="true"></ion-icon>
+            <span><strong>{{ committed(h) }}</strong> men have said they're going</span>
+          </li>
+        </ul>
+        <div class="hero-actions">
+          <a class="btn" *ngIf="h.directions" [href]="h.directions" target="_blank" rel="noopener">
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            Directions
+          </a>
+          <a class="btn ghost" routerLink="/ao/{{ h.route }}/details">Details</a>
+        </div>
+      </section>
+
+      <!-- everything else that day, in the same order -->
+      <ul class="bds" *ngIf="list.length > 0" aria-label="More workouts that day">
+        <li
+          class="bd"
+          *ngFor="let bd of list; trackBy: trackByBd"
+          [id]="cardId(bd)"
+          [class.focused]="focused === cardId(bd)">
+          <div class="bd-time">
+            <span class="hour">{{ bd.hour }}</span>
+            <span class="meridiem" *ngIf="bd.meridiem">{{ bd.meridiem }}</span>
+          </div>
+          <div class="bd-body">
+            <div class="bd-name">
+              <!-- the name is the card's one link, stretched over it -->
+              <a class="bd-link" routerLink="/ao/{{ bd.route }}/details">{{ bd.ao }}</a>
+              <span class="badge" [ngClass]="'kind-' + bd.kind">{{ bd.kindLabel }}</span>
+            </div>
+            <div class="bd-line" *ngIf="bd.address">{{ bd.address }}</div>
+            <div class="bd-line">
+              <ng-container *ngIf="bd.q">Led by {{ utilService.normalizeName(bd.q) }}</ng-container>
+              <ng-container *ngIf="!bd.q">Leader to be decided</ng-container>
+              <span class="going" *ngIf="committed(bd) > 1"> &middot; {{ committed(bd) }} going</span>
+            </div>
+          </div>
+          <div class="bd-side">
+            <span class="miles" *ngIf="bd.miles !== null">{{ milesLabel(bd.miles) }}<small> mi</small></span>
+            <a
+              class="dir"
+              *ngIf="bd.directions"
+              [href]="bd.directions"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="'Directions to ' + bd.ao">
+              <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            </a>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <aside class="find-side">
+      <!-- where they are: a pin a workout, labelled with its start time -->
+      <section class="panel map" *ngIf="mapReady && pins.length > 0" aria-label="Map of the day's workouts">
+        <google-map
+          #mapRef
+          width="100%"
+          height="100%"
+          [center]="mapCenter"
+          [zoom]="10"
+          [options]="mapOptions"
+          (mapInitialized)="onMapReady()">
+          <map-marker
+            *ngFor="let pin of pins; trackBy: trackByPin"
+            [position]="pin.position"
+            [options]="pin.options"
+            (mapClick)="focus(pin.bd)">
+          </map-marker>
+          <map-marker *ngIf="origin && mePin" [position]="origin" [options]="mePin"></map-marker>
+        </google-map>
+      </section>
+
+      <!-- not asked yet: say what sharing gets him -->
+      <section class="panel nudge" *ngIf="canLocate && locationState === 'off'">
+        <ion-icon name="navigate-circle-outline" aria-hidden="true"></ion-icon>
+        <div>
+          <h3>See what's closest</h3>
+          <p>Share your location and the nearest workout goes to the top, with how far each one is.</p>
+        </div>
+        <button type="button" class="btn small" (click)="locate()">Use my location</button>
+      </section>
+
+      <!-- what a man who has never posted wants to know -->
+      <app-first-workout class="first" *ngIf="guest && !embedded"></app-first-workout>
+
+      <!-- and the way in for a man who already posts -->
+      <section class="panel pax" *ngIf="guest && !embedded">
+        <div>
+          <h3>Already post with F3?</h3>
+          <p>Sign in with your number for your own Today page, HCs and the Q line up.</p>
+        </div>
+        <button type="button" class="btn small ghost" (click)="signIn()">Sign in</button>
+      </section>
+    </aside>
+  </div>
+
+  <div class="panel empty-note" *ngIf="!hero && dayTotal > 0">
+    Nothing of that kind {{ dayWord }}.
+    <button type="button" class="link" (click)="pickKind('all')">Show everything</button>
+  </div>
+  <div class="panel empty-note" *ngIf="pills.length === 0">
+    Nothing on the calendar this week.
+  </div>
+</ng-container>
+
+<ng-template #loading>
+  <ng-container *ngIf="!failed">
+    <div class="sk-row" aria-hidden="true">
+      <span class="sk sk-pill" *ngFor="let i of [1, 2, 3, 4]"></span>
+    </div>
+    <div class="panel sk-hero" aria-hidden="true">
+      <span class="sk sk-line short"></span>
+      <span class="sk sk-title"></span>
+      <span class="sk sk-line"></span>
+      <span class="sk sk-line"></span>
+    </div>
+    <div class="panel sk-card" *ngFor="let i of [1, 2, 3]" aria-hidden="true">
+      <span class="sk sk-title small"></span>
+      <span class="sk sk-line"></span>
+    </div>
+    <span class="sr-only" role="status">Loading workouts</span>
+  </ng-container>
+</ng-template>

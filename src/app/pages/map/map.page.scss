@@ -1030,3 +1030,11 @@ ion-modal {
     flex-basis: 100%;
   }
 }
+
+// what a changed field will do, said under it
+.field-hint {
+  margin: 8px 0 0;
+  color: var(--accent-text);
+  font-size: 13px;
+  line-height: 1.4;
+}

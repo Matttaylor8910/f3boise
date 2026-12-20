@@ -245,6 +245,10 @@ export class MapPage implements OnInit, OnDestroy {
   aoEditLocationName = '';
   aoEditName = '';
   aoEditDescription = '';
+  /** The region the AO is filed under; changing it moves the AO. */
+  aoEditRegionId: number|null = null;
+  /** Regions the AO can be moved between: ours, where this man may add AOs. */
+  aoEditRegionOptions: ReadonlyArray<{id: number; name: string}> = [];
   aoEditAddressStreet = '';
   aoEditAddressCity = '';
   aoEditAddressZip = '';
@@ -553,6 +557,12 @@ export class MapPage implements OnInit, OnDestroy {
 
   private syncActiveRegionsBundle(): void {
     this.activeRegionsBundle = [...this.exploredNationRegions];
+  }
+
+  /** The region picked in the Edit AO dialog, by name. */
+  get aoEditRegionName(): string {
+    return this.aoEditRegionId === null ? '' :
+                                          this.nameForRegionId(this.aoEditRegionId);
   }
 
   private nameForRegionId(id: number): string {
@@ -2659,6 +2669,13 @@ export class MapPage implements OnInit, OnDestroy {
     const org = oid ? this.rawOrgs.find(o => o.id === oid) : undefined;
     this.aoEditName = (org?.name ?? this.detailPanelAoTitle(sel)).trim();
     this.aoEditDescription = this.detailPanelAoAbout(sel);
+    this.aoEditRegionId = sel.regionId;
+    // its own region is always listed, so the field shows where it is now
+    const here = this.metroRegions.find(r => r.id === sel.regionId);
+    this.aoEditRegionOptions = [
+      ...(here ? [here] : []),
+      ...this.newAoRegionOptions.filter(r => r.id !== sel.regionId),
+    ].sort((a, b) => a.name.localeCompare(b.name));
     this.aoSaveError = null;
     this.aoMetaModalOpen = true;
   }
@@ -2932,9 +2949,11 @@ export class MapPage implements OnInit, OnDestroy {
     this.aoSaveError = null;
 
     try {
+      const regionId = this.aoEditRegionId ?? ao.regionId;
+      const moving = regionId !== ao.regionId;
       await this.f3Api.createOrg({
         id: orgId,
-        parentId: ao.regionId,
+        parentId: regionId,
         name,
         description: this.aoEditDescription.trim(),
         isActive: true,
@@ -2956,8 +2975,15 @@ export class MapPage implements OnInit, OnDestroy {
           ps[0] = {...ps[0], parentName: name};
       }
 
-      this.rebuildDerivedFromRaw(true);
       this.closeAoMetaModal();
+      if (moving) {
+        // Nation files the AO's locations under the new region as copies
+        // with new ids, so what's on screen is stale: read it all again
+        this.selectedAo = null;
+        await this.loadData();
+      } else {
+        this.rebuildDerivedFromRaw(true);
+      }
     } catch (e: any) {
       this.aoSaveError = this.apiErrorMessage(e, 'Failed to save changes');
     } finally {
