@@ -5,14 +5,14 @@
       <app-sidebar-toggle></app-sidebar-toggle>
     </ion-buttons>
     <!-- the other Workouts pages are a PAX's: Qs to take, HCs to give -->
-    <app-workouts-nav *ngIf="isPax"></app-workouts-nav>
-    <ion-title *ngIf="guest">F3 Boise</ion-title>
+    <app-workouts-nav *ngIf="showNav"></app-workouts-nav>
+    <ion-title *ngIf="!showNav">F3 Boise</ion-title>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
   <div class="page find">
-    <app-workouts-nav class="in-page" *ngIf="isPax"></app-workouts-nav>
+    <app-workouts-nav class="in-page" *ngIf="showNav"></app-workouts-nav>
     <app-workout-finder></app-workout-finder>
   </div>
 </ion-content>

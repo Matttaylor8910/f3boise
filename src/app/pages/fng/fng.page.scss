@@ -1,9 +1,148 @@
-.main-img {
-  background-image: url('../../../assets/fng.jpg');
+// New to F3: what a first morning is like, in the home page's clothes.
+@import '../site';
+
+.hero {
+  min-height: min(64vh, 560px);
+  background-image:
+      linear-gradient(180deg, rgba(10, 13, 18, 0.55) 0%, rgba(10, 13, 18, 0.35) 35%, rgba(10, 13, 18, 0.92) 100%),
+      url('../../../assets/fng.jpg');
+  background-position: center 35%;
 }
 
-ol {
-  text-align: left;
-  font-size: 18px;
-  line-height: 20px;
+// ----- how a morning goes: a short run of steps down a line -----
+.morning {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 28px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    counter-increment: step;
+  }
+
+  .when {
+    color: var(--accent-text);
+    font: 700 13px var(--font-cond);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  strong {
+    color: var(--text);
+    font: 700 24px/1.05 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  p {
+    margin: 0;
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+}
+
+// ----- tips beside the plain rules -----
+.ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: 48px;
+  align-items: start;
+}
+
+.tips {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  ion-icon {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    padding: 9px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text);
+  }
+
+  b {
+    display: block;
+    color: var(--text);
+    font-size: 16px;
+  }
+
+  span {
+    display: block;
+    max-width: 52ch;
+    margin-top: 2px;
+    color: var(--text-2);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  a {
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+}
+
+// ----- why guys stay -----
+.why {
+  max-width: 760px;
+  margin: 0 auto;
+  text-align: center;
+
+  blockquote {
+    margin: 0;
+    color: var(--text);
+    font: 600 clamp(22px, 3vw, 30px)/1.3 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-wrap: balance;
+  }
+
+  cite {
+    display: block;
+    margin-top: 14px;
+    color: var(--muted);
+    font-size: 14px;
+    font-style: normal;
+  }
+}
+
+@media (max-width: 1023px) {
+  .morning {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .ready {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+
+@media (max-width: 520px) {
+  .morning {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

@@ -4,7 +4,7 @@ import {AngularFireFunctions} from '@angular/fire/compat/functions';
 import firebase from 'firebase/compat/app';
 import * as moment from 'moment';
 import {firstValueFrom, Observable} from 'rxjs';
-import {map} from 'rxjs/operators';
+import {map, tap} from 'rxjs/operators';
 import {F3Event, F3EventCategory} from 'types';
 
 export const EVENT_CATEGORIES:
@@ -51,6 +51,8 @@ export type F3EventDraft =
  * embedded on the calendar page; scripts/import-calendar-events.js brought
  * the history over.
  */
+const EVENTS_KEPT_KEY = 'f3.events.kept';
+
 @Injectable({providedIn: 'root'})
 export class EventsService {
   private readonly COLLECTION_NAME = 'events';
@@ -82,15 +84,45 @@ export class EventsService {
   }
 
   /** Every event starting on or after the given day, soonest first. */
-  getEventsFrom(fromDay: string): Observable<F3Event[]> {
+  getEventsFrom(fromDay: string, keep = false): Observable<F3Event[]> {
     return this.firestore
         .collection<F3Event>(
             this.COLLECTION_NAME,
             ref => ref.where('start', '>=', fromDay).orderBy('start', 'asc'))
         .snapshotChanges()
-        .pipe(map(
-            actions => actions.map(
-                a => ({id: a.payload.doc.id, ...a.payload.doc.data()}))));
+        .pipe(
+            map(actions => actions.map(
+                    a => ({id: a.payload.doc.id, ...a.payload.doc.data()}))),
+            tap(events => keep && this.remember(fromDay, events)));
+  }
+
+  /**
+   * The last list read, kept so the calendar can draw at once on the next
+   * visit (and the next launch) while the live read catches up.
+   */
+  private kept?: {from: string, events: F3Event[]};
+
+  /** What was last read, if it reaches back at least as far as `fromDay`. */
+  remembered(fromDay: string): F3Event[]|undefined {
+    if (!this.kept) {
+      try {
+        this.kept = JSON.parse(localStorage.getItem(EVENTS_KEPT_KEY) || 'null') ??
+            undefined;
+      } catch (e) {
+        this.kept = undefined;
+      }
+    }
+    return this.kept && this.kept.from <= fromDay ? this.kept.events :
+                                                    undefined;
+  }
+
+  private remember(from: string, events: F3Event[]) {
+    this.kept = {from, events};
+    try {
+      localStorage.setItem(EVENTS_KEPT_KEY, JSON.stringify(this.kept));
+    } catch (e) {
+      // no room, or no storage: it's only a head start
+    }
   }
 
   /**

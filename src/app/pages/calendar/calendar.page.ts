@@ -90,7 +90,7 @@ export class CalendarPage implements OnInit, OnDestroy {
 
   /** The month on the grid. */
   month = moment().startOf('month');
-  monthLabel = '';
+  monthLabel = moment().format('MMMM YYYY');
   readonly weekdays = [
     {short: 'S', long: 'Sun'},
     {short: 'M', long: 'Mon'},
@@ -345,8 +345,16 @@ export class CalendarPage implements OnInit, OnDestroy {
 
     this.loadedFrom = from;
     this.eventsSubscription?.unsubscribe();
+    // draw from what was read last time, at once; the live read follows and
+    // redraws only what changed
+    const kept = this.loaded ? undefined : this.eventsService.remembered(from);
+    if (kept) {
+      this.events = kept;
+      this.loaded = true;
+      this.render();
+    }
     this.eventsSubscription =
-        this.eventsService.getEventsFrom(from).subscribe({
+        this.eventsService.getEventsFrom(from, true).subscribe({
           next: events => {
             this.events = events;
             this.loaded = true;

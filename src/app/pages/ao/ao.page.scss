@@ -187,11 +187,10 @@
 }
 
 .range-bar-in {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 6px 6px 6px 18px;
+  // every face shares the one cell, so the bar is as tall as the tallest
+  // and a face can slide through without the bar changing size
+  display: grid;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--surface);
@@ -200,6 +199,61 @@
   app-date-range-picker {
     flex: none;
     max-width: 100%;
+  }
+}
+
+// One control at a time. Scrolling down, the next section's control comes up
+// from below and pushes this one out of the top; scrolling back reverses it.
+.face {
+  display: flex;
+  grid-area: 1 / 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-width: 0;
+  padding: 6px 6px 6px 18px;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+      transform 0.34s cubic-bezier(0.22, 0.8, 0.26, 1),
+      opacity 0.22s ease,
+      visibility 0s 0.34s;
+
+  &.above {
+    transform: translateY(-100%);
+  }
+
+  &.below {
+    transform: translateY(100%);
+  }
+
+  &.on {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .seg {
+    flex: none;
+    max-width: 100%;
+  }
+
+  // a long run of years slides sideways inside the bar
+  .seg.years {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    button {
+      flex: none;
+    }
   }
 }
 
@@ -226,8 +280,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .range-bar {
-    transform: none;
+  .range-bar,
+  .face {
+    transform: none !important;
     transition: none;
   }
 }
@@ -241,13 +296,39 @@
   }
 
   .range-bar-in {
-    padding: 0;
     border: 0;
     border-radius: 12px;
 
     app-date-range-picker {
       flex: 1;
       width: auto;
+    }
+  }
+
+  .face {
+    padding: 0;
+
+    // the date range is its own track; the others get a short name beside
+    // theirs so it's clear what the buttons change
+    &:not(:first-child) {
+      gap: 10px;
+      padding: 4px 4px 4px 14px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+
+      .range-bar-text {
+        display: flex;
+        flex: none;
+
+        strong {
+          overflow: visible;
+          font-size: 18px;
+        }
+
+        span {
+          display: none;
+        }
+      }
     }
   }
 

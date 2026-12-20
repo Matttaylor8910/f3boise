@@ -2,6 +2,7 @@ import {Component, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {WorkoutFinderComponent} from 'src/app/components/workout-finder/workout-finder.component';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {isInstalledApp} from 'src/app/util/installed-app';
 
 /**
  * Find the gloom: where a guest lands (no account needed to read it, or to
@@ -16,8 +17,11 @@ import {CurrentPaxService} from 'src/app/services/current-pax.service';
 export class FindPage implements OnInit, OnDestroy {
   /** Nobody we know: the bar says whose app this is. */
   guest = false;
-  /** A PAX: the other Workouts pages are his too. Both wait on knowing. */
-  isPax = false;
+  /**
+   * The other Workouts pages are within reach: always on the website, and
+   * for a PAX in the installed app, where a guest is kept to looking.
+   */
+  showNav = !isInstalledApp();
 
   @ViewChild(WorkoutFinderComponent) private readonly finder?: WorkoutFinderComponent;
 
@@ -29,7 +33,7 @@ export class FindPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.paxSubscription = this.currentPaxService.pax$.subscribe(pax => {
       this.guest = !pax;
-      this.isPax = !!pax;
+      this.showNav = !!pax || !isInstalledApp();
     });
   }
 

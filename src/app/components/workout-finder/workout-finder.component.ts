@@ -1,4 +1,5 @@
 import {Component, Input, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {isInstalledApp} from 'src/app/util/installed-app';
 import {GoogleMap} from '@angular/google-maps';
 import {Router} from '@angular/router';
 import * as moment from 'moment';
@@ -127,6 +128,8 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
   guest = false;
   /** A PAX: the other Workouts pages are his too. Both wait on knowing. */
   isPax = false;
+  /** The full map is within reach: not for a guest in the installed app. */
+  canOpenMap = !isInstalledApp();
 
   @ViewChild('mapRef') private readonly map?: GoogleMap;
 
@@ -148,6 +151,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
         this.currentPaxService.pax$.subscribe(pax => {
           this.guest = !pax;
           this.isPax = !!pax;
+          this.canOpenMap = !!pax || !isInstalledApp();
         });
     this.origin = readOrigin();
     if (this.origin) this.locationState = 'on';

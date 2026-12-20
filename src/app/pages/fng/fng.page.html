@@ -1,59 +1,149 @@
 <ion-content>
-  <div class="top-container">
-    <div class="main-img">
-      <h1>New to F3</h1>
-      <h2>Welcome [FNG]</h2>
-    </div>
-  </div>
-  <div class="content">
-    <app-header></app-header>
+  <div class="home">
+    <header class="bar">
+      <a class="brand" routerLink="/" aria-label="F3 Boise, home">
+        <img src="assets/f3-white.png" alt="">
+        <span>F3 Boise</span>
+      </a>
+      <nav aria-label="Site">
+        <a routerLink="/workouts">Workouts</a>
+        <a routerLink="/fng">New to F3</a>
+        <a routerLink="/calendar">Events</a>
+      </nav>
+      <a class="bar-cta" [routerLink]="pax ? '/stats' : '/sign-in'">
+        <ion-icon [name]="pax ? 'sunny-outline' : 'person-circle-outline'" aria-hidden="true"></ion-icon>
+        {{ pax ? 'My Today' : 'Sign in' }}
+      </a>
+    </header>
 
-    <div class="section">
-      <h6 class="font-3 black-ops">READY FOR YOUR FIRST WORKOUT?</h6>
-      <div>
-        <ion-text color="medium" class="font-1">
-          <p>We appreciate you joining us and there is a lot of information to tell you but to avoid overwhelming you here are a few ways to keep in touch and know what’s going on in F3 Boise.  If you still have questions just ask any of the guys and they’ll help or point you in the right direction!</p>
-        </ion-text>
-
-        <ion-text color="medium" class="font-1">
-          <p>So, you got past <a href="https://f3nation.com/top-five-eh-excuses/" target="_blank">our favorite excuses</a> and decided to participate? Greatness.</p>
-        </ion-text>
-        <ion-text class="font-1">
-          <p>We do not show up at F3 for ourselves. We show up for the man standing beside each of us.</p>
-        </ion-text>
-        <ion-text color="medium" class="font-1">
-          <blockquote>"Here is one undeniable truth that I know about each of us, we need authentic relationships with other men who are working to be strong fathers, husbands and leaders. Isolation will destroy a man! We have the opportunity to change our community and the trajectory of our families.  Getting in the best shape of your life is just a by product. The work out is the magnet, the relationships and community with other men will keep bringing you back. Lock shields with us and help us accomplish F3’s mission to invigorate male leadership in our community."</blockquote>
-          <p>—DREDD, F3 Founder</p>
-        </ion-text>
-      </div>
-    </div>
-    <div class="section">
-      <h6 class="font-2 black-ops">TIPS FOR YOUR FIRST WORKOUT</h6>
-      <div>
-        <ol>
-          <li>When you are first starting, it is important to remember to MODIFY as needed during the beatdowns. If you want to go harder – go harder. If you have not exercised in a long time, slow down. Don’t hurt yourself or even worse, get discouraged. Just show up, work hard and give it your best. That is all that matters. We are not here competing against one another. We are freaking proud of you for showing up at 5:00 in the morning to exercise!</li>
-          <li>Read our <a href="https://f3nation.com/disclaimer-and-notice/" target="_blank">disclaimer</a>, then simply pick a place to post.</li>
-          <li>Visit our <a (click)="navTo('/find')">Workouts</a> page to see what site works best for you.</li>
-          <li>Check out the <a href="https://f3nation.com/lexicon/" target="_blank">Lexicon</a>. We have a nick name for everything you do. The Lexicon will give you a definition behind our secret language.</li>
-          <li>All you need to bring is an open mind and a positive attitude. Wear your regular outdoor workout clothes and, unless you have farmer hands, consider bringing a pair of gloves.</li>
-          <li>If you are not meeting a friend at your first post, simply show up and introduce yourself as an FNG. You’ll be welcomed.</li>
-        </ol>
-      </div>
-    </div>
-    <div class="footer section">
-      <div class="space-between">
-        <p>
-          © Copyright {{ currentYear }}   |   F3 Boise    |   All Rights Reserved   |   Powered by the PAX
+    <section class="hero">
+      <div class="hero-in">
+        <p class="kicker">New to F3</p>
+        <h1>Your first workout is the hard one. We'll make it easy.</h1>
+        <p class="lede">
+          You don't need to be in shape, know anybody, or sign up for anything.
+          Show up, tell the leader you're new, and go at your own pace.
         </p>
-        <div>
-          <ion-button color="light" fill="clear" href="https://www.instagram.com/f3boise/" target="_blank">
-            <ion-icon slot="icon-only" name="logo-instagram"></ion-icon>
-          </ion-button>
-          <ion-button fill="clear" href="https://twitter.com/f3boise" target="_blank">
-            <ion-icon slot="icon-only" name="logo-twitter"></ion-icon>
-          </ion-button>
+        <div class="hero-actions">
+          <a class="btn" routerLink="/workouts">
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            Find a workout
+          </a>
+          <a class="btn ghost" href="#morning" (click)="goTo($event, 'morning')">What to expect</a>
         </div>
       </div>
-    </div>
+    </section>
+
+    <!-- how a first morning goes, start to finish -->
+    <section class="band" id="morning">
+      <div class="band-in">
+        <p class="eyebrow accent">What to expect</p>
+        <h2>How a morning goes</h2>
+        <ol class="morning">
+          <li>
+            <span class="when">Five minutes before</span>
+            <strong>Pull in and say hi</strong>
+            <p>Find the guys standing around a flag. Say you're new. Somebody will take it from there.</p>
+          </li>
+          <li>
+            <span class="when">On the minute</span>
+            <strong>Warm up together</strong>
+            <p>One of the guys leads. He'll explain each exercise before you do it, so there's nothing to learn ahead of time.</p>
+          </li>
+          <li>
+            <span class="when">45 to 60 minutes</span>
+            <strong>Work at your pace</strong>
+            <p>Every exercise can be scaled down. Do fewer, go slower, take a breather. Nobody is keeping score.</p>
+          </li>
+          <li>
+            <span class="when">The last few minutes</span>
+            <strong>Circle up</strong>
+            <p>We count off, go around with names, and close it out. New guys leave with an F3 nickname. Then, often, coffee.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- what to bring and what to know, beside the plain rules -->
+    <section class="band alt">
+      <div class="band-in ready">
+        <div>
+          <p class="eyebrow accent">Before you go</p>
+          <h2>A few things worth knowing</h2>
+          <ul class="tips">
+            <li>
+              <ion-icon name="shirt-outline" aria-hidden="true"></ion-icon>
+              <div>
+                <b>Dress for the weather</b>
+                <span>Regular workout clothes for being outside. Gloves help: you'll have your hands on pavement and grass.</span>
+              </div>
+            </li>
+            <li>
+              <ion-icon name="water-outline" aria-hidden="true"></ion-icon>
+              <div>
+                <b>Bring water, leave the gear</b>
+                <span>Bootcamps need nothing. A ruck needs a pack with some weight in it; ask and someone will have a spare.</span>
+              </div>
+            </li>
+            <li>
+              <ion-icon name="speedometer-outline" aria-hidden="true"></ion-icon>
+              <div>
+                <b>Modify everything</b>
+                <span>If it's been a while, slow down. Showing up and working hard is all that counts on day one.</span>
+              </div>
+            </li>
+            <li>
+              <ion-icon name="chatbubbles-outline" aria-hidden="true"></ion-icon>
+              <div>
+                <b>You'll hear some odd words</b>
+                <span>We have a nickname for everything. A new guy is an "FNG", the leader is the "Q". The <a href="https://f3nation.com/lexicon/" target="_blank" rel="noopener">Lexicon</a> has the rest, and nobody expects you to know it.</span>
+              </div>
+            </li>
+            <li>
+              <ion-icon name="document-text-outline" aria-hidden="true"></ion-icon>
+              <div>
+                <b>You're there at your own risk</b>
+                <span>The leaders are ordinary guys, not trainers. Have a read of the <a href="https://f3nation.com/disclaimer-and-notice/" target="_blank" rel="noopener">disclaimer</a> before your first one.</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <app-first-workout></app-first-workout>
+      </div>
+    </section>
+
+    <!-- why guys keep coming -->
+    <section class="band">
+      <div class="band-in why">
+        <blockquote>
+          &ldquo;The workout is the magnet. The relationships and community with
+          other men will keep bringing you back.&rdquo;
+        </blockquote>
+        <cite>Dredd, F3 founder</cite>
+      </div>
+    </section>
+
+    <section class="band closing">
+      <div class="band-in">
+        <h2>Pick a morning this week</h2>
+        <p>There's a workout near you tomorrow, and the guys there will be glad you came.</p>
+        <div class="hero-actions">
+          <a class="btn" routerLink="/workouts">Find a workout</a>
+          <a class="btn ghost" routerLink="/">About F3 Boise</a>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <p>&copy; {{ currentYear }} F3 Boise &middot; Powered by the PAX</p>
+      <div class="social">
+        <a href="https://www.instagram.com/f3boise/" target="_blank" rel="noopener" aria-label="F3 Boise on Instagram">
+          <ion-icon name="logo-instagram" aria-hidden="true"></ion-icon>
+        </a>
+        <a href="https://twitter.com/f3boise" target="_blank" rel="noopener" aria-label="F3 Boise on X">
+          <ion-icon name="logo-twitter" aria-hidden="true"></ion-icon>
+        </a>
+      </div>
+    </footer>
   </div>
 </ion-content>

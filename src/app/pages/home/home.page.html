@@ -7,8 +7,8 @@
         <span>F3 Boise</span>
       </a>
       <nav aria-label="Site">
-        <a href="#workouts" (click)="goTo($event, 'workouts')">Workouts</a>
-        <a href="#about" (click)="goTo($event, 'about')">What is F3</a>
+        <a href="/workouts" (click)="goTo($event, 'workouts')">Workouts</a>
+        <a routerLink="/fng">New to F3</a>
         <a routerLink="/calendar">Events</a>
       </nav>
       <a class="bar-cta" [routerLink]="pax ? '/stats' : '/sign-in'">
@@ -91,7 +91,7 @@
         <div class="how-text">
           <app-first-workout></app-first-workout>
           <a class="more" routerLink="/fng">
-            More on what to expect
+            What a first morning is like
             <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
           </a>
         </div>

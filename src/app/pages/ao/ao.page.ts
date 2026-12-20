@@ -1,4 +1,5 @@
 import {AfterViewInit, Component, ElementRef, NgZone, OnDestroy, ViewChild} from '@angular/core';
+import {YearGridComponent} from 'src/app/components/year-grid/year-grid.component';
 import {ActivatedRoute, Router} from '@angular/router';
 import {ModalController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
@@ -107,6 +108,10 @@ const REGULAR_ATTEND_FRACTION = 1 / 3;
  */
 const REGULAR_Q_FAIR_SHARE_FRACTION = 1 / 2;
 
+/** The controls the pinned bar can carry, in page order. */
+type BarFace = 'range'|'momentum'|'year'|'none';
+const BAR_FACES: BarFace[] = ['range', 'momentum', 'year'];
+
 @Component({
   selector: 'app-ao',
   templateUrl: './ao.page.html',
@@ -117,6 +122,26 @@ export class AoPage implements AfterViewInit, OnDestroy {
   /** The page head, and its date range, have scrolled out of sight. */
   headGone = false;
   private headWatch?: IntersectionObserver;
+
+  @ViewChild('content', {read: ElementRef}) content?: ElementRef<HTMLElement>;
+  @ViewChild('yearGrid') yearGrid?: YearGridComponent;
+  /**
+   * What the pinned bar is steering right now: the date range while the
+   * numbers and boards are in view, then each later section's own control.
+   * 'none' once the page is past everything that has one.
+   */
+  barFace: BarFace = 'range';
+  /** The last face shown, kept while the bar slides away on 'none'. */
+  shownFace: Exclude<BarFace, 'none'> = 'range';
+  private scrollEl?: HTMLElement;
+  private scrollTick = 0;
+  private readonly onScroll = () => {
+    if (this.scrollTick) return;
+    this.scrollTick = requestAnimationFrame(() => {
+      this.scrollTick = 0;
+      this.pickBarFace();
+    });
+  };
 
   name: string;
   displayName: string;
@@ -225,6 +250,11 @@ export class AoPage implements AfterViewInit, OnDestroy {
    */
   detailsOnly = false;
   guest = false;
+  /**
+   * We know who this is. False until we're sure, so what's only for a PAX
+   * (Kotter, the way to the stats) appears once and never has to be pulled.
+   */
+  known = false;
 
   constructor(
       public readonly utilService: UtilService,
@@ -260,6 +290,7 @@ export class AoPage implements AfterViewInit, OnDestroy {
   private async pickView() {
     const known = await this.audience.isKnown();
     this.guest = !known;
+    this.known = known;
     this.detailsOnly = this.oneAo && !known && this.audience.installed;
     const asked = this.route.snapshot.data?.['view'] === 'details';
     this.view = this.oneAo && (asked || this.detailsOnly) ? 'details' : 'stats';
@@ -420,10 +451,63 @@ export class AoPage implements AfterViewInit, OnDestroy {
       this.zone.run(() => this.headGone = !entry.isIntersecting);
     });
     this.headWatch.observe(head);
+    this.watchScroll();
+  }
+
+  /** Follows the scroll, outside Angular: it only speaks up on a change. */
+  private async watchScroll() {
+    const content = this.content?.nativeElement as any;
+    if (!content) return;
+    // the element may not have grown its methods yet this early
+    await content.componentOnReady?.();
+    if (!content.getScrollElement) return;
+    this.scrollEl = await content.getScrollElement();
+    this.zone.runOutsideAngular(
+        () => this.scrollEl?.addEventListener(
+            'scroll', this.onScroll, {passive: true}));
+  }
+
+  /**
+   * The bar belongs to the last marked section whose top has reached it.
+   * Sections are marked in the template with data-zone.
+   */
+  private pickBarFace() {
+    const scroller = this.scrollEl;
+    if (!scroller) return;
+    // the bar's own bottom edge, give or take: where one section takes over
+    const line = scroller.getBoundingClientRect().top + 76;
+    let face: BarFace = 'range';
+    // the scroller lives in ion-content's shadow; the sections are slotted
+    // into the element itself
+    const host = this.content?.nativeElement ?? scroller;
+    host.querySelectorAll<HTMLElement>('[data-zone]').forEach(el => {
+      if (!el.offsetParent) return;
+      if (el.getBoundingClientRect().top <= line) {
+        face = el.dataset['zone'] as BarFace;
+      }
+    });
+    if (face === this.barFace) return;
+    this.zone.run(() => {
+      this.barFace = face;
+      if (face !== 'none') this.shownFace = face;
+    });
+  }
+
+  /** Where a face sits: in the bar, pushed out above, or waiting below. */
+  faceState(face: Exclude<BarFace, 'none'>): string {
+    const at = BAR_FACES.indexOf(face), on = BAR_FACES.indexOf(this.shownFace);
+    return at === on ? 'on' : at < on ? 'above' : 'below';
+  }
+
+  get barFaceLabel(): string {
+    return this.shownFace === 'range' ? 'Date range' :
+        this.shownFace === 'momentum' ? 'Momentum weeks' : 'Attendance year';
   }
 
   ngOnDestroy() {
     this.headWatch?.disconnect();
+    this.scrollEl?.removeEventListener('scroll', this.onScroll);
+    if (this.scrollTick) cancelAnimationFrame(this.scrollTick);
   }
 
   async ionViewDidEnter() {

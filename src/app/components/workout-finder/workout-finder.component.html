@@ -178,6 +178,9 @@
           </map-marker>
           <map-marker *ngIf="origin && mePin" [position]="origin" [options]="mePin"></map-marker>
         </google-map>
+        <a class="map-full" *ngIf="canOpenMap" routerLink="/map" aria-label="Open the full map" title="Open the full map">
+          <ion-icon name="expand-outline" aria-hidden="true"></ion-icon>
+        </a>
       </section>
 
       <!-- not asked yet: say what sharing gets him -->

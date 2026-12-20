@@ -273,6 +273,18 @@
   &.none {
     color: var(--dim);
   }
+
+  // the man leading, face first
+  &.who {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 500;
+
+    app-pax-avatar {
+      flex: none;
+    }
+  }
 }
 
 // ── where it is ──────────────────────────────────────────────────────────

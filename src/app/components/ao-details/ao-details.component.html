@@ -67,7 +67,10 @@
         <h2 id="ao-later">Coming up here</h2>
         <div class="row" *ngFor="let u of later">
           <span class="row-main">{{ u.dateLabel }} <small>{{ u.bd.time }}</small></span>
-          <span class="row-side" *ngIf="u.bd.q">{{ utilService.normalizeName(u.bd.q) }}</span>
+          <span class="row-side who" *ngIf="u.bd.q">
+            <app-pax-avatar [name]="u.bd.q" [size]="28"></app-pax-avatar>
+            {{ utilService.normalizeName(u.bd.q) }}
+          </span>
           <span class="row-side none" *ngIf="!u.bd.q">Leader to be decided</span>
         </div>
       </section>
