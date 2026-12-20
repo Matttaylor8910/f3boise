@@ -44,6 +44,11 @@ export class PreblastHcService {
     return hcs;
   }
 
+  /** Drop a day's remembered HCs, after one was made or taken back. */
+  forget(date: string): void {
+    this.cache.delete(date);
+  }
+
   /** The HC names for one AO on a date, in a stable order. */
   async getHcsForAo(date: string, aoKey: string): Promise<string[]> {
     const hcs = await this.getHcs(date);

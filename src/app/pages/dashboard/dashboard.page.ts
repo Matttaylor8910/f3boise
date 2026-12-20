@@ -393,6 +393,19 @@ export class DashboardPage implements OnInit, OnDestroy {
     if (changed) await this.loadOpenSlots();
   }
 
+  /**
+   * A PAX took a Q or changed his HC on an upcoming beatdown. The cards
+   * show it already; the open-Q counts and the open slots catch up here,
+   * without rebuilding the cards under his thumb.
+   */
+  onCommit() {
+    for (const group of [...this.upcomingGroups, ...this.upcomingMineGroups]) {
+      group.open = group.slots.reduce(
+          (sum, slot) => sum + slot.bds.filter(bd => !bd.q).length, 0);
+    }
+    this.loadOpenSlots();
+  }
+
   /** The phone sign-in page, and back here afterwards. */
   async signIn() {
     await goToSignIn(this.router);

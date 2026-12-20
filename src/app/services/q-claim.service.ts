@@ -6,25 +6,36 @@ import {firstValueFrom} from 'rxjs';
 
 import {openSlack} from '../util/slack';
 
+import {BeatdownPlanService} from './beatdown-plan.service';
 import {CurrentPaxService} from './current-pax.service';
-import {QService} from './q.service';
 
 /** One beatdown on the line up. */
 export interface QSlot {
   /** The AO as the backend spells it: a line up entry's `key`. */
-  key: string;
+  key?: string;
   /** The AO's display name, e.g. "Camel's Back". */
   ao: string;
   /** Backblast AO name (lowercase): the AO page route and Slack key. */
   route: string;
   /** YYYY-MM-DD */
   date: string;
+  /** The beatdown's start as "HH:mm:ss", when known. */
+  start?: string;
 }
+
+/** How an attempt to take a Q ended. */
+export type TakeOutcome =
+    /** He has it. */
+    'taken'|
+    /** The line up refused: most likely someone beat him to it. */
+    'refused'|
+    /** He backed out, or has to sign in or use Slack first. */
+    'none';
 
 /**
  * Taking a Q, and giving one back, from anywhere in the app that shows an
  * open slot. It asks first, writes to the line up Slack's Q sheet reads
- * from, and says how it went.
+ * from and to the beatdown's F3 Nation event, and says how it went.
  *
  * Only a PAX who is really signed in gets to: one who merely picked his name
  * from the roster is sent to sign in, since this writes under his name.
@@ -33,7 +44,7 @@ export interface QSlot {
 export class QClaimService {
   constructor(
       private readonly currentPax: CurrentPaxService,
-      private readonly qService: QService,
+      private readonly plan: BeatdownPlanService,
       private readonly alertController: AlertController,
       private readonly toastController: ToastController,
       private readonly router: Router,
@@ -44,36 +55,40 @@ export class QClaimService {
    * @returns Whether the line up changed
    */
   async take(slot: QSlot): Promise<boolean> {
+    return (await this.takeFor(slot)) !== 'none';
+  }
+
+  /** Sign the viewer up as the Q, and say how it ended. */
+  async takeFor(slot: QSlot): Promise<TakeOutcome> {
     const current = await firstValueFrom(this.currentPax.current$);
     if (current?.source !== 'auth') {
       await this.router.navigate(
           ['/sign-in'], {queryParams: {next: this.router.url}});
-      return false;
+      return 'none';
     }
-    const slackId = current.pax.id;
-    if (!slackId) {
+    if (!current.pax.id) {
       // The line up knows a Q by his Slack account, for now
       await this.offerSlack(slot);
-      return false;
+      return 'none';
     }
 
     const when = moment(slot.date).format('dddd, MMMM D');
     const go = await this.confirm(
         'Take the Q?', `${slot.ao} on ${when}. You'll be on the Q sheet.`,
         'Take it');
-    if (!go) return false;
+    if (!go) return 'none';
 
     try {
-      await this.qService.signUp(slot.key, slot.date, slackId);
+      await this.plan.act(slot.route, slot.date, 'takeQ', slot.start);
     } catch (error) {
       await this.toast(this.reason(error, 'Couldn\'t sign you up.'), 'danger');
       // most likely someone beat him to it: the caller should re-read
-      return true;
+      return 'refused';
     }
     await this.toast(
         `You have the Q at ${slot.ao} on ${moment(slot.date).format('ddd, MMM D')}.`,
         'success');
-    return true;
+    return 'taken';
   }
 
   /**
@@ -92,7 +107,7 @@ export class QClaimService {
     if (!go) return false;
 
     try {
-      await this.qService.release(slot.key, slot.date);
+      await this.plan.act(slot.route, slot.date, 'dropQ', slot.start);
     } catch (error) {
       await this.toast(this.reason(error, 'Couldn\'t change the line up.'), 'danger');
       return false;
@@ -131,14 +146,16 @@ export class QClaimService {
   }
 
   /** The server's own words when it gave any, e.g. "Spot already taken". */
-  private reason(error: unknown, fallback: string): string {
+  reason(error: unknown, fallback: string): string {
     const e = error as {error?: {message?: string}, status?: number, message?: string};
     if (e?.error?.message) return e.error.message;
     if (e?.status === 0) return 'No connection. Check your network and try again.';
-    return e instanceof Error && e.message ? e.message : fallback;
+    // a function that fell over says only "internal"
+    const said = e instanceof Error ? e.message : '';
+    return said && said.toLowerCase() !== 'internal' ? said : fallback;
   }
 
-  private async toast(message: string, color: string): Promise<void> {
+  async toast(message: string, color: string): Promise<void> {
     const toast = await this.toastController.create(
         {message, color, duration: 3500, position: 'top'});
     await toast.present();

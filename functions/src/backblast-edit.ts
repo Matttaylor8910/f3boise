@@ -24,7 +24,7 @@ const MAX_NAME = 40;
 const MAX_PAX = 400;
 
 /** The stats server's AO names, and the channel name it parses each from. */
-const STINGER_AO: Record<string, string> = {
+export const STINGER_AO: Record<string, string> = {
   Backyard: "backyard", Bellagio: "bellagio", BlackCanyon: "black-canyon",
   BlackDiamond: "black-diamond", BlackOps: "black-ops", Bleach: "bleach",
   CamelsBack: "camels-back", Coop: "coop", DarkStride: "dark-stride",

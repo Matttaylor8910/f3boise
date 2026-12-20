@@ -463,8 +463,10 @@
                 <a routerLink="/pax/{{ bd.q.toLowerCase() }}">{{ utilService.normalizeName(bd.q) }}</a>
               </span>
             </span>
-            <app-slack-link *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
-            <app-hc-list [names]="bd.hcs" [q]="bd.q"></app-hc-list>
+            <span class="bd-acts">
+              <app-hc-list [names]="bd.hcs" [q]="bd.q"></app-hc-list>
+              <app-bd-commit [bd]="bd" (changed)="onCommit()"></app-bd-commit>
+            </span>
           </div>
           <p class="ms-due" *ngFor="let m of bd.milestones">
             <ion-icon name="ribbon" aria-hidden="true"></ion-icon>

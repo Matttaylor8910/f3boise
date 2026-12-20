@@ -293,6 +293,7 @@ button:focus-visible {
 
 .bd-who {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -302,8 +303,13 @@ button:focus-visible {
     flex: none;
   }
 
-  app-slack-link {
-    margin: -4px 0;
+  .bd-acts {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    --hc-stack-gap: 0;
   }
 }
 

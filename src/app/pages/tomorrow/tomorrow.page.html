@@ -103,7 +103,7 @@
               </div>
               <div class="bd-acts">
                 <app-hc-list [names]="bd.hcs" [q]="bd.q" [max]="2"></app-hc-list>
-                <app-slack-link *ngIf="!bd.q" [ao]="bd.route" label="Claim the Q"></app-slack-link>
+                <app-bd-commit [bd]="bd" (changed)="onCommit()"></app-bd-commit>
               </div>
             </div>
             <p class="ms-due" *ngFor="let m of bd.milestones">

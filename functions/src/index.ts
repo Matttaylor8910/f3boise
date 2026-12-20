@@ -194,3 +194,4 @@ export {eventsFeed} from "./events-feed";
 export {postEventsDigest, postNewEvent} from "./events-slack";
 export {syncNationBackblasts} from "./nation-sync";
 export {editBackblastPax} from "./backblast-edit";
+export {beatdownPlan, beatdownPreblasts} from "./beatdown-plan";

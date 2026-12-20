@@ -1,0 +1,23 @@
+<button
+  type="button"
+  class="commit take"
+  *ngIf="!bd.q"
+  [disabled]="busy"
+  [attr.aria-label]="'Take the Q at ' + bd.ao + ' ' + when"
+  (click)="takeQ($event)">
+  Take the Q
+</button>
+<button
+  type="button"
+  class="commit hc"
+  *ngIf="showHc"
+  [class.on]="hcd"
+  [class.busy]="busy"
+  [disabled]="busy"
+  [attr.aria-pressed]="hcd"
+  [attr.aria-label]="hcd ? 'You HC\'d for ' + bd.ao + '. Take it back' : 'HC for ' + bd.ao + ' ' + when"
+  [title]="hcd ? 'Take your HC back' : 'Commit to posting. It shows on the preblast in Slack.'"
+  (click)="toggleHc($event)">
+  <ion-icon [name]="hcd ? 'checkmark' : 'add'" aria-hidden="true"></ion-icon>
+  <span>{{ hcd ? 'HC’d' : 'HC' }}</span>
+</button>

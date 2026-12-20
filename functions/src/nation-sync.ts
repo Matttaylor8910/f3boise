@@ -39,6 +39,15 @@ const WINDOW_DAYS = 30;
 const RECHECK_DAYS = 3;
 const WORKERS = 4;
 const RUCK_EVENT_TYPE = 3;
+/** Other spellings of an AO, squashed, to the seed's. */
+const AO_ALIASES: Record<string, string> = {
+  libertypark: "otblibertypark",
+  gordonharrispark: "otbgordonharrispark",
+  ruckershipcanyon: "otbruckershipcanyon",
+  otbemmettgemisland: "emmettgemisland",
+  cynthiamann: "ironmann",
+  otbcynthiamann: "ironmann",
+};
 const RETIRED = /\b(old|decommissioned|deactivated)\b/i;
 const NOT_A_MAN = new RegExp(
   "deactivat|decommission|\\bold\\b|calendar|onedrive|sharepoint|" +
@@ -119,7 +128,7 @@ export interface SyncResult {
  * @param {string} name A name as a backblast spells it
  * @return {string} The name reduced to lowercase letters and digits
  */
-function nameKey(name: string): string {
+export function nameKey(name: string): string {
   return (name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
@@ -343,6 +352,53 @@ class Sync {
       this.lookups.set(key, lookup);
     }
     return lookup;
+  }
+
+  /**
+   * The Nation AO for any spelling of a Boise AO's name.
+   * @param {string} name "war horse", "WarHorse", "warhorse"
+   * @return {{key: string, ao: SeedAo}|null} The seed's name for it and the
+   *     AO, or null when it isn't a Boise AO
+   */
+  aoFor(name: string): {key: string; ao: SeedAo} | null {
+    const squashed = nameKey(name);
+    const wanted = AO_ALIASES[squashed] ?? squashed;
+    for (const [key, ao] of Object.entries(this.seed.aos)) {
+      if (nameKey(key) === wanted) return {key, ao};
+    }
+    return null;
+  }
+
+  /**
+   * Call the Nation API from outside a sync.
+   * @param {string} method GET, POST and so on
+   * @param {string} path The path under /v1
+   * @param {Record<string, Json>} query Query values
+   * @param {Json} body The JSON body, if any
+   * @return {Promise<{status: number, body: Json}>} What came back
+   */
+  call(
+    method: string, path: string, query: Record<string, Json> = {},
+    body?: Json): Promise<{status: number; body: Json}> {
+    return this.nation(method, path, query, body);
+  }
+
+  /**
+   * A man's Nation user id, found or made from his Slack roster email.
+   * @param {string} name His F3 name
+   * @param {number} regionId The region to call home if he is new
+   * @return {Promise<number|null>} His id, or null when nobody is sure
+   */
+  userId(name: string, regionId: number): Promise<number | null> {
+    return this.resolve(name, regionId);
+  }
+
+  /**
+   * Name to Nation id pairs worked out since this began.
+   * @return {Record<string, number>} The pairs
+   */
+  learnedNow(): Record<string, number> {
+    return this.result.learned;
   }
 
   /**
@@ -596,6 +652,20 @@ class Sync {
     await pool(tasks, WORKERS);
     return this.result;
   }
+}
+
+/** The Nation API and the Boise to Nation maps, for one-off writes. */
+export type NationSession = Pick<
+  Sync, "aoFor" | "call" | "userId" | "learnedNow">;
+
+/**
+ * Open the Nation API with the seed's AO and user maps loaded.
+ * @param {SyncOptions} options The key, whether to write, and what earlier
+ *     runs learned
+ * @return {NationSession} The session
+ */
+export function nationSession(options: SyncOptions): NationSession {
+  return new Sync(options);
 }
 
 /**

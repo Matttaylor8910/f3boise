@@ -191,6 +191,12 @@ export class TomorrowPage implements OnInit, OnDestroy {
   }
 
   /** PAX HC right up until the beatdown, so this is run on every return. */
+  /** A PAX took a Q or changed his HC on one of the cards. */
+  onCommit() {
+    this.openCount = this.all.filter(bd => !bd.q).length;
+    this.buildGroups();
+  }
+
   private async refreshHcs() {
     await this.upcomingBdService.fillHcs(this.all);
     // the summary counts HCs, so refresh it

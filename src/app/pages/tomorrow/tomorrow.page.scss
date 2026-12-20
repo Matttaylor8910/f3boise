@@ -198,11 +198,15 @@
   }
 }
 
+// The Q on the left, who's in and what the viewer can do on the right; in a
+// narrow card the right side drops to a line of its own before the Q's name
+// would be cut short.
 .bd-bottom {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px 10px;
   margin-top: auto;
   min-height: 36px;
 }
@@ -212,6 +216,7 @@
   flex: none;
   align-items: center;
   gap: 8px;
+  margin-left: auto;
 }
 
 .bd-q {

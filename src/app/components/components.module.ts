@@ -28,6 +28,7 @@ import {HcPopoverComponent} from './hc-popover/hc-popover.component';
 import {HeaderComponent} from './header/header.component';
 import {LogProgressModalComponent} from './log-progress-modal/log-progress-modal.component';
 import {LoginModalComponent} from './login-modal/login-modal.component';
+import {BdCommitComponent} from './bd-commit/bd-commit.component';
 import {EditPaxModalComponent} from './edit-pax-modal/edit-pax-modal.component';
 import {MilestoneModalComponent} from './milestone-modal/milestone-modal.component';
 import {PhoneVerifyComponent} from './phone-verify/phone-verify.component';
@@ -87,6 +88,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     HeaderComponent,
     LoginModalComponent,
     EditPaxModalComponent,
+    BdCommitComponent,
     MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
@@ -153,6 +155,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     HeaderComponent,
     LoginModalComponent,
     EditPaxModalComponent,
+    BdCommitComponent,
     MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
