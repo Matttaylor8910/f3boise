@@ -43,7 +43,7 @@ export class BackblastDetailPage implements OnInit {
   moleskine: SafeHtml = '';
   title = '';
   dateLabel = '';
-  /** Everyone who posted, Qs first. */
+  /** Everyone who posted: Qs, then FNGs, then the rest, each A to Z. */
   people: Person[] = [];
   /** PAX who crossed a century of beatdowns at this one. */
   milestones: PaxMilestone[] = [];
@@ -129,7 +129,12 @@ export class BackblastDetailPage implements OnInit {
       seen.add(key);
       people.push({name, isQ: qs.has(key), isFng: fngs.has(key)});
     }
-    this.people = people;
+    // Qs, then FNGs, then everyone else; A to Z within each
+    const rank = (p: Person) => p.isQ ? 0 : p.isFng ? 1 : 2;
+    const shown = (p: Person) => this.utilService.normalizeName(p.name);
+    this.people = people.sort(
+        (a, b) => rank(a) - rank(b) ||
+            shown(a).localeCompare(shown(b), undefined, {sensitivity: 'base'}));
   }
 
   /** The celebration sheet for a century crossed at this beatdown. */
