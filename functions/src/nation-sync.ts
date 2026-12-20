@@ -29,10 +29,10 @@ import {TIME_ZONE} from "./events-slack";
  *   firebase functions:secrets:set NATION_API_KEY --project f3-boise
  */
 
-const NATION_SECRET = "NATION_API_KEY";
+export const NATION_SECRET = "NATION_API_KEY";
 const NATION = "https://api.f3nation.com/v1";
 const STINGER = "https://f3-scraper-rs.fly.dev";
-const SYNC_COLLECTION = "nationSync";
+export const SYNC_COLLECTION = "nationSync";
 /** How far back a late or edited backblast is still picked up. */
 const WINDOW_DAYS = 30;
 /** Write-ups this recent are re-read every run, to catch a quick edit. */
@@ -532,6 +532,22 @@ class Sync {
   }
 
   /**
+   * Sync a single backblast, whatever its date.
+   * @param {string} id The Boise backblast id
+   * @return {Promise<SyncResult>} What was done
+   */
+  async runOne(id: string): Promise<SyncResult> {
+    const row: Row = await stinger("/back_blasts/single/" + id);
+    if (!row?.id) throw new Error(`No backblast ${id}`);
+    this.result.from = this.result.to = row.date;
+    this.result.inWindow = 1;
+    const ao = this.seed.aos[row.ao];
+    if (ao) await this.loadEvents(ao.regionId);
+    this.count(await this.one(row));
+    return this.result;
+  }
+
+  /**
    * Sync everything in the window.
    * @return {Promise<SyncResult>} What was done
    */
@@ -580,6 +596,18 @@ class Sync {
     await pool(tasks, WORKERS);
     return this.result;
   }
+}
+
+/**
+ * Bring one backblast's F3 Nation event up to date, however old it is.
+ * @param {SyncOptions} options The key, whether to write, and what earlier
+ *     runs learned
+ * @param {string} id The Boise backblast id
+ * @return {Promise<SyncResult>} What was done
+ */
+export function runNationSyncOne(
+  options: SyncOptions, id: string): Promise<SyncResult> {
+  return new Sync(options).runOne(id);
 }
 
 /**

@@ -84,7 +84,13 @@
           </button>
         </div>
 
-        <h2 class="eyebrow list-label">PAX ({{ backblast.pax.length }})</h2>
+        <div class="list-head">
+          <h2 class="eyebrow list-label">PAX ({{ backblast.pax.length }})</h2>
+          <button type="button" class="edit-pax" *ngIf="canEdit" (click)="openEdit()">
+            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+            Edit
+          </button>
+        </div>
         <ul class="people">
           <li *ngFor="let person of people; trackBy: trackByName">
             <a class="person" routerLink="/pax/{{ person.name }}">

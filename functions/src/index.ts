@@ -193,3 +193,4 @@ export {scanEventImage} from "./event-scan";
 export {eventsFeed} from "./events-feed";
 export {postEventsDigest, postNewEvent} from "./events-slack";
 export {syncNationBackblasts} from "./nation-sync";
+export {editBackblastPax} from "./backblast-edit";

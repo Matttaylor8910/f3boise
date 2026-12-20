@@ -1,11 +1,24 @@
 import {Injectable} from '@angular/core';
+import {AngularFireFunctions} from '@angular/fire/compat/functions';
 import {Router} from '@angular/router';
+import {firstValueFrom} from 'rxjs';
 import {Backblast, BBType} from 'types';
 
 import {BASE_URL, CANYON_AOS, CITY_OF_TREES_AOS, HIGH_DESERT_AOS, REGION, SETTLERS_AOS} from '../../../constants';
 
 import {HttpService} from './http.service';
 import {UtilService} from './util.service';
+
+/** What the server sends back after an admin edits a backblast's PAX. */
+export interface PaxEditResult {
+  qs: string[];
+  pax: string[];
+  /** What happened in F3 Nation: saved, created, unchanged, skipped, failed. */
+  nation: string;
+  nationNote: string;
+  /** Names F3 Nation has no account for, left off its attendance. */
+  unmatched: string[];
+}
 
 @Injectable({providedIn: 'root'})
 export class BackblastService {
@@ -16,6 +29,7 @@ export class BackblastService {
       private readonly http: HttpService,
       private readonly utilService: UtilService,
       private readonly router: Router,
+      private readonly functions: AngularFireFunctions,
   ) {
     this.loadAllData(BBType.BACKBLAST);
     this.loadAllData(BBType.DOUBLEDOWN);
@@ -77,6 +91,25 @@ export class BackblastService {
         return pax.toLowerCase() === name.toLowerCase();
       });
     });
+  }
+
+  /**
+   * Admins only: replace a backblast's Qs and PAX. Saves to the stats server
+   * and F3 Nation, and rejects with the server's own words when it can't.
+   */
+  async editPax(id: string, qs: string[], pax: string[]):
+      Promise<PaxEditResult> {
+    const result = await firstValueFrom(
+        this.functions.httpsCallable<
+            {id: string, qs: string[], pax: string[]},
+            PaxEditResult>('editBackblastPax')({id, qs, pax}));
+    // the lists already in memory would otherwise show the old roll call
+    const cached = this.allBackblasts?.find(bb => bb.id === id);
+    if (cached) {
+      cached.qs = result.qs;
+      cached.pax = result.pax;
+    }
+    return result;
   }
 
   async getBackblast(id: string): Promise<Backblast> {

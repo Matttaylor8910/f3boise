@@ -1,0 +1,102 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <div class="ep-heading">
+      <h1>Edit PAX</h1>
+      <p>{{ heading }}</p>
+    </div>
+    <ion-buttons slot="end">
+      <ion-button (click)="close()" aria-label="Close" [disabled]="saving">
+        <ion-icon slot="icon-only" name="close" aria-hidden="true"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="ep-add">
+    <label class="ep-search">
+      <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
+      <input
+        type="text"
+        [(ngModel)]="query"
+        (input)="search()"
+        (keydown.enter)="addFirst()"
+        placeholder="Add a man by F3 name"
+        aria-label="Add a man by F3 name"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [disabled]="saving"
+      />
+    </label>
+
+    <ul class="ep-suggestions" *ngIf="suggestions.length > 0">
+      <li *ngFor="let pick of suggestions">
+        <button type="button" class="ep-pick" (click)="add(pick)">
+          <app-pax-avatar [name]="pick.name" [size]="28"></app-pax-avatar>
+          <span class="ep-name">{{ pick.shown }}</span>
+          <span class="ep-note" *ngIf="pick.offRoster">Not on Slack · add anyway</span>
+          <ion-icon name="add" aria-hidden="true"></ion-icon>
+        </button>
+      </li>
+    </ul>
+    <p class="ep-hint" *ngIf="alreadyHere as there">
+      {{ there.shown }} is already on the list{{ there.removed ? ', taken off. Use Undo below.' : '.' }}
+    </p>
+  </div>
+
+  <h2 class="eyebrow ep-label">PAX ({{ count }})</h2>
+  <ul class="ep-list">
+    <li
+      *ngFor="let entry of entries; trackBy: trackByName"
+      class="ep-row"
+      [class.removed]="entry.removed"
+      [class.added]="!entry.wasHere"
+    >
+      <app-pax-avatar [name]="entry.name" [size]="32"></app-pax-avatar>
+      <span class="ep-name">{{ entry.shown }}</span>
+      <span class="badge green" *ngIf="entry.isFng">FNG</span>
+      <span class="badge ep-new" *ngIf="!entry.wasHere">New</span>
+
+      <ng-container *ngIf="!entry.removed; else undo">
+        <button
+          type="button"
+          class="ep-q"
+          [class.on]="entry.isQ"
+          [attr.aria-pressed]="entry.isQ"
+          [attr.aria-label]="entry.shown + (entry.isQ ? ' led. Tap to make him PAX' : '. Tap to make him Q')"
+          (click)="toggleQ(entry)"
+          [disabled]="saving"
+        >Q</button>
+        <button
+          type="button"
+          class="ep-remove"
+          [attr.aria-label]="'Take ' + entry.shown + ' off'"
+          (click)="remove(entry)"
+          [disabled]="saving"
+        >
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
+      </ng-container>
+      <ng-template #undo>
+        <button type="button" class="ep-undo" (click)="restore(entry)" [disabled]="saving">Undo</button>
+      </ng-template>
+    </li>
+  </ul>
+</ion-content>
+
+<ion-footer class="ion-no-border">
+  <div class="ep-foot">
+    <p class="ep-error" *ngIf="error" role="alert">{{ error }}</p>
+    <div class="ep-actions">
+      <div class="ep-summary">
+        <span class="t" [class.warn]="!hasQ">{{ summary }}</span>
+        <span class="d">Saves to F3 Boise and F3 Nation</span>
+      </div>
+      <button type="button" class="ep-save" (click)="save()" [disabled]="!dirty || !hasQ || saving">
+        <ion-spinner name="crescent" *ngIf="saving"></ion-spinner>
+        <span>{{ saving ? 'Saving' : 'Save' }}</span>
+      </button>
+    </div>
+  </div>
+</ion-footer>

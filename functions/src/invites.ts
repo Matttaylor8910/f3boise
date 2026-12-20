@@ -27,7 +27,7 @@ const PAX_PHONES_COLLECTION = "paxPhones";
 const PENDING_ROLES_COLLECTION = "pendingRoleAssignments";
 const USER_PROFILES_COLLECTION = "userProfiles";
 const ROSTER_URL = "https://f3-scraper-rs.fly.dev/pax/all";
-const BOOTSTRAP_ADMIN = "taylor.matt777@gmail.com";
+export const BOOTSTRAP_ADMIN = "taylor.matt777@gmail.com";
 const MAX_NAME = 40;
 
 export interface RosterPax {
@@ -83,7 +83,7 @@ export async function fetchRoster(): Promise<RosterPax[]> {
  * @param {string} uid A user
  * @return {Promise<string[]>} The roles on his profile
  */
-async function rolesOf(uid: string): Promise<string[]> {
+export async function rolesOf(uid: string): Promise<string[]> {
   const snap = await admin.firestore()
     .collection(USER_PROFILES_COLLECTION).doc(uid).get();
   const roles = snap.data()?.["roles"];

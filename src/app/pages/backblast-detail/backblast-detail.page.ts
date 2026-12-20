@@ -1,11 +1,14 @@
-import {Component, NgZone, OnInit} from '@angular/core';
+import {Component, NgZone, OnDestroy, OnInit} from '@angular/core';
 import {DomSanitizer, SafeHtml} from '@angular/platform-browser';
 import {ActivatedRoute} from '@angular/router';
 import {marked} from 'marked';
 import * as moment from 'moment';
-import {ModalController} from '@ionic/angular';
+import {ModalController, ToastController} from '@ionic/angular';
+import {Subscription} from 'rxjs';
+import {EditPaxModalComponent} from 'src/app/components/edit-pax-modal/edit-pax-modal.component';
 import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
-import {BackblastService} from 'src/app/services/backblast.service';
+import {AdminCapabilityService} from 'src/app/services/admin-capability.service';
+import {BackblastService, PaxEditResult} from 'src/app/services/backblast.service';
 import {MilestoneService, PaxMilestone} from 'src/app/services/milestone.service';
 import {UtilService} from 'src/app/services/util.service';
 import {Backblast} from 'types';
@@ -32,9 +35,12 @@ const STORY_TIMEOUT_MS = 10000;
   templateUrl: './backblast-detail.page.html',
   styleUrls: ['./backblast-detail.page.scss'],
 })
-export class BackblastDetailPage implements OnInit {
+export class BackblastDetailPage implements OnInit, OnDestroy {
   id: string;
   backblast?: Backblast;
+  /** Admins may correct the roll call. */
+  canEdit = false;
+  private adminSub?: Subscription;
   /** Set when the backblast could not be fetched. */
   failed = false;
   /** Still waiting on the fetch that brings the moleskine. */
@@ -58,11 +64,16 @@ export class BackblastDetailPage implements OnInit {
       private readonly ngZone: NgZone,
       private readonly milestoneService: MilestoneService,
       private readonly modalController: ModalController,
+      private readonly toastController: ToastController,
+      private readonly adminCapability: AdminCapabilityService,
   ) {
     this.id = this.route.snapshot.params['id'];
   }
 
   ngOnInit() {
+    this.adminSub = this.adminCapability.capabilities$.subscribe(
+        caps => this.canEdit = caps.canEditArbitraryRoles);
+
     // The single fetch carries the moleskine, but it can hang on a backblast
     // the API won't serve alone. The full list has everything else, so the
     // roll call shows from whichever answers first.
@@ -135,6 +146,50 @@ export class BackblastDetailPage implements OnInit {
     this.people = people.sort(
         (a, b) => rank(a) - rank(b) ||
             shown(a).localeCompare(shown(b), undefined, {sensitivity: 'base'}));
+  }
+
+  ngOnDestroy() {
+    this.adminSub?.unsubscribe();
+  }
+
+  /** An admin adds or removes PAX, or changes who led. */
+  async openEdit() {
+    if (!this.backblast) return;
+    const modal = await this.modalController.create({
+      component: EditPaxModalComponent,
+      cssClass: 'edit-pax-modal',
+      componentProps: {backblast: this.backblast},
+      backdropDismiss: false,
+    });
+    await modal.present();
+    const {data, role} = await modal.onDidDismiss<PaxEditResult>();
+    if (role !== 'saved' || !data || !this.backblast) return;
+
+    this.backblast = {...this.backblast, qs: data.qs, pax: data.pax};
+    this.describe(this.backblast);
+    const toast = await this.toastController.create({
+      message: this.savedMessage(data),
+      duration: data.nation === 'failed' || data.nation === 'skipped' ?
+          8000 :
+          3500,
+      position: 'top',
+    });
+    await toast.present();
+  }
+
+  /** What to tell the admin once his edit is in. */
+  private savedMessage(result: PaxEditResult): string {
+    if (result.nation === 'failed' || result.nation === 'skipped') {
+      return `Saved to F3 Boise. F3 Nation wasn't updated: ${
+          result.nationNote || 'it will be retried within the hour'}`;
+    }
+    if (result.unmatched.length) {
+      const names = result.unmatched.join(', ');
+      return `Saved. F3 Nation has no account for ${
+          names}, so its attendance leaves ${
+          result.unmatched.length === 1 ? 'him' : 'them'} off.`;
+    }
+    return 'Saved to F3 Boise and F3 Nation.';
   }
 
   /** The celebration sheet for a century crossed at this beatdown. */

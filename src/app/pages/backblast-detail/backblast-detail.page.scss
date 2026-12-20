@@ -286,6 +286,40 @@
   margin: 22px 0 8px;
 }
 
+.list-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.edit-pax {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  ion-icon {
+    font-size: 14px;
+  }
+}
+
 .people {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
