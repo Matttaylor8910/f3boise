@@ -1,7 +1,7 @@
 <ion-content>
   <main class="si" [class.si--code]="step === 'code'">
     <!-- only looking around: back to what he was browsing -->
-    <button class="si-close" type="button" aria-label="Close and keep browsing" (click)="close()">
+    <button class="si-close" type="button" aria-label="Close and keep browsing" *ngIf="!welcome" (click)="close()">
       <ion-icon name="close" aria-hidden="true"></ion-icon>
     </button>
 
@@ -11,7 +11,8 @@
       <span class="si-ring si-ring--inner" aria-hidden="true"></span>
 
       <span class="si-mark" aria-hidden="true">F3</span>
-      <h1 class="si-title">Show up<br>in the gloom.</h1>
+      <p class="si-eyebrow" *ngIf="welcome">Welcome to F3</p>
+      <h1 class="si-title" [class.si-title--welcome]="welcome">Show up<br>in the gloom.</h1>
       <p class="si-sub">Free, peer-led workouts for men.</p>
 
       <form class="si-form" (ngSubmit)="send()" novalidate>
@@ -44,9 +45,17 @@
         </p>
       </form>
 
+      <!-- only looking: the workouts are open to any man, no account needed -->
       <footer class="si-foot">
-        <span>New here?</span>
-        <a routerLink="/tomorrow" [replaceUrl]="true">Find a workout near you</a>
+        <span class="si-or" aria-hidden="true">or</span>
+        <button class="si-browse" type="button" (click)="browse()" [disabled]="busy">
+          <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+          <span class="si-browse-text">
+            <strong>Find tomorrow's workout</strong>
+            <small>New here? No account needed.</small>
+          </span>
+          <ion-icon class="si-browse-go" name="chevron-forward" aria-hidden="true"></ion-icon>
+        </button>
       </footer>
     </ng-container>
 

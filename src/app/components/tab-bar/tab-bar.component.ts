@@ -2,7 +2,9 @@ import {Component, HostBinding, OnDestroy, OnInit} from '@angular/core';
 import {NavigationEnd, Router} from '@angular/router';
 import {filter, Subscription} from 'rxjs';
 import {CHROMELESS_PAGES} from 'src/app/config/static-pages';
+import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {SidebarService} from 'src/app/services/sidebar.service';
+import {isInstalledApp} from 'src/app/util/installed-app';
 
 interface Tab {
   label: string;
@@ -13,6 +15,39 @@ interface Tab {
   matches: string[];
   isActive: boolean;
 }
+
+/** A PAX's own page: what's on today, for him. */
+const TODAY_TAB: Tab = {
+  label: 'Today',
+  icon: 'sunny-outline',
+  activeIcon: 'sunny',
+  route: '/stats',
+  matches: ['/stats'],
+  isActive: false,
+};
+
+/**
+ * What a guest in the installed app gets in its place: his Today page isn't
+ * his until he signs in, and finding a workout is what he came for.
+ */
+const FIND_TAB: Tab = {
+  label: 'Find',
+  icon: 'navigate-outline',
+  activeIcon: 'navigate',
+  route: '/find',
+  matches: ['/find'],
+  isActive: false,
+};
+
+/** The way in, for a guest who already posts. */
+const SIGN_IN_TAB: Tab = {
+  label: 'Sign in',
+  icon: 'person-circle-outline',
+  activeIcon: 'person-circle',
+  route: '/sign-in',
+  matches: ['/sign-in'],
+  isActive: false,
+};
 
 /**
  * Bottom tab bar shown on phones in place of digging through the side menu.
@@ -27,21 +62,15 @@ interface Tab {
 export class TabBarComponent implements OnInit, OnDestroy {
   visible = false;
 
-  tabs: Tab[] = [
-    {
-      label: 'Today',
-      icon: 'sunny-outline',
-      activeIcon: 'sunny',
-      route: '/stats',
-      matches: ['/stats'],
-      isActive: false,
-    },
+  /** What a PAX gets. */
+  private readonly paxTabs: Tab[] = [
+    TODAY_TAB,
     {
       label: 'Workouts',
       icon: 'location-outline',
       activeIcon: 'location',
       route: '/tomorrow',
-      matches: ['/tomorrow', '/q-line-up', '/map'],
+      matches: ['/tomorrow', '/q-line-up', '/map', '/find'],
       isActive: false,
     },
     {
@@ -61,6 +90,19 @@ export class TabBarComponent implements OnInit, OnDestroy {
       isActive: false,
     },
   ];
+
+  /**
+   * What a guest in the installed app gets: finding a workout, what's on,
+   * and the way in. The Q line up and the stats mean nothing to a man who
+   * hasn't posted yet (they are still under More).
+   */
+  private readonly guestTabs: Tab[] = [
+    FIND_TAB,
+    this.paxTabs.find(tab => tab.route === '/calendar')!,
+    SIGN_IN_TAB,
+  ];
+
+  tabs: Tab[] = this.paxTabs;
 
   /** The side menu is open (the More tab opened it, or the toolbar did). */
   menuOpen = false;
@@ -84,14 +126,24 @@ export class TabBarComponent implements OnInit, OnDestroy {
 
   private routerSubscription?: Subscription;
   private menuSubscription?: Subscription;
+  private paxSubscription?: Subscription;
   private resizeListener?: () => void;
 
   constructor(
       private readonly router: Router,
       private readonly sidebarService: SidebarService,
+      private readonly currentPaxService: CurrentPaxService,
   ) {}
 
   ngOnInit() {
+    if (isInstalledApp()) {
+      this.paxSubscription = this.currentPaxService.pax$.subscribe(pax => {
+        const tabs = pax ? this.paxTabs : this.guestTabs;
+        if (this.tabs === tabs) return;
+        this.tabs = tabs;
+        this.update();
+      });
+    }
     this.routerSubscription =
         this.router.events.pipe(filter(event => event instanceof NavigationEnd))
             .subscribe(() => this.update());
@@ -123,6 +175,7 @@ export class TabBarComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.routerSubscription?.unsubscribe();
     this.menuSubscription?.unsubscribe();
+    this.paxSubscription?.unsubscribe();
     if (this.resizeListener) {
       window.removeEventListener('resize', this.resizeListener);
       window.visualViewport?.removeEventListener('resize', this.resizeListener);
@@ -179,11 +232,15 @@ export class TabBarComponent implements OnInit, OnDestroy {
     this.measureRail();
 
     const lower = url.toLowerCase();
+    // the first tab that covers the page wins, so Find lights up alone
+    // when it is there and Workouts covers it when it isn't
+    let found = false;
     for (const tab of this.tabs) {
-      tab.isActive = tab.matches.some(prefix => {
+      tab.isActive = !found && tab.matches.some(prefix => {
         const dir = prefix.endsWith('/') ? prefix : prefix + '/';
         return lower === prefix || lower.startsWith(dir);
       });
+      found = found || tab.isActive;
     }
     this.elsewhere = !this.tabs.some(tab => tab.isActive);
   }

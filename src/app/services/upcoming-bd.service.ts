@@ -33,6 +33,8 @@ export interface UpcomingBd {
   start: string;
   address: string|null;
   icon: string;
+  /** "Bootcamp", "Ruck/Hike", "Running"... as the workout list has it. */
+  type: string;
   /** Co-Qs from the line up (lowercase); committed whether or not they HC. */
   coQs: string[];
   /**
@@ -277,6 +279,7 @@ export class UpcomingBdService {
       start: start ?? '',
       address: workout.address,
       icon: workout.icon,
+      type: workout.workout_type ?? '',
       coQs,
       hcs: [...coQs],
       milestones: [],

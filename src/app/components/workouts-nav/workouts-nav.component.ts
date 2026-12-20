@@ -9,8 +9,8 @@ interface WorkoutsView {
 }
 
 /**
- * Segment bar that ties the "where and when" pages together: tomorrow's
- * beatdowns, the Q line up and the AO map.
+ * Segment bar that ties the "where and when" pages together: the workouts
+ * near you, tomorrow's beatdowns, the Q line up and the AO map.
  *
  * Plain buttons rather than ion-segment: Ionic keeps visited pages alive in
  * the router outlet, and a segment on a cached page would hold on to
@@ -23,6 +23,7 @@ interface WorkoutsView {
 })
 export class WorkoutsNavComponent implements OnInit, OnDestroy {
   views: WorkoutsView[] = [
+    {label: 'Find', route: '/find', icon: 'navigate-outline'},
     {label: 'Tomorrow', route: '/tomorrow', icon: 'sunny-outline'},
     {label: 'Q Line Up', route: '/q-line-up', icon: 'calendar-outline'},
     {label: 'Map', route: '/map', icon: 'map-outline'},

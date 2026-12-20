@@ -1,6 +1,7 @@
 import {ChangeDetectorRef, Component} from '@angular/core';
 import {Router} from '@angular/router';
 import {AccountGateService, WELCOME_MS} from 'src/app/services/account-gate.service';
+import {AudienceService} from 'src/app/services/audience.service';
 import {UtilService} from 'src/app/services/util.service';
 import {formatPhone} from 'src/app/util/phone';
 
@@ -30,6 +31,7 @@ export class AccountGateComponent {
       private readonly router: Router,
       private readonly changes: ChangeDetectorRef,
       readonly utilService: UtilService,
+      private readonly audience: AudienceService,
   ) {}
 
   close(): void {
@@ -101,7 +103,8 @@ export class AccountGateComponent {
   /** Linked and in: on to the app. */
   async enter(): Promise<void> {
     this.gate.close();
-    if (this.router.url.startsWith('/sign-in')) {
+    const url = this.router.url;
+    if (url.startsWith('/sign-in') || url.startsWith('/welcome')) {
       await this.router.navigateByUrl('/stats', {replaceUrl: true});
     }
   }
@@ -109,14 +112,19 @@ export class AccountGateComponent {
   /** Back to the front door for another go with a number. */
   async signIn(): Promise<void> {
     await this.gate.leaveUnlinked();
-    if (!this.router.url.startsWith('/sign-in')) {
+    const url = this.router.url;
+    if (!url.startsWith('/sign-in') && !url.startsWith('/welcome')) {
       await this.router.navigateByUrl('/sign-in');
     }
   }
 
-  /** Not in yet, but the workouts are open to anyone. */
+  /**
+   * New, or not in yet: the workouts are open to any man, so on to the
+   * finder. He has been past the welcome screen now.
+   */
   async browse(): Promise<void> {
+    this.audience.markWelcomed();
     await this.gate.leaveUnlinked();
-    await this.router.navigateByUrl('/workouts', {replaceUrl: true});
+    await this.router.navigateByUrl('/find', {replaceUrl: true});
   }
 }

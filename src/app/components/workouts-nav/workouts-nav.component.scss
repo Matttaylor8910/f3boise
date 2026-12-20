@@ -1,4 +1,4 @@
-// The switcher between the three Workouts screens. It is placed twice on each
+// The switcher between the four Workouts screens. It is placed twice on each
 // page: in the toolbar, where it stretches across a phone, and with the class
 // "in-page" above the page heading, where it takes over once the sidebar is
 // showing and the toolbar has stepped aside.
@@ -58,7 +58,7 @@
   }
 }
 
-// on a phone the icons give way so three labels fit beside the menu button
+// on a phone the icons give way so four labels fit beside the menu button
 @media (max-width: 420px) {
   :host {
     padding: 0 4px;

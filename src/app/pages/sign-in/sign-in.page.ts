@@ -4,6 +4,7 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {PhoneVerifyComponent} from 'src/app/components/phone-verify/phone-verify.component';
 import {AccountGateService} from 'src/app/services/account-gate.service';
+import {AudienceService} from 'src/app/services/audience.service';
 import {AuthService} from 'src/app/services/auth.service';
 
 /** Where a PAX lands once he is in, unless he was on his way somewhere. */
@@ -23,6 +24,10 @@ const CODE_LENGTH = 6;
  *
  * `?next=/some/page` says where to go afterwards, for a PAX who was sent
  * here on his way to doing something that needs him signed in.
+ *
+ * At `/welcome` it is the first thing a new install shows: the same number
+ * and code, greeted as a welcome, with nothing to close back to and the way
+ * to the workout finder for a man who is only looking.
  */
 @Component({
   selector: 'app-sign-in',
@@ -35,6 +40,8 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
   codeFocused = false;
   /** The code checked out; finding his PAX record. */
   finishing = false;
+  /** Shown as the app's first screen, not on the way to something. */
+  readonly welcome = this.router.url.startsWith('/welcome');
 
   private readonly verifiedSubscription: Subscription;
 
@@ -44,6 +51,7 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
       private readonly router: Router,
       private readonly route: ActivatedRoute,
       private readonly location: Location,
+      private readonly audience: AudienceService,
   ) {
     super(authService);
     this.verifiedSubscription =
@@ -87,7 +95,7 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
    */
   @HostListener('document:keydown.escape')
   async close(): Promise<void> {
-    if (this.busy || this.finishing) return;
+    if (this.busy || this.finishing || this.welcome) return;
     // Angular numbers each navigation in the history entry: past the first,
     // there is a page of ours to go back to
     const cameFromApp = (window.history.state?.navigationId ?? 1) > 1;
@@ -96,6 +104,12 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
     } else {
       await this.router.navigateByUrl(HOME, {replaceUrl: true});
     }
+  }
+
+  /** Only looking: on to the workouts, and past this screen from now on. */
+  async browse(): Promise<void> {
+    this.audience.markWelcomed();
+    await this.router.navigateByUrl('/find', {replaceUrl: true});
   }
 
   /** Someone already signed in has no business on this page. */
@@ -121,7 +135,8 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
   }
 
   private async leave(): Promise<void> {
-    if (!this.router.url.startsWith('/sign-in')) return;
+    const url = this.router.url;
+    if (!url.startsWith('/sign-in') && !url.startsWith('/welcome')) return;
     await this.router.navigateByUrl(this.next, {replaceUrl: true});
   }
 }

@@ -349,6 +349,17 @@
     outline-offset: 2px;
   }
 
+  // second in line: the same shape, drawn rather than filled
+  &.gate-btn--line {
+    border: 1px solid var(--line-hover);
+    background: transparent;
+    color: var(--text);
+
+    &:hover:not(:disabled) {
+      background: var(--surface-sunken);
+    }
+  }
+
   &.gate-btn--quiet {
     height: 44px;
     margin-top: 8px;
@@ -360,6 +371,17 @@
       background: var(--surface-sunken);
     }
   }
+}
+
+// two ways on from an unknown number, the new man's first
+.gate-unknown .gate-card {
+  margin-top: 14px;
+}
+
+.gate-unknown .gate-new {
+  margin-top: 20px;
+  border-color: var(--accent-line);
+  background: var(--surface-featured);
 }
 
 @keyframes gate-in {

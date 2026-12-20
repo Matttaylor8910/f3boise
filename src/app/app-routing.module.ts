@@ -3,12 +3,12 @@ import {PreloadAllModules, RouterModule, Routes} from '@angular/router';
 
 import {AdminGuard} from './guards/admin.guard';
 import {LuckyGuard} from './guards/lucky.guard';
-import {NativeAppGuard} from './guards/native-app.guard';
+import {InstalledAppGuard} from './guards/installed-app.guard';
 
 const routes: Routes = [
   {
     path: '',
-    canActivate: [NativeAppGuard],
+    canActivate: [InstalledAppGuard],
     loadChildren: () =>
         import('./pages/home/home.module').then(m => m.HomePageModule)
   },
@@ -31,13 +31,13 @@ const routes: Routes = [
   },
   {
     path: 'fng',
-    canActivate: [NativeAppGuard],
+    canActivate: [InstalledAppGuard],
     loadChildren: () =>
         import('./pages/fng/fng.module').then(m => m.FNGPageModule)
   },
   {
     path: 'workouts',
-    canActivate: [NativeAppGuard],
+    canActivate: [InstalledAppGuard],
     loadChildren: () => import('./pages/workouts/workouts.module')
                             .then(m => m.WorkoutsPageModule)
   },
@@ -119,6 +119,7 @@ const routes: Routes = [
   },
   {
     path: 'stats',
+    canActivate: [InstalledAppGuard],
     loadChildren: () => import('./pages/dashboard/dashboard.module')
                             .then(m => m.DashboardPageModule)
   },
@@ -136,6 +137,18 @@ const routes: Routes = [
     path: 'invite',
     loadChildren: () =>
         import('./pages/invite/invite.module').then(m => m.InvitePageModule)
+  },
+  {
+    path: 'find',
+    loadChildren: () =>
+        import('./pages/find/find.module').then(m => m.FindPageModule)
+  },
+  // the sign-in page as the first thing a new install shows
+  {
+    path: 'welcome',
+    canActivate: [InstalledAppGuard],
+    loadChildren: () =>
+        import('./pages/sign-in/sign-in.module').then(m => m.SignInPageModule)
   },
   {
     path: 'sign-in',

@@ -1,5 +1,5 @@
-import {Capacitor} from '@capacitor/core';
-import {MARKETING_ROUTES} from 'src/app/guards/native-app.guard';
+import {MARKETING_ROUTES} from 'src/app/guards/installed-app.guard';
+import {isInstalledApp} from 'src/app/util/installed-app';
 import {Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {NavigationEnd, NavigationExtras, Router} from '@angular/router';
 import {ToastController} from '@ionic/angular';
@@ -85,7 +85,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
       route: '/tomorrow',
       icon: 'location-outline',
       activeIcon: 'location',
-      matches: ['/tomorrow', '/q-line-up', '/map'],
+      matches: ['/tomorrow', '/q-line-up', '/map', '/find'],
       isActive: false,
     },
     {
@@ -248,7 +248,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
 
   ngOnInit() {
     // the installed app leaves the website's marketing pages out
-    if (Capacitor.isNativePlatform()) {
+    if (isInstalledApp()) {
       for (const group of this.groups) {
         group.items = group.items.filter(
             item => !MARKETING_ROUTES.includes(item.route));
