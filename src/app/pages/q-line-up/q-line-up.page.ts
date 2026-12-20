@@ -340,24 +340,41 @@ export class QLineUpPage implements OnInit, OnDestroy {
     }
   }
 
-  /** The viewer's own Q: back on the sheet for someone else. */
+  /**
+   * The viewer's own Q: one tap and it's back on the sheet for someone
+   * else. The slot shows as open at once; if the line up refuses, his Q is
+   * put back as it was.
+   */
   async release(row: AoRow, cell: Cell) {
-    const changed = await this.qClaim.release(this.slotFor(row, cell));
-    if (!changed) return;
-    this.cache.clear();
-    if (this.mineMode) {
-      this.mineRows = this.mineRows.filter(item => item.cell !== cell);
-      this.buildDayRows();
-      // the week behind the list has that slot too
-      this.loadWeek(true);
+    if (!cell.canRelease) return;
+    const before = {state: cell.state, qs: cell.qs, soon: cell.soon};
+    const mineBefore = this.mineRows;
+    const changed =
+        await this.qClaim.release(this.slotFor(row, cell), () => {
+          const daysOut =
+              moment(cell.date).diff(moment().startOf('day'), 'days');
+          cell.state = 'open';
+          cell.qs = [];
+          cell.soon = daysOut >= 0 && daysOut <= WARNING_DAYS;
+          this.mineRows = this.mineRows.filter(item => item.cell !== cell);
+          this.markMine();
+          this.applyFilter();
+        });
+    if (!changed) {
+      Object.assign(cell, before);
+      this.mineRows = mineBefore;
+      this.markMine();
+      // "My Qs" rows sit outside the week, so markMine doesn't reach them
+      if (before.state === 'taken') {
+        cell.mine = true;
+        cell.canRelease = true;
+      }
+      this.applyFilter();
       return;
     }
-    const daysOut = moment(cell.date).diff(moment().startOf('day'), 'days');
-    cell.state = 'open';
-    cell.qs = [];
-    cell.soon = daysOut >= 0 && daysOut <= WARNING_DAYS;
-    this.markMine();
-    this.applyFilter();
+    this.cache.clear();
+    // the week behind "My Qs" has that slot too
+    if (this.mineMode) this.loadWeek(true);
   }
 
   private slotFor(row: AoRow, cell: Cell) {

@@ -35,8 +35,8 @@ export type TakeOutcome =
 /**
  * Taking a Q, and giving one back, from anywhere in the app that shows an
  * open slot. It writes to the line up Slack's Q sheet reads from and to
- * the beatdown's F3 Nation event, and says how it went. Taking is one tap;
- * giving one back asks first.
+ * the beatdown's F3 Nation event, and says how it went. Taking one and
+ * giving one back are each a single tap, undone by the other.
  *
  * Only a PAX who is really signed in gets to: one who merely picked his name
  * from the roster is sent to sign in, since this writes under his name.
@@ -63,7 +63,7 @@ export class QClaimService {
    * Sign the viewer up as the Q on one tap, and say how it ended.
    *
    * There is no "are you sure": a Q taken by mistake is one tap from given
-   * back. `onTaking` runs as soon as he is known to be able to, before the
+   * back, and one given back by mistake is one tap from taken again. `onTaking` runs as soon as he is known to be able to, before the
    * line up has answered, so the page can show the Q as his straight away;
    * on 'refused' the page should put it back as it was.
    * @param onTaking called with his PAX name once the write is under way
@@ -97,19 +97,16 @@ export class QClaimService {
   }
 
   /**
-   * Take the viewer's own Q back off the line up.
+   * Take the viewer's own Q back off the line up, on one tap. `onReleasing`
+   * runs before the line up has answered, so the page can show the slot as
+   * open straight away; when this resolves false the page should put his Q
+   * back.
    * @returns Whether the line up changed
    */
-  async release(slot: QSlot): Promise<boolean> {
+  async release(slot: QSlot, onReleasing?: () => void): Promise<boolean> {
     const current = await firstValueFrom(this.currentPax.current$);
     if (current?.source !== 'auth') return false;
-
-    const when = moment(slot.date).format('dddd, MMMM D');
-    const go = await this.confirm(
-        'Give this Q back?',
-        `${slot.ao} on ${when} will be open for someone else to take.`,
-        'Give it back');
-    if (!go) return false;
+    onReleasing?.();
 
     try {
       await this.plan.act(slot.route, slot.date, 'dropQ', slot.start);
@@ -119,21 +116,6 @@ export class QClaimService {
     }
     await this.toast(`${slot.ao} on ${moment(slot.date).format('ddd, MMM D')} is open again.`, 'success');
     return true;
-  }
-
-  private async confirm(header: string, message: string, yes: string):
-      Promise<boolean> {
-    const alert = await this.alertController.create({
-      header,
-      message,
-      buttons: [
-        {text: 'Cancel', role: 'cancel'},
-        {text: yes, role: 'confirm'},
-      ],
-    });
-    await alert.present();
-    const {role} = await alert.onDidDismiss();
-    return role === 'confirm';
   }
 
   private async offerSlack(slot: QSlot): Promise<void> {
