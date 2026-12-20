@@ -47,14 +47,16 @@
         </p>
       </div>
       <div class="actions">
-        <a class="head-link" *ngIf="oneAo && hasDetails" [routerLink]="detailsRoute">
-          Details
-          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-        </a>
-        <a class="head-link" *ngIf="!guest" [routerLink]="kotterRoute">
-          Kotter report
-          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-        </a>
+        <div class="head-links">
+          <a class="head-link" *ngIf="oneAo && hasDetails" [routerLink]="detailsRoute">
+            Details
+            <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
+          <a class="head-link" *ngIf="!guest" [routerLink]="kotterRoute">
+            Kotter report
+            <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
+        </div>
         <app-date-range-picker
           [selectedRange]="selectedRange"
           (rangeChange)="onDateRangeChange($event)">

@@ -40,7 +40,21 @@
   overflow-wrap: anywhere;
 }
 
-// Sits beside the date range track and matches its height
+// Ways off this page (Details, Kotter) are pinned to the top right, level
+// with the name, however the rest of the head wraps; the date range keeps
+// its place by the numbers it drives
+.page-head {
+  position: relative;
+}
+
+.head-links {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  gap: 8px;
+}
+
 .head-link {
   display: inline-flex;
   align-items: center;
@@ -804,8 +818,8 @@
     width: 100%;
   }
 
-  .head-link {
-    display: none; // the toolbar's Kotter button is right above on a phone
+  .head-links {
+    display: none; // the toolbar's buttons are right above on a phone
   }
 
   app-date-range-picker {
