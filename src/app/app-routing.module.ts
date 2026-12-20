@@ -3,6 +3,7 @@ import {PreloadAllModules, RouterModule, Routes} from '@angular/router';
 
 import {AdminGuard} from './guards/admin.guard';
 import {LuckyGuard} from './guards/lucky.guard';
+import {FeatureFlagGuard} from './guards/feature-flag.guard';
 import {InstalledAppGuard} from './guards/installed-app.guard';
 
 const routes: Routes = [
@@ -40,6 +41,12 @@ const routes: Routes = [
     canActivate: [InstalledAppGuard],
     loadChildren: () => import('./pages/workouts/workouts.module')
                             .then(m => m.WorkoutsPageModule)
+  },
+  {
+    // where and when an AO meets: the page a new man lands on
+    path: 'ao/:name/details',
+    data: {view: 'details'},
+    loadChildren: () => import('./pages/ao/ao.module').then(m => m.AoPageModule)
   },
   {
     path: 'ao/:name/kotter',
@@ -122,6 +129,21 @@ const routes: Routes = [
     canActivate: [InstalledAppGuard],
     loadChildren: () => import('./pages/dashboard/dashboard.module')
                             .then(m => m.DashboardPageModule)
+  },
+  {
+    // the app's own conversation, for the men it's switched on for
+    path: 'chat',
+    canActivate: [FeatureFlagGuard],
+    data: {flag: 'messaging'},
+    loadChildren: () =>
+        import('./pages/chat/chat.module').then(m => m.ChatPageModule)
+  },
+  {
+    path: 'chat/:id',
+    canActivate: [FeatureFlagGuard],
+    data: {flag: 'messaging'},
+    loadChildren: () => import('./pages/chat-channel/chat-channel.module')
+                            .then(m => m.ChatChannelPageModule)
   },
   {
     path: 'tomorrow',

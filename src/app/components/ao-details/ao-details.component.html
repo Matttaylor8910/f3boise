@@ -1,0 +1,102 @@
+<div class="details" *ngIf="loaded && workout as w">
+  <header class="head">
+    <div class="badges">
+      <span class="badge" [ngClass]="'kind-' + kind.toLowerCase()">{{ kind }}</span>
+      <span class="badge" *ngIf="region">{{ region }}</span>
+    </div>
+    <h1>{{ name }}</h1>
+    <p class="address" *ngIf="w.address || miles !== null">
+      <a *ngIf="w.address && directions" [href]="directions" target="_blank" rel="noopener">{{ w.address }}</a>
+      <ng-container *ngIf="w.address && miles !== null"> &middot; </ng-container>
+      <ng-container *ngIf="miles !== null"><strong>{{ milesLabel(miles) }} mi</strong> from you</ng-container>
+    </p>
+  </header>
+
+  <div class="grid">
+    <div class="main">
+      <!-- the next one: when, who is leading, how to get there -->
+      <section class="panel next" aria-label="The next workout here">
+        <ng-container *ngIf="next as n; else everyWeek">
+          <div class="eyebrow accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</div>
+          <div class="next-time">{{ nextSpan }}</div>
+          <ul class="facts">
+            <li>
+              <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
+              <span *ngIf="n.bd.q">Led by <strong>{{ utilService.normalizeName(n.bd.q) }}</strong></span>
+              <span *ngIf="!n.bd.q">Leader to be decided</span>
+            </li>
+            <li class="going" *ngIf="committed(n.bd) > 1">
+              <ion-icon name="people" aria-hidden="true"></ion-icon>
+              <span><strong>{{ committed(n.bd) }}</strong> men have said they're going</span>
+            </li>
+            <li *ngIf="w.avg_pax_count > 1">
+              <ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon>
+              <span>Usually about <strong>{{ w.avg_pax_count | number:'1.0-0' }}</strong> men</span>
+            </li>
+          </ul>
+        </ng-container>
+        <ng-template #everyWeek>
+          <div class="eyebrow accent">Every week</div>
+          <div class="next-time small" *ngIf="schedule[0] as first">{{ first.day }}s &middot; {{ first.time }}</div>
+        </ng-template>
+        <div class="actions">
+          <a class="btn" *ngIf="directions" [href]="directions" target="_blank" rel="noopener">
+            <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+            Get directions
+          </a>
+          <button type="button" class="btn ghost" (click)="share()">
+            <ion-icon [name]="copied ? 'checkmark' : 'share-outline'" aria-hidden="true"></ion-icon>
+            {{ copied ? 'Link copied' : canShare ? 'Share' : 'Copy link' }}
+          </button>
+        </div>
+      </section>
+
+      <!-- what the Q said is coming, and the talk around it -->
+      <app-banter *ngIf="next as n" kind="preblast" [ao]="ao" [date]="n.bd.date"></app-banter>
+
+      <!-- when it meets, week in and week out -->
+      <section class="panel list" *ngIf="schedule.length > 0" aria-labelledby="ao-when">
+        <h2 id="ao-when">Every week</h2>
+        <div class="row" *ngFor="let row of schedule">
+          <span class="row-main">{{ row.day }}</span>
+          <span class="row-side">{{ row.time }}</span>
+        </div>
+      </section>
+
+      <section class="panel list" *ngIf="later.length > 0" aria-labelledby="ao-later">
+        <h2 id="ao-later">Coming up here</h2>
+        <div class="row" *ngFor="let u of later">
+          <span class="row-main">{{ u.dateLabel }} <small>{{ u.bd.time }}</small></span>
+          <span class="row-side" *ngIf="u.bd.q">{{ utilService.normalizeName(u.bd.q) }}</span>
+          <span class="row-side none" *ngIf="!u.bd.q">Leader to be decided</span>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <!-- where it is: the whole picture opens the maps app -->
+      <a
+        class="panel map"
+        *ngIf="mapReady && position && directions"
+        [href]="directions"
+        target="_blank"
+        rel="noopener"
+        [attr.aria-label]="'Open ' + name + ' in your maps app'">
+        <google-map width="100%" height="100%" [center]="position" [zoom]="14" [options]="mapOptions">
+          <map-marker [position]="position" [options]="pinOptions()"></map-marker>
+        </google-map>
+        <span class="map-note">
+          <ion-icon name="location" aria-hidden="true"></ion-icon>
+          <span><strong>{{ w.address || name }}</strong><br>Tap to open in your maps app</span>
+        </span>
+      </a>
+
+      <app-first-workout *ngIf="guest"></app-first-workout>
+    </aside>
+  </div>
+</div>
+
+<div class="panel loading" role="status" *ngIf="!loaded">
+  <ion-spinner name="crescent"></ion-spinner>
+  <span>Looking it up&hellip;</span>
+</div>

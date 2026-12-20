@@ -103,6 +103,7 @@ export class TabBarComponent implements OnInit, OnDestroy {
   ];
 
   tabs: Tab[] = this.paxTabs;
+  private known = true;
 
   /** The side menu is open (the More tab opened it, or the toolbar did). */
   menuOpen = false;
@@ -135,13 +136,18 @@ export class TabBarComponent implements OnInit, OnDestroy {
       private readonly currentPaxService: CurrentPaxService,
   ) {}
 
+  private pickTabs() {
+    const tabs = this.known ? this.paxTabs : this.guestTabs;
+    if (this.tabs === tabs) return;
+    this.tabs = tabs;
+    this.update();
+  }
+
   ngOnInit() {
     if (isInstalledApp()) {
       this.paxSubscription = this.currentPaxService.pax$.subscribe(pax => {
-        const tabs = pax ? this.paxTabs : this.guestTabs;
-        if (this.tabs === tabs) return;
-        this.tabs = tabs;
-        this.update();
+        this.known = !!pax;
+        this.pickTabs();
       });
     }
     this.routerSubscription =

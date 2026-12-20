@@ -311,7 +311,13 @@ export class CalendarPage implements OnInit, OnDestroy {
     await sheet.present();
   }
 
+  /** Adding to the calendar is for a man who has signed in. */
+  get canAdd(): boolean {
+    return this.authService.isIn(this.user);
+  }
+
   async addEvent() {
+    if (!this.canAdd) return;
     await this.openEditor();
   }
 
@@ -565,10 +571,7 @@ export class CalendarPage implements OnInit, OnDestroy {
       componentProps: {
         event,
         day: this.selectedDay || undefined,
-        // an event from someone not signed in (or not yet confirmed) has no
-        // owner, so only admins and Nantans can change it afterwards
-        createdBy: this.authService.isIn(this.user) ?
-            (this.user.email || this.user.uid) : ANONYMOUS,
+        createdBy: this.user?.email || this.user?.uid || ANONYMOUS,
         createdByName:
             this.pax ? this.utilService.normalizeName(this.pax.name) : '',
         // reading a picture costs money, so it's for confirmed PAX

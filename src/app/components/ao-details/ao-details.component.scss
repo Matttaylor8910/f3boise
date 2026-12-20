@@ -1,0 +1,334 @@
+// The AO page's Details tab, after f3near.me's workout page: when it meets,
+// the next one, and where. The app's own tokens, so it follows light and dark.
+:host {
+  display: block;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.head {
+  h1 {
+    margin: 10px 0 0;
+    color: var(--text);
+    font: 700 52px/0.95 var(--font-cond);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge.kind-bootcamp {
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+}
+
+.badge.kind-ruck {
+  background: color-mix(in srgb, var(--blue) 16%, transparent);
+  color: var(--blue);
+}
+
+.badge.kind-run {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.address {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.45;
+
+  a {
+    color: var(--text-2);
+    text-decoration: underline;
+    text-decoration-color: var(--line-hover);
+    text-underline-offset: 3px;
+  }
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+// on a phone the map follows the lead card, ahead of the schedule
+@media (max-width: 1023px) {
+  .main,
+  .side {
+    display: contents;
+  }
+
+  .next {
+    order: 1;
+  }
+
+  .map {
+    order: 2;
+  }
+
+  .list {
+    order: 3;
+  }
+
+  app-first-workout {
+    order: 4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 20px;
+    align-items: start;
+  }
+}
+
+@media (max-width: 767px) {
+  .head h1 {
+    font-size: 40px;
+  }
+}
+
+// ── the next one ─────────────────────────────────────────────────────────
+.next {
+  gap: 14px;
+  padding: 18px;
+  border-color: var(--accent);
+  background: var(--surface-featured);
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+}
+
+.next-time {
+  color: var(--text);
+  font: 700 44px/0.95 var(--font-cond);
+  font-variant-numeric: tabular-nums;
+
+  &.small {
+    font-size: 30px;
+  }
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 9px;
+    color: var(--text-2);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  ion-icon {
+    flex: none;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .going,
+  .going ion-icon,
+  .going strong {
+    color: var(--green);
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+.btn {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 18px;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 15px var(--ion-font-family);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 17px;
+  }
+
+  &:hover {
+    border-color: var(--accent-hover);
+    background: var(--accent-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &.ghost {
+    border-color: var(--line-hover);
+    background: transparent;
+    color: var(--text);
+
+    &:hover {
+      background: var(--surface-sunken);
+    }
+  }
+}
+
+// ── the schedule, and what's coming ──────────────────────────────────────
+.list {
+  padding: 16px 18px 6px;
+
+  h2 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font: 700 22px/1 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: 15px;
+
+  &:first-of-type {
+    border-top: 0;
+  }
+}
+
+.row-main {
+  color: var(--text);
+  font-weight: 600;
+
+  small {
+    margin-left: 6px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+}
+
+.row-side {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  &.none {
+    color: var(--dim);
+  }
+}
+
+// ── where it is ──────────────────────────────────────────────────────────
+.map {
+  position: relative;
+  height: 240px;
+  color: inherit;
+  text-decoration: none;
+
+  google-map {
+    display: block;
+    height: 100%;
+    // the picture is the link
+    pointer-events: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.map-note {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+
+  ion-icon {
+    flex: none;
+    color: var(--accent-text);
+    font-size: 20px;
+  }
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.loading {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px;
+  color: var(--muted);
+  font-size: 14px;
+}

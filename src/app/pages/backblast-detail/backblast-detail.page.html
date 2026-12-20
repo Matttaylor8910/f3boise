@@ -119,6 +119,9 @@
       </aside>
     </div>
 
+    <!-- what the PAX had to say about it afterwards -->
+    <app-banter class="bb-banter" kind="backblast" [ao]="backblast.ao" [date]="backblast.date"></app-banter>
+
     <!-- The beatdowns either side of this one at the same AO -->
     <nav class="neighbors" aria-label="More from this AO" *ngIf="older || newer">
       <a class="neighbor" *ngIf="older" routerLink="/backblasts/{{ older.id }}">

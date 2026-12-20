@@ -1,0 +1,170 @@
+// Chat: the list of channels, from the F3 app design's Chat screen. The
+// app's own tokens, so it follows light and dark.
+
+.page.chat {
+  max-width: 760px;
+}
+
+.sr-only {
+  position: absolute;
+  left: -9999px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--dim);
+
+  ion-icon {
+    flex: none;
+    font-size: 18px;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font: 500 16px var(--ion-font-family);
+  }
+
+  &:focus-within {
+    border-color: var(--accent);
+  }
+}
+
+.section-title {
+  margin: 22px 0 4px;
+  color: var(--dim);
+  font: 700 12px var(--ion-font-family);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  padding: 8px 0;
+  color: var(--text);
+  text-decoration: none;
+
+  & + .row {
+    border-top: 1px solid var(--line-soft);
+  }
+}
+
+.mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: var(--surface-sunken);
+  color: var(--dim);
+  font: 700 20px var(--font-cond);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.name {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.when {
+  flex: none;
+  color: var(--dim);
+  font-size: 12px;
+}
+
+.preview {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row.unread {
+  .mark {
+    color: var(--accent-text, var(--accent));
+  }
+
+  .name {
+    font-weight: 700;
+  }
+
+  .preview {
+    color: var(--text);
+  }
+}
+
+.dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.note {
+  margin: 28px 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+// ----- loading -----
+.bone {
+  display: block;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+}
+
+.bone-row .mark {
+  color: transparent;
+}
+
+.line {
+  height: 12px;
+
+  &.w40 {
+    width: 40%;
+  }
+
+  &.w80 {
+    width: 80%;
+  }
+}

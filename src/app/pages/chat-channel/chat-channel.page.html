@@ -1,0 +1,165 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/chat"></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      <span class="hash" aria-hidden="true">#</span> {{ channel?.title || 'Chat' }}
+    </ion-title>
+    <ion-buttons slot="end" *ngIf="channel?.kind === 'ao' && channel?.ao">
+      <ion-button [routerLink]="['/ao', channel!.ao, 'details']">AO</ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page channel">
+    <!-- what's timely, one line each: tap to go to it in the flow -->
+    <div class="pins" *ngIf="pins.length > 0">
+      <button type="button" class="pin" *ngFor="let pin of pins" [class.back]="pin.item.message.kind === 'backblast'" (click)="jumpTo(pin.item)">
+        <ion-icon name="pin" aria-hidden="true"></ion-icon>
+        <span class="pin-main">
+          <span class="pin-label">{{ pin.label }}</span>
+          <span class="pin-title">{{ pin.item.message.blast!.title }}</span>
+        </span>
+        <span class="pin-side">
+          <span class="pin-hc" *ngIf="pin.item.message.hcCount > 0">{{ pin.item.message.hcCount }} HC'd</span>
+          <span *ngIf="pin.item.message.replyCount > 0">
+            <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>{{ pin.item.message.replyCount }}
+          </span>
+        </span>
+      </button>
+    </div>
+
+    <div class="loading" *ngIf="!loaded" role="status">
+      <ion-spinner></ion-spinner>
+    </div>
+
+    <p class="note" *ngIf="loaded && failed" role="alert">
+      This channel didn't load. Go back and open it again.
+    </p>
+    <p class="note" *ngIf="loaded && !failed && items.length === 0">
+      Nothing here in the last month. Say something.
+    </p>
+
+    <ng-container *ngFor="let item of items; trackBy: trackItem">
+      <div class="day" *ngIf="item.day"><span>{{ item.day }}</span></div>
+
+      <div class="msg" [id]="'m-' + item.message.id" [class.is-blast]="item.message.kind !== 'message'">
+        <app-pax-avatar class="who" [name]="item.message.author.name.toLowerCase()" [size]="36"></app-pax-avatar>
+        <div class="msg-body">
+          <p class="byline">
+            <strong>{{ item.message.author.name }}</strong>
+            <span>{{ item.time }}</span>
+          </p>
+
+          <p class="text" *ngIf="item.message.text">{{ item.message.text }}</p>
+
+          <!-- a preblast or backblast, as a card in the conversation -->
+          <article class="blast" *ngIf="item.message.blast as blast" [class.back]="item.message.kind === 'backblast'">
+            <p class="blast-kind">
+              <span>{{ item.message.kind === 'preblast' ? 'Preblast' : 'Backblast' }} &middot; {{ item.blastWhen }}</span>
+            </p>
+            <h2>{{ blast.title }}</h2>
+            <p class="blast-q" *ngIf="blast.qs.length">
+              Q: {{ blast.qs.join(', ') }}<ng-container *ngIf="blast.count"> &middot; {{ blast.count }} PAX</ng-container>
+            </p>
+            <p class="blast-line" *ngFor="let field of blast.fields">
+              <strong>{{ field.label }}</strong> {{ field.value }}
+            </p>
+            <p class="hc" *ngIf="item.message.kind === 'preblast' && item.message.hcCount > 0">
+              <ion-icon name="people" aria-hidden="true"></ion-icon>
+              {{ item.message.hcCount }} HC'd
+            </p>
+            <ng-container *ngIf="blast.body">
+              <p class="blast-story" [class.folded]="isLong(item.message) && !unfolded.has(item.message.id)">{{ blast.body }}</p>
+              <button type="button" class="link" *ngIf="isLong(item.message)" (click)="toggleFold(item.message)">
+                {{ unfolded.has(item.message.id) ? 'Show less' : 'Read it all' }}
+              </button>
+            </ng-container>
+          </article>
+
+          <p class="photos" *ngIf="item.message.images > 0">
+            <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+            {{ item.message.images === 1 ? 'A photo' : item.message.images + ' photos' }}, still in Slack
+          </p>
+
+          <div class="chips" *ngIf="item.message.reactions.length > 0">
+            <span class="chip" *ngFor="let reaction of item.message.reactions" [class.hc-chip]="reaction.name === 'hc'">
+              {{ reaction.emoji || reaction.label }} <b>{{ reaction.count }}</b>
+            </span>
+          </div>
+
+          <!-- the thread under it -->
+          <button
+            type="button"
+            class="thread-toggle"
+            [attr.aria-expanded]="open.has(item.message.id)"
+            (click)="toggleThread(item.message)">
+            <ion-icon [name]="open.has(item.message.id) ? 'chevron-down' : 'chatbubble-outline'" aria-hidden="true"></ion-icon>
+            <ng-container *ngIf="item.message.replyCount > 0; else noReplies">
+              {{ item.message.replyCount }} {{ item.message.replyCount === 1 ? 'reply' : 'replies' }}
+            </ng-container>
+            <ng-template #noReplies>Reply</ng-template>
+          </button>
+
+          <div class="thread" *ngIf="open.has(item.message.id)">
+            <div class="reply" *ngFor="let reply of item.message.replies">
+              <app-pax-avatar [name]="reply.author.name.toLowerCase()" [size]="26"></app-pax-avatar>
+              <div class="msg-body">
+                <p class="byline">
+                  <strong>{{ reply.author.name }}</strong>
+                  <span>{{ timeOf(reply.ts) }}</span>
+                </p>
+                <p class="text" *ngIf="reply.text">{{ reply.text }}</p>
+                <p class="photos" *ngIf="reply.images">
+                  <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+                  {{ reply.images === 1 ? 'A photo' : reply.images + ' photos' }}, still in Slack
+                </p>
+                <div class="chips" *ngIf="reply.reactions?.length">
+                  <span class="chip" *ngFor="let reaction of reply.reactions">{{ reaction.emoji || reaction.label }} <b>{{ reaction.count }}</b></span>
+                </div>
+              </div>
+            </div>
+            <form class="reply-box" *ngIf="canSend" (ngSubmit)="sendReply(item.message)">
+              <label>
+                <span class="sr-only">Reply</span>
+                <input
+                  type="text"
+                  name="reply"
+                  placeholder="Reply"
+                  autocomplete="off"
+                  maxlength="4000"
+                  [(ngModel)]="drafts[item.message.id]">
+              </label>
+              <button type="submit" class="send small" aria-label="Send reply" [disabled]="sending || !(drafts[item.message.id] || '').trim()">
+                <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>
+
+<ion-footer *ngIf="canSend">
+  <form class="composer" (ngSubmit)="send()">
+    <p class="composer-note">Preview: what you write here stays in the app. It isn't posted to Slack.</p>
+    <div class="composer-row">
+      <label>
+        <span class="sr-only">Message</span>
+        <input
+          type="text"
+          name="message"
+          autocomplete="off"
+          maxlength="4000"
+          [placeholder]="'Message #' + (channel?.title || '')"
+          [(ngModel)]="draft">
+      </label>
+      <button type="submit" class="send" aria-label="Send" [disabled]="sending || !draft.trim()">
+        <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </form>
+</ion-footer>

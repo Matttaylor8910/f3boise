@@ -1,0 +1,50 @@
+<section class="talk" *ngIf="on" aria-label="Who is in, and comments">
+  <div class="going">
+    <button
+      type="button"
+      class="in"
+      *ngIf="canAct"
+      [class.on]="imIn"
+      [attr.aria-pressed]="imIn"
+      [disabled]="busy"
+      (click)="toggleGoing()">
+      <ion-icon [name]="imIn ? 'checkmark' : 'hand-left-outline'" aria-hidden="true"></ion-icon>
+      {{ imIn ? 'You\'re in' : 'I\'m in' }}
+    </button>
+    <div class="who" *ngIf="going.length > 0; else nobody">
+      <strong>{{ going.length }} in</strong>
+      <span>{{ names }}</span>
+    </div>
+    <ng-template #nobody><div class="who"><span>Nobody has said he's in yet.</span></div></ng-template>
+  </div>
+
+  <div class="comments">
+    <h2>Comments <span *ngIf="comments.length > 0">{{ comments.length }}</span></h2>
+    <div class="comment" *ngFor="let comment of comments">
+      <app-pax-avatar [name]="comment.name.toLowerCase()" [size]="30"></app-pax-avatar>
+      <div class="comment-body">
+        <p class="byline">
+          <strong>{{ comment.name }}</strong>
+          <span>{{ when(comment.ts) }}</span>
+          <button type="button" class="remove" *ngIf="comment.authorUid === uid" (click)="remove(comment)">Delete</button>
+        </p>
+        <p class="text">{{ comment.text }}</p>
+      </div>
+    </div>
+    <form class="say" *ngIf="canAct" (ngSubmit)="send()">
+      <label>
+        <span class="sr-only">Comment</span>
+        <input
+          type="text"
+          name="comment"
+          autocomplete="off"
+          maxlength="2000"
+          placeholder="Ask a question, or talk it up"
+          [(ngModel)]="draft">
+      </label>
+      <button type="submit" aria-label="Send" [disabled]="busy || !draft.trim()">
+        <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+      </button>
+    </form>
+  </div>
+</section>

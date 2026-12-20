@@ -6,7 +6,7 @@
     </ion-buttons>
     <ion-title>Events</ion-title>
     <ion-buttons slot="end">
-      <ion-button class="add-event" fill="solid" color="primary" (click)="addEvent()">
+      <ion-button class="add-event" *ngIf="canAdd" fill="solid" color="primary" (click)="addEvent()">
         <ion-icon slot="start" name="add" aria-hidden="true"></ion-icon>
         Add event
       </ion-button>
@@ -52,7 +52,7 @@
           <ion-icon name="notifications-outline" aria-hidden="true"></ion-icon>
           Subscribe
         </button>
-        <button type="button" class="add-button" (click)="addEvent()">
+        <button type="button" class="add-button" *ngIf="canAdd" (click)="addEvent()">
           <ion-icon name="add" aria-hidden="true"></ion-icon>
           Add event
         </button>
@@ -184,7 +184,7 @@
           <div class="empty" *ngIf="scope === 'upcoming' ? upcomingCount === 0 : groups.length === 0">
             <ion-icon name="calendar-clear-outline" aria-hidden="true"></ion-icon>
             <p>{{ emptyMessage }}</p>
-            <button type="button" class="ghost-button" (click)="addEvent()">
+            <button type="button" class="ghost-button" *ngIf="canAdd" (click)="addEvent()">
               <ion-icon name="add" aria-hidden="true"></ion-icon>
               Add an event
             </button>

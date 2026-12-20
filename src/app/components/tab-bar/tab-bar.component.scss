@@ -105,14 +105,15 @@
     left: 0;
   }
 
-  // the column: one raised pill holding all five
+  // the column: one raised pill sized to the tabs it holds (a guest has
+  // fewer); --tab-count comes from the template
   &::before {
     content: '';
     position: absolute;
     left: 50%;
     bottom: calc(6px + env(safe-area-inset-bottom, 0px));
     width: min(calc(100% - 8px), 64px);
-    height: calc(5 * 58px + 4 * 2px + 12px);
+    height: calc(var(--tab-count, 5) * 60px + 10px);
     transform: translateX(-50%);
     border: 1px solid var(--line-soft);
     border-radius: 22px;

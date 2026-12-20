@@ -1,0 +1,63 @@
+<section class="banter panel" *ngIf="message as m" aria-labelledby="banter-title">
+  <!-- before the workout: what the Q said is coming -->
+  <div class="pre" *ngIf="kind === 'preblast' && m.blast as blast">
+    <div class="eyebrow accent">Preblast</div>
+    <h2 class="pre-title">{{ blast.title }}</h2>
+    <p class="pre-line" *ngFor="let field of blast.fields">
+      <strong>{{ field.label }}</strong> {{ field.value }}
+    </p>
+  </div>
+
+  <header class="banter-head">
+    <h2 id="banter-title">Banter</h2>
+    <span class="count" *ngIf="m.replies.length > 0">{{ m.replies.length }}</span>
+    <span class="chips" *ngIf="m.reactions.length > 0">
+      <span class="chip" *ngFor="let reaction of m.reactions" [class.hc-chip]="reaction.name === 'hc'">
+        {{ reaction.emoji || reaction.label }} <b>{{ reaction.count }}</b>
+      </span>
+    </span>
+  </header>
+
+  <p class="quiet" *ngIf="m.replies.length === 0">
+    {{ kind === 'preblast' ? 'Nobody has said anything yet. Call your shot.' : 'Nobody has said anything yet. How was it?' }}
+  </p>
+
+  <div class="reply" *ngFor="let reply of m.replies">
+    <app-pax-avatar [name]="reply.author.name.toLowerCase()" [size]="32"></app-pax-avatar>
+    <div class="reply-body">
+      <p class="byline">
+        <strong>{{ reply.author.name }}</strong>
+        <span>{{ when(reply.ts) }}</span>
+      </p>
+      <p class="text" *ngIf="reply.text">{{ reply.text }}</p>
+      <p class="photos" *ngIf="reply.images">
+        <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+        {{ reply.images === 1 ? 'A photo' : reply.images + ' photos' }}, still in Slack
+      </p>
+      <div class="chips" *ngIf="reply.reactions?.length">
+        <span class="chip" *ngFor="let reaction of reply.reactions">{{ reaction.emoji || reaction.label }} <b>{{ reaction.count }}</b></span>
+      </div>
+    </div>
+  </div>
+
+  <form class="say" *ngIf="canSend" (ngSubmit)="send()">
+    <label>
+      <span class="sr-only">Say something</span>
+      <input
+        type="text"
+        name="banter"
+        autocomplete="off"
+        maxlength="4000"
+        [placeholder]="kind === 'preblast' ? 'Say something before the gloom' : 'Say something about this one'"
+        [(ngModel)]="draft">
+    </label>
+    <button type="submit" aria-label="Send" [disabled]="sending || !draft.trim()">
+      <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+    </button>
+  </form>
+  <a class="more" [routerLink]="['/chat', channelId]">
+    Everything at this AO
+    <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+  </a>
+  <p class="fine" *ngIf="canSend">Preview: what you write here stays in the app. It isn't posted to Slack.</p>
+</section>

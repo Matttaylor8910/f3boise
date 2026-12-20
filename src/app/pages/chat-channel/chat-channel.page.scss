@@ -1,0 +1,440 @@
+// A channel: the next preblast pinned, then the conversation. From the F3
+// app design's "AO channel + preblast" screen, in the app's own tokens.
+
+.page.channel {
+  display: flex;
+  flex-direction: column;
+  max-width: 760px;
+  padding-bottom: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  left: -9999px;
+}
+
+ion-title .hash {
+  color: var(--dim);
+}
+
+// ----- preblast and backblast cards -----
+.blast {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+
+  p {
+    margin: 0;
+  }
+
+  h2 {
+    margin: 0;
+    color: var(--text);
+    font: 700 24px/1.05 var(--font-cond);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ----- pins: what's timely, one line each -----
+.pins {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 4px;
+  padding: 2px 0 8px;
+  background: var(--bg, var(--ion-background-color));
+}
+
+.pin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface-featured);
+  color: var(--text);
+  font-family: var(--ion-font-family);
+  text-align: left;
+  cursor: pointer;
+
+  > ion-icon {
+    flex: none;
+    color: var(--accent-text);
+    font-size: 16px;
+  }
+
+  &.back {
+    border-color: var(--line);
+    background: var(--surface);
+
+    > ion-icon,
+    .pin-label {
+      color: var(--dim);
+    }
+  }
+}
+
+.pin-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.pin-label {
+  color: var(--accent-text);
+  font: 700 12px var(--font-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pin-title {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pin-side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+}
+
+.pin-hc {
+  color: var(--good-text, #3f7a1a);
+}
+
+.msg {
+  scroll-margin-top: 130px;
+}
+
+.blast-kind {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--accent-text);
+  font: 700 13px var(--font-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  ion-icon {
+    color: var(--dim);
+    font-size: 15px;
+  }
+}
+
+.blast.back .blast-kind {
+  color: var(--dim);
+}
+
+.blast-q {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.blast-line,
+.blast-story {
+  color: var(--text-2, var(--dim));
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.blast-story {
+  white-space: pre-wrap;
+
+  &.folded {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+  }
+}
+
+.hc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--good-text, #3f7a1a);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.link {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: 600 14px var(--ion-font-family);
+  cursor: pointer;
+}
+
+// ----- the conversation -----
+.day {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 18px 0 10px;
+  color: var(--dim);
+  font-size: 12px;
+  font-weight: 600;
+
+  &::before,
+  &::after {
+    flex: 1;
+    height: 1px;
+    background: var(--line-soft);
+    content: '';
+  }
+}
+
+.msg {
+  display: flex;
+  gap: 10px;
+  padding: 7px 0;
+}
+
+.who {
+  flex: none;
+}
+
+.msg-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.byline {
+  color: var(--text);
+  font-size: 14px;
+
+  strong {
+    font-weight: 700;
+  }
+
+  span {
+    margin-left: 6px;
+    color: var(--dim);
+    font-size: 12px;
+  }
+}
+
+.text {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.photos {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+
+  b {
+    margin-left: 2px;
+    color: var(--dim);
+    font-weight: 700;
+  }
+
+  &.hc-chip {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    text-transform: none;
+
+    b {
+      color: inherit;
+    }
+  }
+}
+
+.thread-toggle {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-text);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+  }
+}
+
+.thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid var(--line);
+}
+
+.reply {
+  display: flex;
+  gap: 8px;
+}
+
+// ----- writing -----
+.reply-box,
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    outline: none;
+    background: var(--surface);
+    color: var(--text);
+    font: 500 16px var(--ion-font-family);
+
+    &:focus {
+      border-color: var(--accent);
+    }
+  }
+}
+
+.reply-box input {
+  height: 38px;
+  font-size: 15px;
+}
+
+.send {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #1b0d04;
+  font-size: 20px;
+  cursor: pointer;
+
+  &.small {
+    width: 38px;
+    height: 38px;
+    font-size: 18px;
+  }
+
+  &:disabled {
+    background: var(--surface-sunken);
+    color: var(--dim);
+    cursor: default;
+  }
+}
+
+ion-footer {
+  border-top: 1px solid var(--line-soft);
+  background: var(--bg-raised, var(--surface));
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+}
+
+.composer-note {
+  margin: 0;
+  color: var(--dim);
+  font-size: 12px;
+  text-align: center;
+}
+
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.note {
+  margin: 28px 0;
+  color: var(--dim);
+  font-size: 15px;
+}
+
+// a preblast's card already says how many have HC'd
+.is-blast .chip.hc-chip {
+  display: none;
+}

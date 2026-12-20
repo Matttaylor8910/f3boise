@@ -6,16 +6,29 @@
       <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
     </ion-buttons>
     <ion-title>{{ headline || 'Loading...' }}</ion-title>
-    <ion-buttons slot="end">
-      <ion-button [routerLink]="kotterRoute">Kotter</ion-button>
+    <ion-buttons slot="end" class="kotter-top" *ngIf="view === 'stats'">
+      <ion-button *ngIf="oneAo && hasDetails" [routerLink]="detailsRoute">Details</ion-button>
+      <ion-button *ngIf="!guest" [routerLink]="kotterRoute">Kotter</ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
 
 <ion-content>
   <div class="page">
+    <!-- where and when it meets: its own page, and all a new man gets -->
+    <ng-container *ngIf="view === 'details'">
+      <app-ao-details [ao]="name" [guest]="guest" (found)="onDetailsFound($event)"></app-ao-details>
+      <a class="to-stats" *ngIf="!guest" [routerLink]="['/ao', name]">
+        <span>
+          <strong>{{ displayName }} by the numbers</strong>
+          <small>Attendance, top Qs and every backblast</small>
+        </span>
+        <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+      </a>
+    </ng-container>
+
     <!-- who this page is about, the way back up, and the stretch of time -->
-    <header class="page-head" #pageHead>
+    <header class="page-head" #pageHead [hidden]="view !== 'stats'">
       <div class="head-text">
         <nav class="eyebrow crumbs" aria-label="Breadcrumb">
           <ng-container *ngFor="let crumb of crumbs">
@@ -34,7 +47,11 @@
         </p>
       </div>
       <div class="actions">
-        <a class="head-link" [routerLink]="kotterRoute">
+        <a class="head-link" *ngIf="oneAo && hasDetails" [routerLink]="detailsRoute">
+          Details
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+        <a class="head-link" *ngIf="!guest" [routerLink]="kotterRoute">
           Kotter report
           <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
         </a>
@@ -48,7 +65,7 @@
     <!-- the range again, pinned, once the head has scrolled off: it drives
          the boards far down the page, and changing it shouldn't cost the
          scroll back up -->
-    <div class="range-bar" [class.shown]="headGone">
+    <div class="range-bar" [class.shown]="headGone && view === 'stats'">
       <div class="range-bar-in" role="region" aria-label="Date range">
         <div class="range-bar-text">
           <strong>{{ headline }}</strong>
@@ -62,6 +79,7 @@
       </div>
     </div>
 
+    <ng-container *ngIf="view === 'stats'">
     <ng-container *ngIf="aoStats; else loading">
       <ng-container *ngIf="aoStats.totalBeatdowns > 0; else empty">
 
@@ -523,6 +541,7 @@
       [dayFilter]="true"
       [limit]="20"
     ></app-backblast-grid>
+    </ng-container>
   </div>
 </ion-content>
 

@@ -1,3 +1,4 @@
+import {FeatureFlagService} from 'src/app/services/feature-flag.service';
 import {MARKETING_ROUTES} from 'src/app/guards/installed-app.guard';
 import {isInstalledApp} from 'src/app/util/installed-app';
 import {Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
@@ -62,6 +63,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   shouldHide = false;
   private subscription?: Subscription;
   private routerSubscription?: Subscription;
+  private flagSubscription?: Subscription;
   private resizeListener?: () => void;
 
   // Routes that should hide sidebar (public static pages and special views)
@@ -244,9 +246,26 @@ export class SidebarComponent implements OnInit, OnDestroy {
       private readonly paxService: PaxService,
       private readonly currentPaxService: CurrentPaxService,
       private readonly host: ElementRef<HTMLElement>,
+      private readonly flags: FeatureFlagService,
   ) {}
 
   ngOnInit() {
+    // Chat is behind a feature flag: it joins the menu for the men who have it
+    this.flagSubscription = this.flags.has$('messaging').subscribe(on => {
+      const at = this.mainItems.findIndex(item => item.route === '/chat');
+      if (on && at < 0) {
+        this.mainItems.splice(2, 0, {
+          label: 'Chat',
+          route: '/chat',
+          icon: 'chatbubbles-outline',
+          activeIcon: 'chatbubbles',
+          matches: ['/chat'],
+          isActive: false,
+        });
+      } else if (!on && at >= 0) {
+        this.mainItems.splice(at, 1);
+      }
+    });
     // the installed app leaves the website's marketing pages out
     if (isInstalledApp()) {
       for (const group of this.groups) {
@@ -338,6 +357,7 @@ export class SidebarComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     this.subscription?.unsubscribe();
     this.routerSubscription?.unsubscribe();
+    this.flagSubscription?.unsubscribe();
     this.challengesSubscription?.unsubscribe();
     this.paxSubscription?.unsubscribe();
     if (this.resizeListener) {

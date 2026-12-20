@@ -4,6 +4,7 @@
   [class.rail]="inRail"
   [class.left]="inRail && railSide === 'left'"
   [style.width.px]="inRail ? railWidth : null"
+  [style.--tab-count]="tabs.length + 1"
   aria-label="Main">
   <a
     class="tab"

@@ -1,3 +1,5 @@
+import {EventTalkComponent} from './event-talk/event-talk.component';
+import {BanterComponent} from './banter/banter.component';
 import {CommonModule, CurrencyPipe} from '@angular/common';
 import {NgModule} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -32,6 +34,8 @@ import {BdCommitComponent} from './bd-commit/bd-commit.component';
 import {EditPaxModalComponent} from './edit-pax-modal/edit-pax-modal.component';
 import {MilestoneModalComponent} from './milestone-modal/milestone-modal.component';
 import {PhoneVerifyComponent} from './phone-verify/phone-verify.component';
+import {AoDetailsComponent} from './ao-details/ao-details.component';
+import {FirstWorkoutComponent} from './first-workout/first-workout.component';
 import {PaxAvatarComponent} from './pax-avatar/pax-avatar.component';
 import {PaxFacesComponent} from './pax-faces/pax-faces.component';
 import {PaxChipComponent} from './pax-chip/pax-chip.component';
@@ -92,6 +96,10 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
+    AoDetailsComponent,
+    FirstWorkoutComponent,
+    BanterComponent,
+    EventTalkComponent,
     PaxFacesComponent,
     PaxChipComponent,
     PaxListItemComponent,
@@ -159,6 +167,10 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     MilestoneModalComponent,
     LogProgressModalComponent,
     PaxAvatarComponent,
+    AoDetailsComponent,
+    FirstWorkoutComponent,
+    BanterComponent,
+    EventTalkComponent,
     PaxFacesComponent,
     PaxChipComponent,
     PaxListItemComponent,

@@ -50,6 +50,9 @@
     <p class="posted-by" *ngIf="postedBy">Posted by {{ postedBy }}</p>
   </div>
 
+  <!-- who is in, and what the PAX are saying about it -->
+  <app-event-talk *ngIf="event.id" [eventId]="event.id"></app-event-talk>
+
   <div class="sheet-actions">
     <a class="action primary" [href]="googleUrl" target="_blank" rel="noopener">
       <ion-icon name="logo-google" aria-hidden="true"></ion-icon>

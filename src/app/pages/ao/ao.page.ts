@@ -6,6 +6,8 @@ import {DateRange} from 'src/app/components/date-range-picker/date-range-picker.
 import {DayOfWeekRow} from 'src/app/components/day-of-week-heatmap/day-of-week-heatmap.component';
 import {Duo, DuosGridComponent} from 'src/app/components/duos-grid/duos-grid.component';
 import {QDepthRow} from 'src/app/components/q-depth-chart/q-depth-chart.component';
+import {WorkoutService} from 'src/app/services/workout.service';
+import {AudienceService} from 'src/app/services/audience.service';
 import {AuthService} from 'src/app/services/auth.service';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {PaxService} from 'src/app/services/pax.service';
@@ -208,6 +210,22 @@ export class AoPage implements AfterViewInit, OnDestroy {
   isRegion = false;
   multiAo = false;  // page spans multiple AOs (region or all)
 
+  /**
+   * A single AO has two views: Details (when and where it meets, for a man
+   * deciding whether to post) and Stats (everything it has logged).
+   */
+  view: 'details'|'stats' = 'stats';
+  /** This is one AO, so it may have details; false for regions and DDs. */
+  readonly oneAo: boolean;
+  /** The AO is on the workout list, so there are details to show. */
+  hasDetails = false;
+  /**
+   * A guest in the installed app: he gets the details and nothing else.
+   * The numbers mean little to a man who hasn't posted.
+   */
+  detailsOnly = false;
+  guest = false;
+
   constructor(
       public readonly utilService: UtilService,
       private readonly route: ActivatedRoute,
@@ -218,6 +236,8 @@ export class AoPage implements AfterViewInit, OnDestroy {
       private readonly toastController: ToastController,
       private readonly modalController: ModalController,
       private readonly zone: NgZone,
+      private readonly audience: AudienceService,
+      private readonly workoutService: WorkoutService,
   ) {
     // a link may carry the scraper's spelling ("camel's back"): resolve it
     // to the backblast AO name the stats are keyed on
@@ -229,7 +249,41 @@ export class AoPage implements AfterViewInit, OnDestroy {
     this.all = this.name === 'all';
     this.isRegion = window.location.href.includes('/region/');
     this.multiAo = this.all || this.isRegion;
+    this.oneAo = !this.multiAo && this.bbType === BBType.BACKBLAST;
     this.buildHead();
+  }
+
+  /**
+   * Details has its own address, /ao/<name>/details. A man who hasn't joined
+   * us yet gets it at the AO's plain address too: the stats aren't for him.
+   */
+  private async pickView() {
+    const known = await this.audience.isKnown();
+    this.guest = !known;
+    this.detailsOnly = this.oneAo && !known && this.audience.installed;
+    const asked = this.route.snapshot.data?.['view'] === 'details';
+    this.view = this.oneAo && (asked || this.detailsOnly) ? 'details' : 'stats';
+    if (this.oneAo && this.view === 'stats') {
+      // only offer Details for an AO that still meets
+      try {
+        const workouts = await this.workoutService.getAllData();
+        this.hasDetails = workouts.some(
+            workout => this.workoutService.aoKey(workout) === this.name);
+      } catch (e) {
+        this.hasDetails = false;
+      }
+    }
+  }
+
+  /** The workout list doesn't have this AO (retired, say): stats only. */
+  onDetailsFound(found: boolean) {
+    if (found) return;
+    this.hasDetails = false;
+    if (this.route.snapshot.data?.['view'] === 'details') {
+      void this.router.navigate(['/ao', this.name], {replaceUrl: true});
+    } else {
+      this.view = 'stats';
+    }
   }
 
   /** Headline, breadcrumb trail and scope tag for the page head. */
@@ -341,6 +395,10 @@ export class AoPage implements AfterViewInit, OnDestroy {
             .map(word);
   }
 
+  get detailsRoute(): string {
+    return `/ao/${this.name}/details`;
+  }
+
   get kotterRoute(): string {
     return this.isRegion ? `/region/${this.name}/kotter` : `/ao/${this.name}/kotter`;
   }
@@ -369,6 +427,7 @@ export class AoPage implements AfterViewInit, OnDestroy {
   }
 
   async ionViewDidEnter() {
+    await this.pickView();
     // Check if this is an email link sign-in
     await this.handleEmailLinkSignIn();
     this.calculateStats(this.selectedRange);

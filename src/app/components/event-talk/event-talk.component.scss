@@ -1,0 +1,189 @@
+// On an event's sheet: who is in, and the comments. The app's own tokens.
+:host {
+  display: block;
+}
+
+.talk {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line-soft);
+
+  p {
+    margin: 0;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  left: -9999px;
+}
+
+.going {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.in {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--line-3);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 15px var(--ion-font-family);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 18px;
+  }
+
+  &.on {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent-soft-text, var(--accent-text));
+  }
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  color: var(--dim);
+  font-size: 14px;
+
+  strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.comments {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  h2 {
+    margin: 0;
+    color: var(--text);
+    font: 700 18px/1 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+
+    span {
+      margin-left: 4px;
+      color: var(--dim);
+      font: 700 12px var(--ion-font-family);
+    }
+  }
+}
+
+.comment {
+  display: flex;
+  gap: 10px;
+}
+
+.comment-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.byline {
+  color: var(--text);
+  font-size: 14px;
+
+  strong {
+    font-weight: 700;
+  }
+
+  span {
+    margin-left: 6px;
+    color: var(--dim);
+    font-size: 12px;
+  }
+}
+
+.remove {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font: 500 12px var(--ion-font-family);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.text {
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.42;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.say {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  label {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    outline: none;
+    background: var(--surface);
+    color: var(--text);
+    font: 500 16px var(--ion-font-family);
+
+    &:focus {
+      border-color: var(--accent);
+    }
+  }
+
+  button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #1b0d04;
+    font-size: 20px;
+    cursor: pointer;
+
+    &:disabled {
+      background: var(--surface-sunken);
+      color: var(--dim);
+      cursor: default;
+    }
+  }
+}

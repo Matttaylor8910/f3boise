@@ -99,7 +99,7 @@
               <span class="badge" [ngClass]="'kind-' + h.kind">{{ h.kindLabel }}</span>
             </div>
             <div class="hero-title">
-              <h2><a routerLink="/ao/{{ h.route }}">{{ h.ao }}</a></h2>
+              <h2><a routerLink="/ao/{{ h.route }}/details">{{ h.ao }}</a></h2>
               <div class="hero-time">{{ h.hour }}<span class="tail" *ngIf="h.meridiem"> {{ h.meridiem }}</span></div>
             </div>
             <ul class="hero-meta">
@@ -126,7 +126,7 @@
                 <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
                 Directions
               </a>
-              <a class="btn ghost" routerLink="/ao/{{ h.route }}">Details</a>
+              <a class="btn ghost" routerLink="/ao/{{ h.route }}/details">Details</a>
             </div>
           </section>
 
@@ -144,7 +144,7 @@
               <div class="bd-body">
                 <div class="bd-name">
                   <!-- the name is the card's one link, stretched over it -->
-                  <a class="bd-link" routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a>
+                  <a class="bd-link" routerLink="/ao/{{ bd.route }}/details">{{ bd.ao }}</a>
                   <span class="badge" [ngClass]="'kind-' + bd.kind">{{ bd.kindLabel }}</span>
                 </div>
                 <div class="bd-line" *ngIf="bd.address">{{ bd.address }}</div>
@@ -202,27 +202,7 @@
           </section>
 
           <!-- what a man who has never posted wants to know -->
-          <section class="panel first" *ngIf="guest" aria-labelledby="find-first">
-            <h3 id="find-first">Your first workout</h3>
-            <ul>
-              <li>
-                <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
-                <div><strong>It's free.</strong> No sign-up and no membership. Pick one and show up.</div>
-              </li>
-              <li>
-                <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
-                <div><strong>Any man, any fitness level.</strong> Nobody gets left behind. Tell the leader it's your first time.</div>
-              </li>
-              <li>
-                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-                <div><strong>Be five minutes early.</strong> It starts on the minute, outdoors, rain or shine, and runs 45 to 60 minutes.</div>
-              </li>
-              <li>
-                <ion-icon name="water-outline" aria-hidden="true"></ion-icon>
-                <div><strong>Bring gloves and water.</strong> Wear what you'd run in.</div>
-              </li>
-            </ul>
-          </section>
+          <app-first-workout class="first" *ngIf="guest"></app-first-workout>
 
           <!-- and the way in for a man who already posts -->
           <section class="panel pax" *ngIf="guest">

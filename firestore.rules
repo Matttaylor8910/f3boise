@@ -223,18 +223,43 @@ service cloud.firestore {
 
     match /events/{eventId} {
       allow read: if true;
-      // Anyone can post, signed in or not. An event from someone who isn't
-      // signed in is marked 'anonymous' and has no owner.
-      allow create: if validEvent() &&
+      // Posting is for a man who has signed in. Older events from before
+      // that rule are marked 'anonymous' and have no owner.
+      allow create: if verified() && validEvent() &&
           request.resource.data.get('description', '').size() <= 10000 &&
-          (request.resource.data.createdBy == 'anonymous' ||
-           (verified() && request.resource.data.createdBy
-               in [request.auth.uid, request.auth.token.get('email', '')]));
+          request.resource.data.createdBy
+              in [request.auth.uid, request.auth.token.get('email', '')];
       allow update: if verified() && validEvent() &&
           request.resource.data.createdBy == resource.data.createdBy &&
           (postedEvent() || isElevatedActor(request.auth.uid));
       allow delete: if verified() &&
           (postedEvent() || isElevatedActor(request.auth.uid));
+    }
+
+    /**
+     * On an event: who has said he's in, and comments (flag: messaging).
+     * A man speaks for himself only, and can take back what he said.
+     */
+    match /events/{eventId}/going/{uid} {
+      allow read: if hasFlag('messaging');
+      allow create, update: if hasFlag('messaging') && request.auth.uid == uid &&
+          request.resource.data.keys().hasOnly(['name', 'at']) &&
+          request.resource.data.name is string &&
+          request.resource.data.name.size() <= 80;
+      allow delete: if hasFlag('messaging') && request.auth.uid == uid;
+    }
+
+    match /events/{eventId}/comments/{commentId} {
+      allow read: if hasFlag('messaging');
+      allow create: if hasFlag('messaging') &&
+          request.resource.data.keys().hasOnly(['ts', 'name', 'authorUid', 'text']) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 2000;
+      allow update: if false;
+      allow delete: if hasFlag('messaging') &&
+          resource.data.authorUid == request.auth.uid;
     }
 
     /**
@@ -249,6 +274,52 @@ service cloud.firestore {
       match /chunks/{chunk} {
         allow get: if dataset != 'paxRoster' || verified();
         allow list, write: if false;
+      }
+    }
+
+    /**
+     * Features that are built but switched on for named men only. A man is
+     * in when featureFlags/<flag>/members/<his uid> exists. Written by hand
+     * (scripts/feature-flag.js, Admin SDK), never from the app; he can see
+     * his own membership and nobody else's.
+     */
+    function hasFlag(flag) {
+      return verified() &&
+          exists(/databases/$(database)/documents/featureFlags/$(flag)/members/$(request.auth.uid));
+    }
+
+    match /featureFlags/{flag}/members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, write: if false;
+    }
+
+    /**
+     * Chat (flag: messaging). Channels and the Slack history in them are
+     * written by scripts/slack-chat-backfill.js. A man with the flag reads
+     * everything, posts as himself, and replies under a post; he can't edit
+     * or delete what's there.
+     */
+    match /chatChannels/{channelId} {
+      allow read: if hasFlag('messaging');
+      allow update: if hasFlag('messaging') &&
+          request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['lastTs', 'lastAuthor', 'lastPreview']);
+      allow create, delete: if false;
+
+      match /messages/{messageId} {
+        allow read: if hasFlag('messaging');
+        allow create: if hasFlag('messaging') &&
+            request.resource.data.source == 'app' &&
+            request.resource.data.kind == 'message' &&
+            request.resource.data.authorUid == request.auth.uid &&
+            request.resource.data.text is string &&
+            request.resource.data.text.size() > 0 &&
+            request.resource.data.text.size() <= 4000;
+        allow update: if hasFlag('messaging') &&
+            request.resource.data.diff(resource.data).affectedKeys()
+                .hasOnly(['replies', 'replyCount']) &&
+            request.resource.data.replies.size() == resource.data.replies.size() + 1;
+        allow delete: if false;
       }
     }
 

@@ -1,0 +1,72 @@
+<ion-header class="wide-hide">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <app-sidebar-toggle></app-sidebar-toggle>
+    </ion-buttons>
+    <ion-title>Chat</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page chat">
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">Preview &middot; only you can see this</p>
+        <h1>Chat</h1>
+      </div>
+    </header>
+
+    <label class="search">
+      <ion-icon name="search" aria-hidden="true"></ion-icon>
+      <span class="sr-only">Search channels</span>
+      <input
+        type="search"
+        placeholder="Search channels"
+        autocomplete="off"
+        [value]="query"
+        (input)="onSearch($any($event.target).value)">
+    </label>
+
+    <!-- holding the shape while the channels load -->
+    <div class="rows" *ngIf="!loaded" aria-hidden="true">
+      <div class="row bone-row" *ngFor="let n of [1, 2, 3, 4, 5, 6]">
+        <span class="mark bone"></span>
+        <span class="body"><span class="bone line w40"></span><span class="bone line w80"></span></span>
+      </div>
+    </div>
+
+    <p class="note" *ngIf="loaded && failed" role="alert">
+      Chat didn't load. Check your connection and pull this page up again.
+    </p>
+
+    <p class="note" *ngIf="loaded && !failed && sections.length === 0">
+      {{ query ? 'No channel by that name.' : 'No channels yet.' }}
+    </p>
+
+    <section *ngFor="let section of sections; trackBy: trackSection">
+      <h2 class="section-title">{{ section.title }}</h2>
+      <div class="rows">
+        <a
+          class="row"
+          *ngFor="let row of section.rows; trackBy: trackRow"
+          [class.unread]="row.unread"
+          [routerLink]="['/chat', row.channel.id]">
+          <span class="mark" aria-hidden="true">#</span>
+          <span class="body">
+            <span class="top">
+              <span class="name">{{ row.channel.title }}</span>
+              <span class="when">{{ row.when }}</span>
+            </span>
+            <span class="preview">
+              <ng-container *ngIf="row.channel.lastPreview; else quiet">
+                <ng-container *ngIf="row.channel.lastAuthor">{{ row.channel.lastAuthor }}: </ng-container>{{ row.channel.lastPreview }}
+              </ng-container>
+              <ng-template #quiet>Quiet this month</ng-template>
+            </span>
+          </span>
+          <span class="dot" *ngIf="row.unread"><span class="sr-only">New since you last looked</span></span>
+        </a>
+      </div>
+    </section>
+  </div>
+</ion-content>

@@ -817,3 +817,51 @@
     padding: 14px 16px;
   }
 }
+
+// ----- Details | Stats, on a single AO -----
+// from an AO's details over to its stats
+.to-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+
+  span {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  strong {
+    font: 600 16px/1.3 var(--font-body, inherit);
+  }
+
+  small {
+    color: var(--dim);
+    font-size: 13px;
+  }
+
+  ion-icon {
+    flex: none;
+    color: var(--accent);
+    font-size: 20px;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+// Kotter lives in one place: the toolbar on a phone, the page head above that
+@media (min-width: 768px) {
+  .kotter-top {
+    display: none;
+  }
+}
