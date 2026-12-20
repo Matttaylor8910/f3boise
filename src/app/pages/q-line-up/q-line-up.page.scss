@@ -796,21 +796,74 @@
 // ── taking a Q, and giving one back ───────────────────────────────────────
 
 // under the viewer's own name: his way out of a Q he can't make
+// Giving a Q back is rare, so it stays out of the way: a small button on
+// the chip that shows on hover (a cross), or as three dots where there is no
+// hover. Either way it asks before it does anything.
 .release {
-  display: block;
-  margin-top: 2px;
-  padding: 2px 4px;
-  border: 0;
-  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
   color: var(--muted);
-  font: 600 12px var(--ion-font-family);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  font-size: 16px;
+  box-shadow: 0 1px 4px rgba(18, 22, 28, 0.12);
   cursor: pointer;
+  transition: opacity 0.15s, color 0.15s, border-color 0.15s;
+
+  .dots {
+    display: none;
+  }
 
   &:hover,
   &:focus-visible {
+    border-color: var(--accent-line);
     color: var(--accent-text);
+  }
+}
+
+// in the grid it rides the right end of his own chip
+.grid td {
+  position: relative;
+}
+
+.grid td .release {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  right: 6px;
+  color: var(--text-2);
+  transform: translateY(-50%);
+  opacity: 0;
+}
+
+.grid td:hover .release,
+.grid td .release:focus-visible {
+  opacity: 1;
+}
+
+// no hover to wait for: three dots, always there, beside the chip
+@media (hover: none) {
+  .release {
+    border-color: transparent;
+    background: none;
+    box-shadow: none;
+
+    .x {
+      display: none;
+    }
+
+    .dots {
+      display: block;
+    }
+  }
+
+  .grid td .release {
+    opacity: 1;
   }
 }
 
@@ -833,10 +886,20 @@
   }
 }
 
+// in a list the button sits to the right of his chip, on the same line
+.day-list .row-end.can-release {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
 .day-list .release {
-  min-height: 32px;
-  padding: 4px 0 4px 8px;
-  font-size: 13px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
 }
 
 // ── My Qs: the viewer's upcoming Qs as one list, at any width ─────────────

@@ -170,9 +170,11 @@
                       type="button"
                       class="release"
                       *ngIf="cell.canRelease"
+                      title="Give this Q back"
                       [attr.aria-label]="'Give back your Q at ' + row.name + ' on ' + days[i].full"
                       (click)="release(row, cell)">
-                      Give it back
+                      <ion-icon class="x" name="close" aria-hidden="true"></ion-icon>
+                      <ion-icon class="dots" name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
                     </button>
                   </ng-container>
 
@@ -213,7 +215,7 @@
               <ng-container *ngIf="item.day"> &middot; </ng-container>{{ item.row.region }}
             </div>
           </div>
-          <div class="row-end" [ngSwitch]="item.cell.state">
+          <div class="row-end" [class.can-release]="item.cell.canRelease" [ngSwitch]="item.cell.state">
             <ng-container *ngSwitchCase="'taken'">
               <a
                 class="cell taken"
@@ -226,8 +228,11 @@
                 type="button"
                 class="release"
                 *ngIf="item.cell.canRelease"
+                title="Give this Q back"
+                [attr.aria-label]="'Give back your Q at ' + item.row.name"
                 (click)="release(item.row, item.cell)">
-                Give it back
+                <ion-icon class="x" name="close" aria-hidden="true"></ion-icon>
+                <ion-icon class="dots" name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
               </button>
             </ng-container>
             <ng-container *ngSwitchCase="'open'">
