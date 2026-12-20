@@ -1,29 +1,37 @@
 import {Component} from '@angular/core';
 
-/** What a man who has never posted wants to know before his first workout. */
+/**
+ * What a man who has never posted wants to know: F3's five principles in
+ * plain words, and what to do the first morning.
+ */
 @Component({
   selector: 'app-first-workout',
   template: `
     <section class="panel first" aria-labelledby="first-workout">
-      <h3 id="first-workout">Your first workout</h3>
+      <h3 id="first-workout">How it works</h3>
       <ul>
         <li>
           <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
-          <div><strong>It's free.</strong> No sign-up and no membership. Pick one and show up.</div>
+          <div><strong>Always free.</strong> No fees, no membership, nothing to sign up for. Not now and not later.</div>
         </li>
         <li>
           <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
-          <div><strong>Any man, any fitness level.</strong> Nobody gets left behind. Tell the leader it's your first time.</div>
+          <div><strong>Open to any man.</strong> Any age, any fitness level. Go at your own pace; nobody gets left behind.</div>
         </li>
         <li>
-          <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
-          <div><strong>Be five minutes early.</strong> It starts on the minute, outdoors, rain or shine, and runs 45 to 60 minutes.</div>
+          <ion-icon name="partly-sunny-outline" aria-hidden="true"></ion-icon>
+          <div><strong>Always outdoors.</strong> Rain or shine, hot or cold. It starts on the minute and runs 45 to 60 minutes.</div>
         </li>
         <li>
-          <ion-icon name="water-outline" aria-hidden="true"></ion-icon>
-          <div><strong>Bring gloves and water.</strong> Wear what you'd run in.</div>
+          <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
+          <div><strong>Led by one of the guys.</strong> We take turns leading. No trainers and no certifications.</div>
+        </li>
+        <li>
+          <ion-icon name="ellipse-outline" aria-hidden="true"></ion-icon>
+          <div><strong>Ends in a circle.</strong> A couple of minutes together to count off, share names and close it out.</div>
         </li>
       </ul>
+      <p class="tip">First time? Get there five minutes early, bring gloves and water, and tell the leader you're new.</p>
     </section>
   `,
   styles: [`
@@ -49,6 +57,14 @@ import {Component} from '@angular/core';
       color: var(--accent-text);
     }
     strong { color: var(--text); font-weight: 600; }
+    .tip {
+      margin: 0;
+      padding-top: 12px;
+      border-top: 1px solid var(--line-soft);
+      color: var(--text-2);
+      font-size: 14px;
+      line-height: 1.45;
+    }
   `],
 })
 export class FirstWorkoutComponent {
