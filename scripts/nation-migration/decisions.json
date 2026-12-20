@@ -1,0 +1,46 @@
+{
+  "_comment": "Human calls on backblast names that match no Slack account. Keys are the name with everything but letters and digits removed. Decided 2026-12-20.",
+  "alias": {
+    "psych": "psyche",
+    "hardywooddramelia": "Hardywood - DR Amelia, VA",
+    "hardwood": "Hardywood - DR Amelia, VA",
+    "hoops": "Hops",
+    "bronco": "Bronc",
+    "uberdrfromcincinnati": "Uber - DR Cincinnati",
+    "tricker": "Ticker",
+    "knuckledraggerkd": "Knuckle Dragger",
+    "moneybag": "Money Bags",
+    "luminati": "Lumanati",
+    "dents": "dent",
+    "skids": "Skid",
+    "blink": "Link",
+    "dynamitedr": "Dynamite",
+    "neopolitan": "Neapolitan",
+    "griswald": "Griswold",
+    "gavindryrub": "Dry Rub",
+    "granoladrpax": "Granola - DR Atlanta Foxhole"
+  },
+  "same_as": {
+    "trentadr": "trenta",
+    "snotsdr": "snots"
+  },
+  "link": {
+    "paddywagontnpax": 115418,
+    "highschoolmusicaldr": 2059,
+    "stimpydrslc": 288,
+    "lockoutdrfromslc": 58659,
+    "jarvisdrcleveland": 26120,
+    "muskiedrdenver": 87385,
+    "shadydrsanantonio": 102736,
+    "johnny5f3dallas": 21549,
+    "awolseattle": 49639
+  },
+  "create": {
+    "quid": "Quid",
+    "hollywood": "Hollywood",
+    "beachbod": "Beach Bod",
+    "5g": "5G",
+    "4x4by": "4by"
+  },
+  "drop": ["dantethedog"]
+}

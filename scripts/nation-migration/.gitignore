@@ -1,0 +1,4 @@
+data/
+__pycache__/
+dashboard/progress.json
+dashboard/progress.json.tmp

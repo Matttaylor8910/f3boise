@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boise to Nation import</title>
+<style>
+  :root {
+    --bg: #0e1116; --card: #161b22; --line: #262d38; --text: #e8ecf1; --dim: #8b96a5;
+    --created: #4f9cf9; --attached: #36c59a; --before: #55607a; --skipped: #e0a93b; --failed: #f0616d; --track: #222935;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f6f8; --card: #fff; --line: #e3e6eb; --text: #151a22; --dim: #667085;
+      --created: #2f7de1; --attached: #17a37b; --before: #9aa5b8; --skipped: #c98a12; --failed: #d93a48; --track: #e9ecf1; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin: 0 0 12px; font-weight: 600; }
+  .pill { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 99px; background: var(--track); color: var(--dim); display: inline-flex; align-items: center; gap: 6px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .pill.running { color: var(--attached); } .pill.running i { animation: pulse 1.2s infinite; }
+  .pill.finished { color: var(--created); } .pill.paused { color: var(--skipped); } .pill.stopped { color: var(--failed); }
+  @keyframes pulse { 50% { opacity: .25; } }
+  .ago { margin-left: auto; color: var(--dim); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .ago.stale { color: var(--skipped); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .hero .big { font-size: 44px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .hero .big small { font-size: 18px; color: var(--dim); font-weight: 500; letter-spacing: 0; }
+  .hero .pct { float: right; font-size: 28px; font-weight: 650; color: var(--dim); font-variant-numeric: tabular-nums; margin-top: 12px; }
+  .bar { display: flex; height: 14px; border-radius: 99px; background: var(--track); overflow: hidden; margin: 14px 0 10px; }
+  .bar i { display: block; height: 100%; transition: width .8s ease; }
+  .b-before { background: var(--before); } .b-created { background: var(--created); } .b-attached { background: var(--attached); }
+  .b-skipped { background: var(--skipped); } .b-failed { background: var(--failed); }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--dim); }
+  .legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+  .legend b { color: var(--text); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 12px 0; }
+  .tile b { display: block; font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .tile span { color: var(--dim); font-size: 13px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .row { display: grid; grid-template-columns: 110px 1fr 92px; align-items: center; gap: 10px; padding: 4px 0; font-size: 13.5px; }
+  .row .bar { height: 8px; margin: 0; }
+  .row .n { text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+  .row.done .name::after { content: " ✓"; color: var(--attached); }
+  .row .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .years .row { grid-template-columns: 48px 1fr 92px; }
+  .feed { list-style: none; margin: 0; padding: 0; font-size: 13.5px; }
+  .feed li { display: grid; grid-template-columns: 82px 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .feed li:first-child { border-top: 0; }
+  .feed .d { color: var(--dim); font-variant-numeric: tabular-nums; }
+  .feed .t { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .feed .t em { font-style: normal; color: var(--dim); }
+  .tag { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: var(--track); color: var(--dim); white-space: nowrap; }
+  .tag.created { color: var(--created); } .tag.attached { color: var(--attached); } .tag.skipped { color: var(--skipped); } .tag.failed { color: var(--failed); }
+  .why { grid-column: 2 / -1; color: var(--dim); font-size: 12.5px; margin-top: -4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips span { font-size: 12.5px; background: var(--track); padding: 2px 9px; border-radius: 99px; }
+  .chips span b { color: var(--dim); font-weight: 500; margin-left: 4px; }
+  .empty { color: var(--dim); font-size: 13.5px; }
+  .banner { background: color-mix(in srgb, var(--skipped) 16%, transparent); border: 1px solid var(--skipped); border-radius: 10px; padding: 8px 14px; font-size: 13.5px; margin-bottom: 12px; }
+  @media (max-width: 760px) { .tiles { grid-template-columns: repeat(2, 1fr); } .grid { grid-template-columns: 1fr; } .hero .big { font-size: 34px; } .hero .pct { font-size: 22px; margin-top: 8px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Boise → F3 Nation backblast import</h1>
+    <span class="pill" id="state"><i></i><span>loading</span></span>
+    <span class="ago" id="ago"></span>
+  </header>
+  <div id="banner"></div>
+
+  <section class="card hero">
+    <div class="pct" id="pct"></div>
+    <div class="big"><span id="done">–</span> <small>of <span id="total">–</span> backblasts in Nation</small></div>
+    <div class="bar" id="mainbar"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="tiles">
+    <div class="card tile"><b id="rate">–</b><span>per minute</span></div>
+    <div class="card tile"><b id="eta">–</b><span>time left</span></div>
+    <div class="card tile"><b id="left">–</b><span>still to go</span></div>
+    <div class="card tile"><b id="nameless">–</b><span>names with no account</span></div>
+  </section>
+
+  <section class="grid">
+    <div class="card years"><h2>By year, newest first</h2><div id="years"></div></div>
+    <div class="card"><h2>Just imported</h2><ul class="feed" id="recent"></ul></div>
+  </section>
+
+  <section class="card" style="margin-top:12px"><h2>By AO</h2><div id="aos" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));column-gap:28px"></div></section>
+
+  <section class="grid">
+    <div class="card"><h2>Skipped or failed</h2><ul class="feed" id="problems"></ul></div>
+    <div class="card"><h2>Names left off attendance (no Nation account)</h2><div class="chips" id="unmatched"></div></div>
+  </section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = n => (n ?? 0).toLocaleString();
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let last = null, fetchedAt = 0;
+
+// a dry run reports would_create / would_attach; show them in the same slots
+const pick = (c = {}) => ({ created: c.created ?? c.would_create ?? 0, attached: c.attached ?? c.would_attach ?? 0, skipped: c.skipped ?? 0, failed: c.failed ?? 0 });
+
+function segs(before, c, total) {
+  const w = n => (total ? (n / total * 100) : 0).toFixed(3) + '%';
+  return `<i class="b-before" style="width:${w(before)}"></i><i class="b-created" style="width:${w(c.created)}"></i><i class="b-attached" style="width:${w(c.attached)}"></i><i class="b-skipped" style="width:${w(c.skipped)}"></i><i class="b-failed" style="width:${w(c.failed)}"></i>`;
+}
+function rows(totals, before, during, order) {
+  return order.map(k => {
+    const c = pick(during[k]), b = before[k] || 0, t = totals[k], done = b + c.created + c.attached;
+    return `<div class="row ${done + c.skipped >= t ? 'done' : ''}"><span class="name">${esc(k)}</span><div class="bar">${segs(b, c, t)}</div><span class="n">${fmt(done)} / ${fmt(t)}</span></div>`;
+  }).join('');
+}
+function mins(m) { return m == null ? '–' : m < 1 ? '< 1 min' : m < 60 ? m + ' min' : Math.floor(m / 60) + 'h ' + (m % 60) + 'm'; }
+
+function draw(p) {
+  const c = pick(p.thisRun), done = p.doneBefore + c.created + c.attached, left = p.total - done - c.skipped - c.failed;
+  const state = !p.apply ? 'dry run' : p.state;
+  const cls = state.startsWith('stopped') ? 'stopped' : state;
+  $('state').className = 'pill ' + cls; $('state').lastChild.textContent = state;
+  $('banner').innerHTML = !p.apply ? '<div class="banner">Dry run: these are the planned outcomes. Nothing has been written to Nation by this pass.</div>'
+    : state.startsWith('stopped') ? '<div class="banner">The import stopped itself after 15 failures in a row. See the list below.</div>' : '';
+  $('done').textContent = fmt(done); $('total').textContent = fmt(p.total);
+  $('pct').textContent = (p.total ? done / p.total * 100 : 0).toFixed(1) + '%';
+  $('mainbar').innerHTML = segs(p.doneBefore, c, p.total);
+  $('legend').innerHTML = [['before', 'earlier runs', p.doneBefore], ['created', 'new event created', c.created], ['attached', 'saved on an existing event', c.attached], ['skipped', 'skipped', c.skipped], ['failed', 'failed', c.failed]]
+    .map(([k, label, n]) => `<span style="--c:var(--${k})">${label} <b>${fmt(n)}</b></span>`).join('');
+  $('rate').textContent = p.state === 'running' ? fmt(p.ratePerMin) : '–';
+  $('eta').textContent = p.state === 'running' ? mins(p.etaMin) : state === 'finished' ? 'done' : '–';
+  $('left').textContent = fmt(Math.max(left, 0));
+  $('nameless').textContent = fmt(p.unmatchedNames);
+  $('years').innerHTML = rows(p.yearTotals, p.yearDoneBefore || {}, p.byYear || {}, Object.keys(p.yearTotals).sort().reverse());
+  $('aos').innerHTML = rows(p.aoTotals, p.aoDoneBefore || {}, p.byAo || {}, Object.keys(p.aoTotals).sort((a, b) => p.aoTotals[b] - p.aoTotals[a]));
+  $('recent').innerHTML = (p.recent || []).map(r => `<li><span class="d">${esc(r.date)}</span><span class="t">${esc(r.ao)} <em>· ${esc(r.title || 'untitled')} · ${r.pax} PAX</em></span><span class="tag ${esc(r.how.replace('would_', ''))}">${r.how.includes('create') ? 'new event' : 'existing event'}</span></li>`).join('') || '<li class="empty">Nothing yet.</li>';
+  $('problems').innerHTML = (p.problems || []).map(r => `<li><span class="d">${esc(r.date)}</span><span class="t">${esc(r.ao)} <em>· ${esc(r.title || 'untitled')}</em></span><span class="tag ${esc(r.kind || '')}">${esc(r.kind || 'note')}</span><span class="why">${esc(r.why)}</span></li>`).join('') || '<li class="empty">None.</li>';
+  $('unmatched').innerHTML = (p.unmatched || []).map(([n, k]) => `<span>${esc(n || '(blank)')}<b>${k}</b></span>`).join('') || '<span class="empty" style="background:none;padding:0">None so far.</span>';
+}
+
+async function poll() {
+  try {
+    const r = await fetch('progress.json?t=' + Date.now(), { cache: 'no-store' });
+    if (r.ok) { last = await r.json(); fetchedAt = Date.now(); draw(last); }
+  } catch (e) { /* keep the last picture */ }
+}
+function tick() {
+  if (!last) return;
+  const s = Math.max(0, Math.round((Date.now() - new Date(last.updated).getTime()) / 1000));
+  const txt = s < 60 ? s + 's ago' : s < 3600 ? Math.round(s / 60) + ' min ago' : Math.round(s / 3600) + 'h ago';
+  $('ago').textContent = 'updated ' + txt;
+  $('ago').className = 'ago' + (last.state === 'running' && s > 30 ? ' stale' : '');
+}
+poll(); setInterval(poll, 2000); setInterval(tick, 1000);
+</script>
+</body>
+</html>
