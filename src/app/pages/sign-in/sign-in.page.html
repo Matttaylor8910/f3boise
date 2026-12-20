@@ -1,5 +1,10 @@
 <ion-content>
   <main class="si" [class.si--code]="step === 'code'">
+    <!-- only looking around: back to what he was browsing -->
+    <button class="si-close" type="button" aria-label="Close and keep browsing" (click)="close()">
+      <ion-icon name="close" aria-hidden="true"></ion-icon>
+    </button>
+
     <!-- 1. The number -->
     <ng-container *ngIf="step === 'phone'">
       <span class="si-ring si-ring--outer" aria-hidden="true"></span>

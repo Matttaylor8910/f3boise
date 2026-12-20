@@ -16,7 +16,8 @@ import {attachPhoneToAccount, userOrNull} from "./phone-accounts";
  *   `appPax` so his name turns up for the next person who types it, and, once
  *   someone knows his number, a Firebase account that carries the `member`
  *   claim in place of a confirmed email. He can be added without a number
- *   and invited later.
+ *   and invited later. Nobody is asked his region: that shows itself in
+ *   where he posts.
  *
  * Numbers of men who aren't on the roster live only in Firebase Auth, never
  * in Firestore.
@@ -27,7 +28,6 @@ const PENDING_ROLES_COLLECTION = "pendingRoleAssignments";
 const USER_PROFILES_COLLECTION = "userProfiles";
 const ROSTER_URL = "https://f3-scraper-rs.fly.dev/pax/all";
 const BOOTSTRAP_ADMIN = "taylor.matt777@gmail.com";
-const REGIONS = ["city-of-trees", "high-desert", "settlers", "canyon"];
 const MAX_NAME = 40;
 
 export interface RosterPax {
@@ -42,8 +42,6 @@ interface InviteRequest {
   phone?: unknown;
   /** Roster email: set when he was picked from the roster. */
   email?: unknown;
-  /** Home region, for a man who isn't on the roster. */
-  region?: unknown;
 }
 
 type Fail = functionsV1.https.FunctionsErrorCode;
@@ -159,18 +157,17 @@ async function inviteRosterPax(
  * A man who isn't on the roster: note him in `appPax`, and if his number is
  * known, make the account that number signs in to.
  * @param {string} name His F3 name, as typed
- * @param {string} region His home region
  * @param {string|null} phone The number in E.164, or null when not known
  * @param {boolean} isAdmin Whether the inviter is an admin
  * @param {object} by Who is adding him
  * @return {Promise<string>} His `appPax` doc id
  */
 async function inviteAppPax(
-  name: string, region: string, phone: string | null, isAdmin: boolean,
+  name: string, phone: string | null, isAdmin: boolean,
   by: {uid: string; name: string}): Promise<string> {
   const auth = admin.auth();
-  // one man per name per region, however it was typed
-  const id = `${region}_${nameKey(name)}`;
+  // one man per name, however it was typed
+  const id = nameKey(name);
   const ref = admin.firestore().collection(APP_PAX_COLLECTION).doc(id);
   const existing = (await ref.get()).data();
   const oldUid =
@@ -179,7 +176,6 @@ async function inviteAppPax(
   const added = existing ? {} : {
     name,
     nameKey: nameKey(name),
-    region,
     hasPhone: false,
     addedByUid: by.uid,
     addedByName: by.name,
@@ -210,7 +206,6 @@ async function inviteAppPax(
     member: true,
     pax: existing?.["name"] ?? name,
     appPaxId: id,
-    region,
   });
   if (oldUid && oldUid !== uid) {
     // his old number no longer gets him in
@@ -271,12 +266,8 @@ export const invitePax = functionsV1.https.onCall(
     }
 
     const name = String(data?.name ?? "").replace(/\s+/g, " ").trim();
-    const region = String(data?.region ?? "");
     if (nameKey(name).length < 2 || name.length > MAX_NAME) {
       fail("invalid-argument", "Give his F3 name.");
-    }
-    if (!REGIONS.includes(region)) {
-      fail("invalid-argument", "Pick his region.");
     }
     if (roster.some((p) => nameKey(p.name) === nameKey(name))) {
       fail(
@@ -284,7 +275,7 @@ export const invitePax = functionsV1.https.onCall(
         `${name} is already on the roster. Pick him from the list.`);
     }
 
-    const id = await inviteAppPax(name, region, phone, isAdmin, by);
+    const id = await inviteAppPax(name, phone, isAdmin, by);
     functionsV1.logger.info(
       `${by.name} ${phone ? "invited" : "added"} ${name}`, {id});
     return {name, kind: "app", invited: !!phone};

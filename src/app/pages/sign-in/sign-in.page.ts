@@ -1,4 +1,5 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Location} from '@angular/common';
+import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {PhoneVerifyComponent} from 'src/app/components/phone-verify/phone-verify.component';
@@ -13,6 +14,10 @@ const CODE_LENGTH = 6;
  * The front door of the app, and the only one: a mobile number, then the
  * code texted to it. There is no looking yourself up and no signing up; a
  * number gets in because someone who is already in added it.
+ *
+ * It is a page and not a dialog so that anything in the app can send a man
+ * here and get him back (`?next=`), but it closes like a dialog: the X, or
+ * Escape, returns him to what he was browsing.
  * The number-and-code mechanics (and the reCAPTCHA fallbacks) are the phone
  * verifier's; this is that flow as a full-screen page of its own.
  *
@@ -38,6 +43,7 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
       private readonly gate: AccountGateService,
       private readonly router: Router,
       private readonly route: ActivatedRoute,
+      private readonly location: Location,
   ) {
     super(authService);
     this.verifiedSubscription =
@@ -73,6 +79,23 @@ export class SignInPage extends PhoneVerifyComponent implements OnInit,
     const local = next.startsWith('/') && !next.startsWith('//') &&
         !next.startsWith('/sign-in');
     return local ? next : HOME;
+  }
+
+  /**
+   * Not now: he was only looking around. Back to the page he came from, or
+   * to the app's home when this page is where he arrived.
+   */
+  @HostListener('document:keydown.escape')
+  async close(): Promise<void> {
+    if (this.busy || this.finishing) return;
+    // Angular numbers each navigation in the history entry: past the first,
+    // there is a page of ours to go back to
+    const cameFromApp = (window.history.state?.navigationId ?? 1) > 1;
+    if (cameFromApp) {
+      this.location.back();
+    } else {
+      await this.router.navigateByUrl(HOME, {replaceUrl: true});
+    }
   }
 
   /** Someone already signed in has no business on this page. */

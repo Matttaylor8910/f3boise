@@ -2,7 +2,6 @@ import {Component, ElementRef, OnDestroy, OnInit, ViewChild} from '@angular/core
 import {Router} from '@angular/router';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {AuthService} from 'src/app/services/auth.service';
-import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {AppPax, nameKey, PaxInviteService} from 'src/app/services/pax-invite.service';
 import {PaxPhonesService} from 'src/app/services/pax-phones.service';
 import {PaxService} from 'src/app/services/pax.service';
@@ -10,8 +9,6 @@ import {UtilService} from 'src/app/services/util.service';
 import {formatNational, formatPhone, toE164} from 'src/app/util/phone';
 import {goToSignIn} from 'src/app/util/sign-in';
 import {Pax} from 'types';
-
-import {REGION, REGION_LABELS} from '../../../../constants';
 
 /** How many names the list offers at once. */
 const MAX_MATCHES = 6;
@@ -29,7 +26,6 @@ interface Candidate {
   key: string;
   /** Roster email: what a roster PAX is invited by. */
   email?: string;
-  region?: REGION;
   /** What the list says under his name. */
   note: string;
   /** He already has a number to sign in with. */
@@ -48,7 +44,8 @@ interface Outcome {
  * Bring a man into the app: his F3 name, then his phone number. The name
  * field knows everyone on the roster and everyone already named in the app,
  * so a man is only ever typed in once; a name nobody knows can be added on
- * the spot, with his number if it's known and without if it isn't.
+ * the spot, with his number if it's known and without if it isn't. Nothing
+ * else is asked: where he's from shows itself in where he posts.
  *
  * Open to anyone who is in. The Cloud Function has the last word on who may
  * do what (changing a number that's already set is for admins).
@@ -63,9 +60,6 @@ export class InvitePage implements OnInit, OnDestroy {
   @ViewChild('phoneInput')
   private readonly phoneInput?: ElementRef<HTMLElement>;
 
-  readonly regions = Object.values(REGION).map(
-      id => ({id, label: REGION_LABELS[id]}));
-
   query = '';
   matches: Candidate[] = [];
   /** The typed name isn't anybody's, so it can be added. */
@@ -77,7 +71,6 @@ export class InvitePage implements OnInit, OnDestroy {
   picked?: Candidate;
   /** A name nobody knows, being added. */
   newName = '';
-  region?: REGION;
   national = '';
   busy = false;
   error = '';
@@ -92,7 +85,6 @@ export class InvitePage implements OnInit, OnDestroy {
       private readonly auth: AuthService,
       private readonly router: Router,
       private readonly paxService: PaxService,
-      private readonly currentPax: CurrentPaxService,
       private readonly invites: PaxInviteService,
       private readonly paxPhones: PaxPhonesService,
   ) {}
@@ -100,7 +92,7 @@ export class InvitePage implements OnInit, OnDestroy {
   async ngOnInit() {
     const user = await firstValueFrom(this.auth.authState$);
     if (!this.auth.isIn(user)) {
-      await goToSignIn(this.router);
+      await goToSignIn(this.router, {replace: true});
       return;
     }
     void this.loadRoster();
@@ -108,7 +100,6 @@ export class InvitePage implements OnInit, OnDestroy {
       next: appPax => this.merge(appPax),
       error: () => this.merge([]),
     }));
-    void this.guessRegion();
   }
 
   ngOnDestroy() {
@@ -135,7 +126,6 @@ export class InvitePage implements OnInit, OnDestroy {
 
   get canSubmit(): boolean {
     if (this.busy || !this.chosen) return false;
-    if (this.newName && !this.region) return false;
     return !!this.e164 || (this.phoneOptional && !this.national.trim());
   }
 
@@ -216,11 +206,7 @@ export class InvitePage implements OnInit, OnDestroy {
       const result = await this.invites.invite(
           this.picked?.kind === 'roster' ?
               {email: this.picked.email, phone} :
-              {
-                name: this.picked?.name ?? this.newName,
-                region: this.picked?.region ?? this.region,
-                phone,
-              });
+              {name: this.picked?.name ?? this.newName, phone});
       this.done = {
         label: this.picked?.label ?? result.name,
         phone: result.invited ? formatPhone(phone) : '',
@@ -270,7 +256,6 @@ export class InvitePage implements OnInit, OnDestroy {
 
   private merge(appPax: AppPax[]) {
     const named: Candidate[] = appPax.filter(p => p.name).map(p => {
-      const where = p.region ? REGION_LABELS[p.region] : '';
       const by = p.addedByName ?
           `Added by ${this.utilService.normalizeName(p.addedByName)}` :
           'Added in the app';
@@ -279,10 +264,7 @@ export class InvitePage implements OnInit, OnDestroy {
         name: p.name,
         label: p.name,
         key: nameKey(p.name),
-        region: p.region,
-        note: [where, p.hasPhone ? 'Already in' : `${by}, no number yet`]
-                  .filter(Boolean)
-                  .join(' · '),
+        note: p.hasPhone ? 'Already in' : `${by}, no number yet`,
         hasPhone: p.hasPhone,
         last2: p.last2,
       };
@@ -308,22 +290,6 @@ export class InvitePage implements OnInit, OnDestroy {
         [...starts.sort(byLength), ...contains.sort(byLength)].slice(
             0, MAX_MATCHES);
     this.canAddNew = !this.everyone.some(c => c.key === key);
-  }
-
-  /** A new man most likely posts where the PAX adding him does. */
-  private async guessRegion() {
-    const member = this.auth.member?.region;
-    const known = Object.values(REGION).find(r => r === member);
-    if (known) {
-      this.region = known;
-      return;
-    }
-    try {
-      const me = await firstValueFrom(this.currentPax.pax$);
-      if (me) this.region = this.region ?? await this.currentPax.getRegion(me.name);
-    } catch (e) {
-      // he picks it himself
-    }
   }
 
   private focusPhone() {

@@ -116,22 +116,6 @@
             </span>
           </p>
 
-          <div class="inv-field" *ngIf="!picked">
-            <span class="inv-label" id="inv-region-label">His region</span>
-            <div class="inv-regions" role="radiogroup" aria-labelledby="inv-region-label">
-              <button
-                type="button"
-                role="radio"
-                *ngFor="let r of regions"
-                [attr.aria-checked]="region === r.id"
-                [class.on]="region === r.id"
-                [disabled]="busy"
-                (click)="region = r.id">
-                {{ r.label }}
-              </button>
-            </div>
-          </div>
-
           <div class="inv-field">
             <label class="inv-label" for="inv-phone">
               His mobile number
@@ -154,7 +138,6 @@
           </div>
 
           <p class="inv-error" role="alert" *ngIf="error">{{ error }}</p>
-          <p class="inv-hint" *ngIf="!error && newName && !region">Pick his region to go on.</p>
 
           <button class="inv-primary" type="submit" [disabled]="!canSubmit">
             <ion-spinner *ngIf="busy" name="crescent"></ion-spinner>

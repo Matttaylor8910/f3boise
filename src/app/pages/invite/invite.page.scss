@@ -211,28 +211,6 @@
   cursor: pointer;
 }
 
-.inv-regions {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-
-  button {
-    height: 44px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--bg);
-    color: var(--text);
-    font: 600 14px var(--ion-font-family);
-    cursor: pointer;
-
-    &.on {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent-soft-text, var(--accent-text));
-    }
-  }
-}
-
 .inv-notice,
 .inv-foot {
   display: flex;

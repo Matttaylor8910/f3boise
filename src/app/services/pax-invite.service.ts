@@ -4,8 +4,6 @@ import {AngularFireFunctions} from '@angular/fire/compat/functions';
 import {firstValueFrom, Observable} from 'rxjs';
 import {map} from 'rxjs/operators';
 
-import {REGION} from '../../../constants';
-
 export const APP_PAX_COLLECTION = 'appPax';
 
 /**
@@ -18,7 +16,6 @@ export interface AppPax {
   id: string;
   /** His F3 name, as first typed. */
   name: string;
-  region?: REGION;
   /** Someone has given his number, so he can sign in. */
   hasPhone: boolean;
   /** How that number ends. */
@@ -34,8 +31,6 @@ export interface InviteRequest {
   phone?: string;
   /** Set when he was picked from the roster. */
   email?: string;
-  /** Home region, for a man who isn't on the roster. */
-  region?: REGION;
 }
 
 export interface InviteResult {
@@ -72,11 +67,9 @@ export class PaxInviteService {
         .snapshotChanges()
         .pipe(map(actions => actions.map(a => {
           const data = (a.payload.doc.data() ?? {}) as Record<string, unknown>;
-          const region = Object.values(REGION).find(r => r === data['region']);
           return {
             id: a.payload.doc.id,
             name: typeof data['name'] === 'string' ? data['name'] : '',
-            region,
             hasPhone: data['hasPhone'] === true,
             last2: typeof data['last2'] === 'string' ? data['last2'] :
                                                        undefined,
