@@ -42,16 +42,11 @@
           <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms</a>
           apply.
         </p>
-        <p class="si-invite">
-          <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
-          <span>Invite only. A man who's already in adds your number, then
-          you sign in here.</span>
-        </p>
       </form>
 
       <footer class="si-foot">
         <span>New here?</span>
-        <a routerLink="/workouts">Find a workout near you</a>
+        <a routerLink="/tomorrow" [replaceUrl]="true">Find a workout near you</a>
       </footer>
     </ng-container>
 
