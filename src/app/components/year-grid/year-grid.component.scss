@@ -125,6 +125,11 @@
   &.l3 { background: color-mix(in srgb, var(--accent) 62%, var(--surface-3)); }
   &.l4 { background: color-mix(in srgb, var(--accent) 82%, var(--surface-3)); }
   &.l5 { background: var(--accent); }
+
+  // two AOs in one day: the Q has to read over both colours
+  &.split {
+    text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 1px rgba(0, 0, 0, 0.9);
+  }
 }
 
 .heat .cell.on {
@@ -171,6 +176,14 @@
       background: var(--surface-3);
       font: 800 9px/1 var(--ion-font-family);
       color: var(--text);
+    }
+  }
+
+  .split {
+    color: var(--muted);
+
+    i {
+      background: linear-gradient(135deg, var(--text-2) 50%, var(--surface-3) 50%);
     }
   }
 

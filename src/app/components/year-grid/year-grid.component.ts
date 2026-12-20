@@ -20,6 +20,10 @@ interface GridCell {
   level?: number;
   /** What a screen reader says for the day. */
   label?: string;
+  /** Each beatdown he posted at that day (PAX grid only). */
+  visits?: {ao: string; color: string; q: boolean}[];
+  /** He posted at more than one AO that day, so the square shows each. */
+  split?: boolean;
 }
 
 interface LegendItem {
@@ -83,6 +87,9 @@ export class YearGridComponent implements OnInit, OnChanges {
   /** One line about the range on screen, e.g. "128 beatdowns · 24 Qs". */
   summary = '';
 
+  /** Some day on screen holds more than one AO, so the legend explains it. */
+  hasSplitDay = false;
+
   /** The hover label, placed over the day the pointer is on. */
   tip?: Tip;
 
@@ -133,6 +140,7 @@ export class YearGridComponent implements OnInit, OnChanges {
     let largestPaxCount = 0;
     let bdCount = 0;
     let qCount = 0;
+    let hasSplitDay = false;
 
     if (this.bds) {
       for (let bd of this.bds) {
@@ -153,8 +161,6 @@ export class YearGridComponent implements OnInit, OnChanges {
             const text =
                 bd.qs.some(q => q.toLowerCase() === lowerName) ? 'Q' : '';
             if (text) qCount++;
-            const popover = `${day} · ${bd.ao}${text ? ' · Q' : ''}`;
-
             // load the color for this ao, and save it to to a map for future
             // bds at the same ao
             let color = aoColorMap.get(bd.ao);
@@ -163,14 +169,27 @@ export class YearGridComponent implements OnInit, OnChanges {
               aoColorMap.set(bd.ao, color);
             }
 
+            // a second beatdown that day shares the square with the first
+            // instead of replacing it, the one he led in front
+            const visit = {ao: bd.ao, color, q: !!text};
+            const visits = [...(bdMap.get(date)?.visits ?? []), visit].sort(
+                (a, b) => Number(b.q) - Number(a.q));
+            const popover = `${day} · ${
+                visits.map(v => v.q ? `${v.ao} (Q)` : v.ao).join(' + ')}`;
+            const colors = Array.from(new Set(visits.map(v => v.color)));
+            const split = colors.length > 1;
+            if (split) hasSplitDay = true;
+
             bdMap.set(date, {
-              text,
+              text: visits.some(v => v.q) ? 'Q' : '',
               popover,
-              color,
+              color: split ? splitBackground(colors) : color,
               date,
               backblastId: bd.id,
-              ink: readableInk(color),
+              ink: split ? '#fff' : readableInk(color),
               label: popover,
+              visits,
+              split,
             });
             aos.add(bd.ao);
             aoCounts.set(bd.ao, (aoCounts.get(bd.ao) ?? 0) + 1);
@@ -258,6 +277,7 @@ export class YearGridComponent implements OnInit, OnChanges {
     this.months = this.buildMonthLabels(grid);
     this.tip = undefined;
     this.dayBds = dayBds;
+    this.hasSplitDay = hasSplitDay;
     this.years = Array.from(years.values()).sort((a, b) => b - a);
     this.yearOptions = [
       {name: 'This Past Year', year: THIS_PAST_YEAR},
@@ -407,6 +427,14 @@ export class YearGridComponent implements OnInit, OnChanges {
   trackByIndex(index: number): number {
     return index;
   }
+}
+
+/** One square cut on the diagonal into a band per AO, the first top left. */
+function splitBackground(colors: string[]): string {
+  const step = 100 / colors.length;
+  const stops = colors.map(
+      (c, i) => `${c} ${(i * step).toFixed(2)}% ${((i + 1) * step).toFixed(2)}%`);
+  return `linear-gradient(135deg, ${stops.join(', ')})`;
 }
 
 /** Dark ink on light AO colours, white on dark ones. */

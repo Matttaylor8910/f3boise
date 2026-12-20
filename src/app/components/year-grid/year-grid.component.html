@@ -38,6 +38,7 @@
             *ngIf="cell"
             class="cell"
             [class.on]="!!cell.popover"
+            [class.split]="cell.split"
             [ngClass]="cell.level ? 'l' + cell.level : ''"
             [style.grid-row]="r + 2"
             [style.grid-column]="i + 2"
@@ -64,6 +65,7 @@
       <span class="n">{{ item.count }}</span>
     </span>
     <span class="key q"><i>Q</i>Led the beatdown</span>
+    <span class="key split" *ngIf="hasSplitDay"><i></i>Two in one day</span>
   </div>
   <div class="yg-legend scale" *ngIf="!name">
     <span>Fewer PAX</span>
