@@ -2,6 +2,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {NavigationEnd, Router} from '@angular/router';
 import {Subscription} from 'rxjs';
 import {filter} from 'rxjs/operators';
+import {BEATDOWN_BREAKDOWN_LIVE} from 'src/app/util/beatdown-breakdown';
 
 @Component({
   selector: 'app-beatdown-breakdown-banner',
@@ -36,7 +37,8 @@ export class BeatdownBreakdownBannerComponent implements OnInit, OnDestroy {
     const day = now.getDate();
 
     // Check if it's December 20-31
-    const isWithinDateRange = month === 11 && day >= 20 && day <= 31;
+    const isWithinDateRange = BEATDOWN_BREAKDOWN_LIVE && month === 11 &&
+        day >= 20 && day <= 31;
 
     if (!isWithinDateRange) {
       this.showBanner = false;

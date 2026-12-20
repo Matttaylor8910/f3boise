@@ -3,6 +3,7 @@ import {ActivatedRoute, NavigationExtras, Router} from '@angular/router';
 import {ModalController, ToastController} from '@ionic/angular';
 import {WrappedData} from 'src/app/interfaces/wrapped-data.interface';
 import {AuthService} from 'src/app/services/auth.service';
+import {BEATDOWN_BREAKDOWN_LIVE} from 'src/app/util/beatdown-breakdown';
 import {goToSignIn} from 'src/app/util/sign-in';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
@@ -155,6 +156,7 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
     const currentYear = now.getFullYear();
     if (year < currentYear) return true;   // Past years: always load
     if (year > currentYear) return false;  // Future years: never load
+    if (!BEATDOWN_BREAKDOWN_LIVE) return false;  // This year's isn't out yet
     const month = now.getMonth();
     const day = now.getDate();
     return month === 11 && day >= 20 && day <= 31;
