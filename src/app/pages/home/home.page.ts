@@ -1,5 +1,5 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
-import {Router} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import * as moment from 'moment';
 import {Subscription} from 'rxjs';
 import {BackblastService} from 'src/app/services/backblast.service';
@@ -40,6 +40,7 @@ export class HomePage implements OnInit, OnDestroy {
       private readonly router: Router,
       private readonly currentPaxService: CurrentPaxService,
       private readonly workoutService: WorkoutService,
+      private readonly route: ActivatedRoute,
   ) {
     this.initialLoad = !this.router.navigated;
   }
@@ -54,6 +55,17 @@ export class HomePage implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.paxSubscription?.unsubscribe();
+  }
+
+  ionViewWillEnter() {
+    // /workouts is this page opened at its workouts: no ride down the hero
+    const section = this.route.snapshot.data?.['section'];
+    if (section) {
+      // again once the fonts and the hero have settled to their real height
+      for (const ms of [0, 350, 1000]) {
+        setTimeout(() => document.getElementById(section)?.scrollIntoView(), ms);
+      }
+    }
   }
 
   ionViewDidEnter() {
@@ -75,7 +87,9 @@ export class HomePage implements OnInit, OnDestroy {
       // storage can be unavailable (private mode); redirect once regardless
     }
     if (alreadyRedirected) return;
-    this.router.navigateByUrl('/stats', {replaceUrl: true});
+    // a PAX who asked for the workouts gets his own list of them
+    const to = this.route.snapshot.data?.['section'] ? '/find' : '/stats';
+    this.router.navigateByUrl(to, {replaceUrl: true});
   }
 
   async setAos() {

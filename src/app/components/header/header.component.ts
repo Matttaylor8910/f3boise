@@ -13,7 +13,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   buttons = [
     {label: 'Home', url: '/'},
     {label: 'New to F3 [FNG]', url: '/fng'},
-    {label: 'Workouts [AO]', url: '/find'},
+    {label: 'Workouts [AO]', url: '/workouts'},
   ];
 
   // Routes that should hide sidebar toggle on mobile

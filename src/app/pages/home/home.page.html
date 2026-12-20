@@ -9,7 +9,6 @@
       <nav aria-label="Site">
         <a href="/workouts" (click)="goTo($event, 'workouts')">Workouts</a>
         <a routerLink="/fng">New to F3</a>
-        <a routerLink="/calendar">Events</a>
       </nav>
       <a class="bar-cta" [routerLink]="pax ? '/stats' : '/sign-in'">
         <ion-icon [name]="pax ? 'sunny-outline' : 'person-circle-outline'" aria-hidden="true"></ion-icon>

@@ -105,7 +105,11 @@
             <span *ngIf="h.q">Led by <strong>{{ utilService.normalizeName(h.q) }}</strong></span>
             <span *ngIf="!h.q">Leader to be decided</span>
           </li>
-          <li class="going" *ngIf="committed(h) > 1">
+          <li class="going" *ngIf="embedded && usually(h)">
+            <ion-icon name="people" aria-hidden="true"></ion-icon>
+            <span>Usually <strong>{{ usually(h) }}</strong> guys show up</span>
+          </li>
+          <li class="going" *ngIf="!embedded && committed(h) > 1">
             <ion-icon name="people" aria-hidden="true"></ion-icon>
             <span><strong>{{ committed(h) }}</strong> men have said they're going</span>
           </li>
@@ -140,7 +144,8 @@
             <div class="bd-line">
               <ng-container *ngIf="bd.q">Led by {{ utilService.normalizeName(bd.q) }}</ng-container>
               <ng-container *ngIf="!bd.q">Leader to be decided</ng-container>
-              <span class="going" *ngIf="committed(bd) > 1"> &middot; {{ committed(bd) }} going</span>
+              <span class="going" *ngIf="!embedded && committed(bd) > 1"> &middot; {{ committed(bd) }} going</span>
+              <span class="going" *ngIf="embedded && usually(bd)"> &middot; usually {{ usually(bd) }} guys</span>
             </div>
           </div>
           <div class="bd-side">

@@ -5,6 +5,7 @@ import {Router} from '@angular/router';
 import * as moment from 'moment';
 import {Subscription} from 'rxjs';
 import {aoCoords} from 'src/app/config/ao-coords';
+import {BackblastService} from 'src/app/services/backblast.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {UpcomingBd, UpcomingBdService, UpcomingDay} from 'src/app/services/upcoming-bd.service';
 import {UtilService} from 'src/app/services/util.service';
@@ -142,6 +143,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
       public readonly utilService: UtilService,
       private readonly upcomingBdService: UpcomingBdService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly backblastService: BackblastService,
       private readonly router: Router,
       private readonly zone: NgZone,
   ) {}
@@ -156,6 +158,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
     this.origin = readOrigin();
     if (this.origin) this.locationState = 'on';
     void this.refresh();
+    if (this.embedded) void this.loadUsual();
 
     if (this.mapReady) {
       this.mapOptions = {
@@ -328,6 +331,40 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
   /** "1.2", or "14" once the tenths stop mattering. */
   milesLabel(miles: number): string {
     return miles < 10 ? miles.toFixed(1) : String(Math.round(miles));
+  }
+
+  /**
+   * "Usually 6 to 9 guys": the middle half of the last 90 days' turnouts at
+   * each AO, keyed by its route. What the home page says in place of a live
+   * head count, which reads thin the night before.
+   */
+  private usual = new Map<string, string>();
+
+  usually(bd: FindBd): string {
+    return this.usual.get(bd.route) ?? '';
+  }
+
+  private async loadUsual() {
+    try {
+      const since = moment().subtract(90, 'days').format('YYYY-MM-DD');
+      const sizes = new Map<string, number[]>();
+      for (const bb of await this.backblastService.getAllData()) {
+        if (bb.date < since) continue;
+        const ao = bb.ao.toLowerCase();
+        sizes.set(ao, [...(sizes.get(ao) ?? []), bb.pax.length]);
+      }
+      const usual = new Map<string, string>();
+      sizes.forEach((counts, ao) => {
+        if (counts.length < 4) return;
+        counts.sort((a, b) => a - b);
+        const at = (q: number) => counts[Math.round((counts.length - 1) * q)];
+        const lo = at(0.25), hi = at(0.75);
+        usual.set(ao, lo === hi ? `about ${lo}` : `${lo} to ${hi}`);
+      });
+      this.usual = usual;
+    } catch (e) {
+      // without it the line just doesn't show
+    }
   }
 
   /** The Q plus everyone who HC'd. */

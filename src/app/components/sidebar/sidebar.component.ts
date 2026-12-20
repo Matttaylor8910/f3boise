@@ -196,9 +196,9 @@ export class SidebarComponent implements OnInit, OnDestroy {
         },
         {
           label: 'Workouts & schedule',
-          route: '/find',
+          route: '/workouts',
           icon: 'map-outline',
-          matches: ['/find'],
+          matches: ['/workouts'],
           isActive: false,
         },
         {
