@@ -37,7 +37,9 @@ export class InstalledAppGuard implements CanActivate {
     // his own page, once he is known
     if (path === 'stats' && home === '/stats') return true;
     // the workouts pitch has an in-app counterpart
-    if (path === 'workouts') return this.router.parseUrl('/find');
+    if (path === 'workouts') {
+      return this.router.parseUrl(home === '/stats' ? '/tomorrow' : '/find');
+    }
     return this.router.parseUrl(home);
   }
 }

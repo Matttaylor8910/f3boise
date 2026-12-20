@@ -88,7 +88,7 @@ export class HomePage implements OnInit, OnDestroy {
     }
     if (alreadyRedirected) return;
     // a PAX who asked for the workouts gets his own list of them
-    const to = this.route.snapshot.data?.['section'] ? '/find' : '/stats';
+    const to = this.route.snapshot.data?.['section'] ? '/tomorrow' : '/stats';
     this.router.navigateByUrl(to, {replaceUrl: true});
   }
 
