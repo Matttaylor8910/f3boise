@@ -80,6 +80,49 @@
   }
 }
 
+// The main button on a workout's own page: full width, said in full. Not
+// yet in, it is the page's call to action; in, it settles to green.
+:host(.big) {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+
+  &:empty {
+    display: none;
+  }
+
+  .commit {
+    flex: 1;
+    gap: 8px;
+    height: var(--commit-height, 54px);
+    padding: 0 18px;
+    border-radius: 14px;
+    font-size: var(--commit-font, 17px);
+
+    ion-icon {
+      font-size: 20px;
+    }
+  }
+
+  .hc {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+
+    &:hover:not(:disabled) {
+      border-color: var(--accent-hover);
+      background: var(--accent-hover);
+    }
+
+    &.on,
+    &.on:hover:not(:disabled) {
+      border-color: color-mix(in srgb, var(--green) 55%, transparent);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+  }
+}
+
 @keyframes commit-pulse {
   50% {
     opacity: 0.35;

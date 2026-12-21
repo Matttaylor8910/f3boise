@@ -5,6 +5,7 @@
   [disabled]="busy"
   [attr.aria-label]="'Take the Q at ' + bd.ao + ' ' + when"
   (click)="takeQ($event)">
+  <ion-icon name="megaphone-outline" aria-hidden="true" *ngIf="big"></ion-icon>
   Take the Q
 </button>
 <button
@@ -19,5 +20,6 @@
   [title]="hcd ? 'Take your HC back' : 'Commit to posting. It shows on the preblast in Slack.'"
   (click)="toggleHc($event)">
   <ion-icon [name]="hcd ? 'checkmark' : 'add'" aria-hidden="true"></ion-icon>
-  <span>{{ hcd ? 'HC’d' : 'HC' }}</span>
+  <span *ngIf="!big">{{ hcd ? 'HC’d' : 'HC' }}</span>
+  <span *ngIf="big">{{ hcd ? 'HC’d. You’re in' : 'HC. I’ll be there' }}</span>
 </button>

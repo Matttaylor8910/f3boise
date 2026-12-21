@@ -1,11 +1,16 @@
-import {Component, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output} from '@angular/core';
+import {Component, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output, SimpleChanges} from '@angular/core';
 import * as moment from 'moment';
+import {combineLatest, of, Subscription} from 'rxjs';
+import {catchError, switchMap} from 'rxjs/operators';
 import {aoCoords} from 'src/app/config/ao-coords';
+import {BackblastService} from 'src/app/services/backblast.service';
+import {ChatMessage, ChatService} from 'src/app/services/chat.service';
+import {FeatureFlagService} from 'src/app/services/feature-flag.service';
 import {UpcomingBd, UpcomingBdService} from 'src/app/services/upcoming-bd.service';
 import {UtilService} from 'src/app/services/util.service';
 import {WorkoutService} from 'src/app/services/workout.service';
 import {LatLng, milesBetween} from 'src/app/util/geo';
-import {Workout} from 'types';
+import {Backblast, Workout} from 'types';
 
 import {regionOfAo} from '../../../../constants';
 import {DARK_MAP_STYLE} from '../../pages/map/map-style';
@@ -40,8 +45,8 @@ const DAY_ORDER = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 /**
  * What a man needs to post at an AO: when it meets, the next one and who is
- * leading it, where it is and how to get there. The AO page's Details tab,
- * and all of that page a guest sees.
+ * leading it, where it is and how to get there, and for a PAX the last
+ * backblast. What /ao/<name> opens with, and all of that page a guest sees.
  */
 @Component({
   selector: 'app-ao-details',
@@ -53,6 +58,8 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
   @Input() ao = '';
   /** Show what to expect at a first workout. */
   @Input() guest = false;
+  /** We know who this is: he can HC, and sees the last backblast. */
+  @Input() known = false;
   /** Whether the AO is on the workout list at all, once that is known. */
   @Output() found = new EventEmitter<boolean>();
 
@@ -70,16 +77,25 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
   position?: LatLng;
   readonly canShare = !!navigator.share;
   copied = false;
+  /** The last few written up here, newest first. */
+  latest: Backblast[] = [];
+  /** With messaging on: the next one's preblast, and the AO's channel. */
+  preblast?: ChatMessage;
+  channelId = '';
 
   mapReady = !!(window as {google?: {maps?: unknown}}).google?.maps;
   mapOptions: google.maps.MapOptions = {};
 
   private copiedTimer?: number;
+  private talkSub?: Subscription;
 
   constructor(
       public readonly utilService: UtilService,
       private readonly workoutService: WorkoutService,
       private readonly upcomingBdService: UpcomingBdService,
+      private readonly backblastService: BackblastService,
+      private readonly flags: FeatureFlagService,
+      private readonly chatService: ChatService,
       private readonly zone: NgZone,
   ) {
     if (this.mapReady) {
@@ -99,12 +115,55 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
     }
   }
 
-  ngOnChanges() {
-    void this.load();
+  ngOnChanges(changes: SimpleChanges) {
+    if (changes['ao']) void this.load();
   }
 
   ngOnDestroy() {
     window.clearTimeout(this.copiedTimer);
+    this.talkSub?.unsubscribe();
+  }
+
+  /** The page for one workout here. */
+  workoutLink(bd: UpcomingBd): string[] {
+    return ['/ao', this.ao, 'workout', bd.date];
+  }
+
+  /** "Coupons and a mile", then the first thing the Q said about it. */
+  get preblastLine(): string {
+    const blast = this.preblast?.blast;
+    return blast?.fields?.[0]?.value || blast?.body || '';
+  }
+
+  private async loadLatest() {
+    try {
+      const all = await this.backblastService.getBackblastsForAo(this.ao);
+      this.latest = all.slice()
+                        .sort((a, b) => b.date.localeCompare(a.date))
+                        .slice(0, 3);
+    } catch (e) {
+      this.latest = [];
+    }
+  }
+
+  /** What the Q wrote for the next one, for a man with messaging on. */
+  private watchTalk(date: string|undefined) {
+    this.talkSub?.unsubscribe();
+    this.preblast = undefined;
+    this.talkSub =
+        this.flags.has$('messaging')
+            .pipe(
+                switchMap(on => on ? combineLatest([
+                  date ? this.chatService.blast$(this.ao, 'preblast', date) :
+                         of(undefined),
+                  this.chatService.channelForAo$(this.ao),
+                ]) : of(undefined)),
+                catchError(() => of(undefined)),
+            )
+            .subscribe(found => {
+              this.preblast = found?.[0]?.message;
+              this.channelId = found?.[1]?.id || '';
+            });
   }
 
   private async load() {
@@ -125,7 +184,7 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
     }
 
     const workout = this.workout;
-    this.region = regionOfAo(this.ao) ?? '';
+    this.region = (regionOfAo(this.ao) ?? '').replace(/-/g, ' ');
     this.kind = kindLabel(workout.workout_type);
     this.schedule = DAY_ORDER
                         .filter(
@@ -150,6 +209,7 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
             encodeURIComponent(destination) :
         null;
     this.loaded = true;
+    void this.loadLatest();
 
     // the calendar follows: today's, tomorrow's, then two weeks on
     try {
@@ -165,12 +225,14 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
       const listed = mine.map(bd => ({bd, dateLabel: dateLabel(bd)}));
       this.next = listed[0];
       this.later = listed.slice(1, 7);
+      this.watchTalk(this.next?.bd.date);
       if (soon.length > 0) {
         // who has said he's going, for the ones close enough to have a say
         await this.upcomingBdService.fillHcs(soon);
       }
     } catch (e) {
       // the schedule above still says when it meets
+      this.watchTalk(undefined);
     }
   }
 
@@ -194,7 +256,7 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
 
   async share() {
     const url = `${window.location.origin}/ao/${
-        encodeURIComponent(this.ao)}/details`;
+        encodeURIComponent(this.ao)}`;
     const text = `${this.name}: an F3 workout` +
         (this.workout?.address ? ` at ${this.workout.address}` : '');
     if (navigator.share) {

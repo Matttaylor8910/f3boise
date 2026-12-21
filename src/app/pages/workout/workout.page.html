@@ -1,0 +1,185 @@
+<ion-content>
+  <!-- where it is, across the top on a phone: the picture opens the maps app -->
+  <div class="hero" *ngIf="!wide" [class.bare]="!(mapReady && position)">
+    <a
+      class="hero-map"
+      *ngIf="mapReady && position && directions"
+      [href]="directions"
+      target="_blank"
+      rel="noopener"
+      [attr.aria-label]="'Open ' + name + ' in your maps app'">
+      <google-map width="100%" height="100%" [center]="position" [zoom]="14" [options]="mapOptions">
+        <map-marker [position]="position" [options]="pinOptions()"></map-marker>
+      </google-map>
+    </a>
+    <div class="hero-bar">
+      <span class="round">
+        <ion-back-button [defaultHref]="'/ao/' + ao" text="" icon="chevron-back"></ion-back-button>
+      </span>
+      <button type="button" class="round" (click)="share()" [attr.aria-label]="copied ? 'Link copied' : 'Share this workout'">
+        <ion-icon [name]="copied ? 'checkmark' : 'share-outline'" aria-hidden="true"></ion-icon>
+      </button>
+    </div>
+  </div>
+
+  <div class="page workout">
+    <div class="loading" *ngIf="!loaded" role="status">
+      <ion-spinner name="crescent"></ion-spinner>
+      <span>Looking it up&hellip;</span>
+    </div>
+
+    <ng-container *ngIf="loaded">
+      <div class="grid">
+        <div class="main">
+          <header class="head">
+            <nav class="eyebrow crumbs" aria-label="Breadcrumb" *ngIf="wide">
+              <a routerLink="/tomorrow">Workouts</a>
+              <span class="sep" aria-hidden="true">/</span>
+              <a [routerLink]="['/ao', ao]">{{ name }}</a>
+              <span class="sep" aria-hidden="true">/</span>
+              <span class="here">{{ dayLabel || 'Workout' }}</span>
+            </nav>
+            <div class="badges">
+              <span class="badge" *ngIf="kind" [ngClass]="'kind-' + kind.toLowerCase()">{{ kind }}</span>
+              <span class="badge" *ngIf="region">{{ region }}</span>
+            </div>
+            <h1><a [routerLink]="['/ao', ao]">{{ name }}</a></h1>
+            <p class="when" *ngIf="dayLabel">{{ dayLabel }}<ng-container *ngIf="span"> &middot; {{ span }}</ng-container></p>
+            <p class="where" *ngIf="workout?.address || miles !== null">
+              <a *ngIf="workout?.address && directions" [href]="directions" target="_blank" rel="noopener">{{ workout!.address }}</a>
+              <ng-container *ngIf="workout?.address && miles !== null"> &middot; </ng-container>
+              <ng-container *ngIf="miles !== null">{{ milesLabel(miles) }} mi away</ng-container>
+            </p>
+          </header>
+
+          <!-- off the calendar: say so, and point at what there is -->
+          <section class="panel gone" *ngIf="!bd">
+            <ng-container *ngIf="past; else notOn">
+              <p><strong>This one is in the books.</strong></p>
+              <a class="text-link" *ngIf="backblastId" [routerLink]="['/backblasts', backblastId]">
+                Read the backblast <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+              </a>
+            </ng-container>
+            <ng-template #notOn>
+              <p><strong>Nothing on the calendar here that day.</strong></p>
+            </ng-template>
+            <a class="text-link" [routerLink]="['/ao', ao]">
+              See when {{ name }} meets <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+            </a>
+          </section>
+
+          <ng-container *ngIf="bd as b">
+            <!-- who is leading -->
+            <section class="panel q-card" [class.open]="!b.q" aria-label="Who is leading">
+              <ng-container *ngIf="b.q; else openQ">
+                <app-pax-avatar [name]="b.q" [size]="44"></app-pax-avatar>
+                <div class="q-text">
+                  <span class="q-label">{{ known ? 'Q' : 'Led by' }}</span>
+                  <a class="q-name" *ngIf="known" routerLink="/pax/{{ b.q.toLowerCase() }}">{{ utilService.normalizeName(b.q) }}</a>
+                  <span class="q-name" *ngIf="!known">{{ utilService.normalizeName(b.q) }}</span>
+                  <span class="q-co" *ngIf="b.coQs.length">
+                    with <ng-container *ngFor="let co of b.coQs; let last = last">{{ utilService.normalizeName(co) }}<ng-container *ngIf="!last">, </ng-container></ng-container>
+                  </span>
+                </div>
+                <a class="pill-link" *ngIf="channelId" [routerLink]="['/chat', channelId]">
+                  <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>
+                  #{{ name }}
+                </a>
+              </ng-container>
+              <ng-template #openQ>
+                <span class="q-open" aria-hidden="true">?</span>
+                <div class="q-text">
+                  <span class="q-label">{{ known ? 'Q' : 'Led by' }}</span>
+                  <span class="q-name none">{{ known ? 'Open. It needs a Q' : 'To be decided' }}</span>
+                </div>
+              </ng-template>
+            </section>
+
+            <!-- what the Q said is coming -->
+            <section class="panel preblast" *ngIf="preblast?.blast as blast" aria-label="Preblast">
+              <div class="eyebrow accent">Preblast</div>
+              <h2>{{ blast.title }}</h2>
+              <p *ngFor="let field of blast.fields"><strong>{{ field.label }}</strong> {{ field.value }}</p>
+              <p *ngIf="blast.body" class="story">{{ blast.body }}</p>
+            </section>
+
+            <!-- who has said he'll be there -->
+            <section class="going" *ngIf="known && soon" aria-label="Who is going">
+              <ng-container *ngIf="committed.length > 1; else nobody">
+                <app-pax-faces [names]="committed" [max]="6" [narrowMax]="5" [size]="32"></app-pax-faces>
+                <p>
+                  <strong>{{ committed.length }} HC&rsquo;d</strong>
+                  <span>{{ committedNames }}</span>
+                </p>
+              </ng-container>
+              <ng-template #nobody>
+                <p><span>Nobody has HC&rsquo;d yet. Be the first once the preblast is up.</span></p>
+              </ng-template>
+            </section>
+            <p class="later-note" *ngIf="known && !soon">
+              <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+              HCs open once the preblast is up, usually the day before.
+            </p>
+            <p class="later-note" *ngIf="!known && workout && workout.avg_pax_count > 1">
+              <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
+              Usually about {{ workout.avg_pax_count | number:'1.0-0' }} men show up. Just come: no sign-up, and it&rsquo;s always free.
+            </p>
+
+            <app-workout-talk *ngIf="known" [ao]="ao" [date]="date" [thread]="preblast"></app-workout-talk>
+          </ng-container>
+
+          <a class="to-ao" *ngIf="bd" [routerLink]="['/ao', ao]">
+            <span>
+              <strong>More about {{ name }}</strong>
+              <small>When it meets every week, and what&rsquo;s coming up</small>
+            </span>
+            <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </a>
+        </div>
+
+        <!-- beside it on a wide screen: the map, and what he can do -->
+        <aside class="side" *ngIf="wide">
+          <a
+            class="panel map"
+            *ngIf="mapReady && position && directions"
+            [href]="directions"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="'Open ' + name + ' in your maps app'">
+            <google-map width="100%" height="100%" [center]="position" [zoom]="14" [options]="mapOptions">
+              <map-marker [position]="position" [options]="pinOptions()"></map-marker>
+            </google-map>
+            <span class="map-note">
+              <ion-icon name="location" aria-hidden="true"></ion-icon>
+              <span><strong>{{ workout?.address || name }}</strong><br>Tap to open in your maps app</span>
+            </span>
+          </a>
+          <div class="side-actions">
+            <app-bd-commit *ngIf="known && bd" [bd]="bd" [big]="true"></app-bd-commit>
+            <div class="side-row">
+              <a class="btn" [class.ghost]="known && bd" *ngIf="directions" [href]="directions" target="_blank" rel="noopener">
+                <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+                Get directions
+              </a>
+              <button type="button" class="btn ghost" (click)="share()">
+                <ion-icon [name]="copied ? 'checkmark' : 'share-outline'" aria-hidden="true"></ion-icon>
+                {{ copied ? 'Link copied' : canShare ? 'Share' : 'Copy link' }}
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </ng-container>
+  </div>
+</ion-content>
+
+<!-- on a phone: the one thing to do, always in reach -->
+<ion-footer class="cta" *ngIf="!wide && loaded && (bd || directions)">
+  <div class="cta-row">
+    <app-bd-commit *ngIf="known && bd" [bd]="bd" [big]="true"></app-bd-commit>
+    <a class="btn square" *ngIf="directions" [class.wide-btn]="!(known && bd)" [href]="directions" target="_blank" rel="noopener" aria-label="Get directions">
+      <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+      <span>Get directions</span>
+    </a>
+  </div>
+</ion-footer>

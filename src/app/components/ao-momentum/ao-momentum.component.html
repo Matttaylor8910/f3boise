@@ -10,7 +10,7 @@
   <div class="rows" role="list">
     <ng-container *ngFor="let group of [top, bottom]; let last = last">
       <div class="m-row" role="listitem" *ngFor="let row of group; trackBy: trackByAo" [attr.title]="row.tooltip">
-        <a class="ao-name" [routerLink]="['/ao', row.route]">{{ row.ao }}</a>
+        <a class="ao-name" [routerLink]="['/ao', row.route, 'stats']">{{ row.ao }}</a>
         <svg class="spark spark-col" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">
           <polyline class="all" [attr.points]="row.line"></polyline>
           <polyline class="recent" [attr.points]="row.recent"></polyline>

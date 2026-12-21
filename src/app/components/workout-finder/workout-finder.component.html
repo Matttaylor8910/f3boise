@@ -88,7 +88,7 @@
           <span class="badge" [ngClass]="'kind-' + h.kind">{{ h.kindLabel }}</span>
         </div>
         <div class="hero-title">
-          <h2><a routerLink="/ao/{{ h.route }}/details">{{ h.ao }}</a></h2>
+          <h2><a routerLink="/ao/{{ h.route }}">{{ h.ao }}</a></h2>
           <div class="hero-time">{{ h.hour }}<span class="tail" *ngIf="h.meridiem"> {{ h.meridiem }}</span></div>
         </div>
         <ul class="hero-meta">
@@ -119,7 +119,7 @@
             <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
             Directions
           </a>
-          <a class="btn ghost" routerLink="/ao/{{ h.route }}/details">Details</a>
+          <a class="btn ghost" routerLink="/ao/{{ h.route }}">Details</a>
         </div>
       </section>
 
@@ -137,7 +137,7 @@
           <div class="bd-body">
             <div class="bd-name">
               <!-- the name is the card's one link, stretched over it -->
-              <a class="bd-link" routerLink="/ao/{{ bd.route }}/details">{{ bd.ao }}</a>
+              <a class="bd-link" routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a>
               <span class="badge" [ngClass]="'kind-' + bd.kind">{{ bd.kindLabel }}</span>
             </div>
             <div class="bd-line" *ngIf="bd.address">{{ bd.address }}</div>

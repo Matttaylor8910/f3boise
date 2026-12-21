@@ -452,7 +452,7 @@
         <article class="bd" *ngFor="let bd of slot.bds" [class.open]="!bd.q" [class.mine]="markMine && isMine(bd)">
           <div class="bd-name">
             <ion-icon [name]="bd.icon" aria-hidden="true"></ion-icon>
-            <a routerLink="/ao/{{ bd.route }}" [title]="bd.address || bd.ao">{{ bd.ao }}</a>
+            <a [routerLink]="['/ao', bd.route, 'workout', bd.date]" [title]="bd.address || bd.ao">{{ bd.ao }}</a>
             <span class="badge accent" *ngIf="markMine && isMine(bd)">Your AO</span>
           </div>
           <div class="bd-who">

@@ -45,10 +45,22 @@ const routes: Routes = [
         import('./pages/home/home.module').then(m => m.HomePageModule)
   },
   {
-    // where and when an AO meets: the page a new man lands on
+    // the old address of what /ao/<name> now opens with
     path: 'ao/:name/details',
     data: {view: 'details'},
     loadChildren: () => import('./pages/ao/ao.module').then(m => m.AoPageModule)
+  },
+  {
+    // everything an AO has logged, a step past its own page
+    path: 'ao/:name/stats',
+    data: {view: 'stats'},
+    loadChildren: () => import('./pages/ao/ao.module').then(m => m.AoPageModule)
+  },
+  {
+    // one workout: an AO on a day
+    path: 'ao/:name/workout/:date',
+    loadChildren: () =>
+        import('./pages/workout/workout.module').then(m => m.WorkoutPageModule)
   },
   {
     path: 'ao/:name/kotter',

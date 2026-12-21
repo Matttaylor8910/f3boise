@@ -174,6 +174,56 @@ export class UpcomingBdService {
   }
 
   /**
+   * One AO's beatdown on one day, with its HCs when it is close enough to
+   * have any. Undefined when the AO doesn't meet that day, the day has
+   * passed, or today's has already ended.
+   * @param route the AO's backblast name
+   * @param date YYYY-MM-DD
+   */
+  async find(route: string, date: string): Promise<UpcomingBd|undefined> {
+    const on = moment(date, DATE_FORMAT, true);
+    if (!on.isValid()) return undefined;
+    const ahead = on.diff(moment().startOf('day'), 'days');
+    if (ahead < 0) return undefined;
+    const day = ahead === 0 ? await this.getTodayRemaining() :
+        ahead === 1 ? await this.getTomorrow() :
+                      (await this.getDaysAfterTomorrow(ahead - 2, 1))[0];
+    const bd = day?.bds.find(each => each.route === route);
+    if (bd && bd.day !== 'later') {
+      try {
+        await this.fillHcs([bd]);
+      } catch (e) {
+        // the beatdown still stands without its HC list
+      }
+    }
+    return bd;
+  }
+
+  /**
+   * The next beatdown at an AO within `days` days, HCs filled in when it is
+   * today's or tomorrow's.
+   */
+  async nextAt(route: string, days = 8): Promise<UpcomingBd|undefined> {
+    const [today, tomorrow] =
+        await Promise.all([this.getTodayRemaining(), this.getTomorrow()]);
+    let bd = [...today.bds, ...tomorrow.bds].find(each => each.route === route);
+    if (!bd) {
+      const later = await this.getDaysAfterTomorrow(0, days - 2);
+      for (const day of later) {
+        bd = day.bds.find(each => each.route === route);
+        if (bd) break;
+      }
+    }
+    if (bd && bd.day !== 'later') {
+      try {
+        await this.fillHcs([bd]);
+      } catch (e) {
+      }
+    }
+    return bd;
+  }
+
+  /**
    * Fills in who has HC'd on each beatdown's preblast. One request per day
    * present, cached briefly by the HC service, so this is cheap to call
    * again; calling it again replaces the list, so a PAX who took their HC

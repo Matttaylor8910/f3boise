@@ -1,7 +1,7 @@
 <div class="q-depth-chart" *ngIf="rows.length; else empty">
   <div class="rows" role="list">
     <div class="q-row" role="listitem" *ngFor="let row of rows" [attr.title]="row.tooltip">
-      <a class="ao-name" [routerLink]="['/ao', row.aoRoute]">{{ row.ao }}</a>
+      <a class="ao-name" [routerLink]="['/ao', row.aoRoute, 'stats']">{{ row.ao }}</a>
       <div class="track">
         <div
           class="bar"

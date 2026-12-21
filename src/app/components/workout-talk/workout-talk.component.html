@@ -1,0 +1,44 @@
+<section class="talk panel" *ngIf="on" aria-labelledby="workout-talk-title">
+  <header class="talk-head">
+    <h2 id="workout-talk-title">Comments</h2>
+    <span class="count" *ngIf="lines.length > 0">{{ lines.length }}</span>
+  </header>
+
+  <p class="quiet" *ngIf="lines.length === 0">Nobody has said anything yet. Call your shot.</p>
+
+  <div class="line" *ngFor="let line of lines; trackBy: trackLine">
+    <app-pax-avatar [name]="line.name.toLowerCase()" [size]="34"></app-pax-avatar>
+    <div class="line-body">
+      <p class="byline">
+        <strong>{{ line.name }}</strong>
+        <span>{{ when(line.ts) }}</span>
+        <button type="button" class="remove" *ngIf="line.mine" [disabled]="busy" (click)="remove(line)">Delete</button>
+      </p>
+      <p class="text" *ngIf="line.text">{{ line.text }}</p>
+      <p class="photos" *ngIf="line.images">
+        <ion-icon name="image-outline" aria-hidden="true"></ion-icon>
+        {{ line.images === 1 ? 'A photo' : line.images + ' photos' }}, still in Slack
+      </p>
+      <div class="chips" *ngIf="line.reactions?.length">
+        <span class="chip" *ngFor="let reaction of line.reactions">{{ reaction.emoji || reaction.label }} <b>{{ reaction.count }}</b></span>
+      </div>
+    </div>
+  </div>
+
+  <form class="say" *ngIf="canSend" (ngSubmit)="send()">
+    <label>
+      <span class="sr-only">Comment</span>
+      <input
+        type="text"
+        name="comment"
+        autocomplete="off"
+        maxlength="2000"
+        placeholder="Say something before the gloom"
+        [(ngModel)]="draft">
+    </label>
+    <button type="submit" aria-label="Send" [disabled]="busy || !draft.trim()">
+      <ion-icon name="arrow-up" aria-hidden="true"></ion-icon>
+    </button>
+  </form>
+  <p class="fine" *ngIf="canSend">Preview: what you write here stays in the app. It isn't posted to Slack.</p>
+</section>

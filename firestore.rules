@@ -263,6 +263,23 @@ service cloud.firestore {
     }
 
     /**
+     * On one workout (an AO on a day, <date>_<ao>): comments (flag:
+     * messaging). Same terms as an event's.
+     */
+    match /workouts/{workoutId}/comments/{commentId} {
+      allow read: if hasFlag('messaging');
+      allow create: if hasFlag('messaging') &&
+          request.resource.data.keys().hasOnly(['ts', 'name', 'authorUid', 'text']) &&
+          request.resource.data.authorUid == request.auth.uid &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 2000;
+      allow update: if false;
+      allow delete: if hasFlag('messaging') &&
+          resource.data.authorUid == request.auth.uid;
+    }
+
+    /**
      * The daily copy of the stats server's data the site falls back to when
      * that server is down. Written only by the syncApiSnapshot function.
      * paxRoster is the one copy that carries emails.

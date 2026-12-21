@@ -280,41 +280,46 @@ export class AoPage implements AfterViewInit, OnDestroy {
     this.isRegion = window.location.href.includes('/region/');
     this.multiAo = this.all || this.isRegion;
     this.oneAo = !this.multiAo && this.bbType === BBType.BACKBLAST;
+    // open on the right one, so the other never flashes by
+    this.view = this.oneAo && this.route.snapshot.data?.['view'] !== 'stats' ?
+        'details' :
+        'stats';
     this.buildHead();
   }
 
   /**
-   * Details has its own address, /ao/<name>/details. A man who hasn't joined
-   * us yet gets it at the AO's plain address too: the stats aren't for him.
+   * An AO that still meets opens on its details: when, where and what's
+   * next. Its stats are a step past that, at /ao/<name>/stats. A man who
+   * hasn't joined us yet gets the details there too: the numbers aren't
+   * for him.
    */
   private async pickView() {
     const known = await this.audience.isKnown();
     this.guest = !known;
     this.known = known;
     this.detailsOnly = this.oneAo && !known && this.audience.installed;
-    const asked = this.route.snapshot.data?.['view'] === 'details';
-    this.view = this.oneAo && (asked || this.detailsOnly) ? 'details' : 'stats';
-    if (this.oneAo && this.view === 'stats') {
-      // only offer Details for an AO that still meets
-      try {
-        const workouts = await this.workoutService.getAllData();
-        this.hasDetails = workouts.some(
-            workout => this.workoutService.aoKey(workout) === this.name);
-      } catch (e) {
-        this.hasDetails = false;
-      }
+    if (!this.oneAo) {
+      this.view = 'stats';
+      return;
     }
+    try {
+      const workouts = await this.workoutService.getAllData();
+      this.hasDetails = workouts.some(
+          workout => this.workoutService.aoKey(workout) === this.name);
+    } catch (e) {
+      this.hasDetails = false;
+    }
+    const asked = this.route.snapshot.data?.['view'];
+    this.view = this.hasDetails && (asked !== 'stats' || this.detailsOnly) ?
+        'details' :
+        'stats';
   }
 
   /** The workout list doesn't have this AO (retired, say): stats only. */
   onDetailsFound(found: boolean) {
     if (found) return;
     this.hasDetails = false;
-    if (this.route.snapshot.data?.['view'] === 'details') {
-      void this.router.navigate(['/ao', this.name], {replaceUrl: true});
-    } else {
-      this.view = 'stats';
-    }
+    this.view = 'stats';
   }
 
   /** Headline, breadcrumb trail and scope tag for the page head. */
@@ -427,7 +432,7 @@ export class AoPage implements AfterViewInit, OnDestroy {
   }
 
   get detailsRoute(): string {
-    return `/ao/${this.name}/details`;
+    return `/ao/${this.name}`;
   }
 
   get kotterRoute(): string {

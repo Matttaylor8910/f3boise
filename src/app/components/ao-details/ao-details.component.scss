@@ -93,8 +93,20 @@
     order: 3;
   }
 
-  app-first-workout {
+  .recent {
     order: 4;
+  }
+
+  .channel {
+    order: 5;
+  }
+
+  app-first-workout {
+    order: 6;
+  }
+
+  :host ::ng-deep .to-stats {
+    order: 7;
   }
 }
 
@@ -131,6 +143,100 @@
     border-radius: 50%;
     background: var(--accent);
     box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+}
+
+// the head of the card is the way to that workout's own page
+.next-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: inherit;
+  text-decoration: none;
+
+  > ion-icon {
+    flex: none;
+    color: var(--accent-text);
+    font-size: 22px;
+    transition: transform 0.15s;
+  }
+
+  &:hover > ion-icon {
+    transform: translateX(3px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+}
+
+.next-text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pre {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+}
+
+.pre-kind {
+  color: var(--accent-text);
+  font: 700 13px var(--font-cond);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pre-title {
+  color: var(--text);
+  font: 700 22px/1.05 var(--font-cond);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.pre-line {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.pre-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.next-commit {
+  --commit-height: 50px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .next-link > ion-icon {
+    transition: none;
   }
 }
 
@@ -250,6 +356,116 @@
 
   &:first-of-type {
     border-top: 0;
+  }
+}
+
+// a row that opens that workout
+a.row.tap {
+  align-items: center;
+  color: inherit;
+  text-decoration: none;
+
+  .row-main {
+    flex: 1;
+  }
+
+  &:hover .row-main {
+    color: var(--accent-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+}
+
+.row-go {
+  flex: none;
+  color: var(--dim);
+  font-size: 16px;
+}
+
+// ── the last ones in the books ───────────────────────────────────────────
+.recent {
+  padding: 16px 0 6px;
+}
+
+.recent-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 0 18px 8px;
+
+  h2 {
+    margin: 0;
+    color: var(--text);
+    font: 700 22px/1 var(--font-cond);
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--accent-text);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+}
+
+// ── the AO's channel ─────────────────────────────────────────────────────
+.channel {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+
+  > ion-icon {
+    flex: none;
+    color: var(--accent);
+    font-size: 20px;
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+}
+
+.channel-mark {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  color: var(--dim);
+  font: 700 22px var(--font-cond);
+}
+
+.channel-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+
+  strong {
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  small {
+    color: var(--dim);
+    font-size: 13px;
   }
 }
 

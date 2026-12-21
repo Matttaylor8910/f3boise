@@ -241,11 +241,13 @@ export class TabBarComponent implements OnInit, OnDestroy {
     // the first tab that covers the page wins, so Find lights up alone
     // when it is there and Workouts covers it when it isn't
     let found = false;
+    // one workout's page sits under an AO's address but belongs to Workouts
+    const workout = /^\/ao\/[^/]+\/workout\//.test(lower);
     for (const tab of this.tabs) {
-      tab.isActive = !found && tab.matches.some(prefix => {
+      tab.isActive = !found && (workout ? tab.matches.includes('/tomorrow') : tab.matches.some(prefix => {
         const dir = prefix.endsWith('/') ? prefix : prefix + '/';
         return lower === prefix || lower.startsWith(dir);
-      });
+      }));
       found = found || tab.isActive;
     }
     this.elsewhere = !this.tabs.some(tab => tab.isActive);

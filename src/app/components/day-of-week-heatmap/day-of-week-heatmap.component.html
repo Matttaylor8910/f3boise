@@ -8,7 +8,7 @@
     </div>
 
     <div class="data-row" *ngFor="let row of rows">
-      <a class="ao-col" [routerLink]="['/ao', row.aoRoute]" [attr.title]="row.ao">{{ row.ao }}</a>
+      <a class="ao-col" [routerLink]="['/ao', row.aoRoute, 'stats']" [attr.title]="row.ao">{{ row.ao }}</a>
       <div
         class="cell"
         *ngFor="let cell of row.cells"

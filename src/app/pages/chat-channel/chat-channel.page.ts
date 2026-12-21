@@ -6,9 +6,12 @@ import {Subscription} from 'rxjs';
 import {AuthService} from 'src/app/services/auth.service';
 import {ChatAuthor, ChatChannel, ChatMessage, ChatService} from 'src/app/services/chat.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {UpcomingBd, UpcomingBdService} from 'src/app/services/upcoming-bd.service';
 import {UtilService} from 'src/app/services/util.service';
+import {WorkoutService} from 'src/app/services/workout.service';
 import {dayLabel} from 'src/app/util/chat-time';
 
+import {canonicalAoName} from '../../../../constants';
 import {markSeen} from '../chat/chat.page';
 
 interface Item {
@@ -53,6 +56,17 @@ export class ChatChannelPage implements OnInit, OnDestroy {
   loaded = false;
   failed = false;
 
+  /**
+   * An AO's next workout, pinned as a card: who leads, who has HC'd and the
+   * way to HC, with its preblast when the Q has posted one.
+   */
+  nextBd?: UpcomingBd;
+  nextPre?: Item;
+  /** "Tomorrow · 5:15 AM" */
+  nextWhen = '';
+  /** "42 PAX · Ruck · Mon, Wed, Sat" under the channel's name. */
+  sub = '';
+
   /** Threads that are open, and backblasts unfolded, by message id. */
   readonly open = new Set<string>();
   readonly unfolded = new Set<string>();
@@ -64,6 +78,7 @@ export class ChatChannelPage implements OnInit, OnDestroy {
   private me?: ChatAuthor;
   private subs: Subscription[] = [];
   private count = 0;
+  private aoLoaded = '';
 
   constructor(
       route: ActivatedRoute,
@@ -72,6 +87,8 @@ export class ChatChannelPage implements OnInit, OnDestroy {
       private readonly authService: AuthService,
       private readonly utilService: UtilService,
       private readonly toastController: ToastController,
+      private readonly upcoming: UpcomingBdService,
+      private readonly workoutService: WorkoutService,
   ) {
     this.channelId = route.snapshot.params['id'];
   }
@@ -79,7 +96,10 @@ export class ChatChannelPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.subs.push(
         this.chatService.channel$(this.channelId).subscribe({
-          next: channel => this.channel = channel,
+          next: channel => {
+            this.channel = channel;
+            if (channel) void this.loadAo(channel);
+          },
           error: () => this.failed = true,
         }),
         this.chatService.messages$(this.channelId).subscribe({
@@ -100,6 +120,80 @@ export class ChatChannelPage implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.subs.forEach(sub => sub.unsubscribe());
+  }
+
+  ionViewWillEnter() {
+    // back from the workout's page: his HC may have changed
+    if (this.nextBd && this.nextBd.day !== 'later') {
+      void this.upcoming.fillHcs([this.nextBd]).catch(() => undefined);
+    }
+  }
+
+  /** The AO's route, for a channel that belongs to one. */
+  get ao(): string {
+    return this.channel?.kind === 'ao' && this.channel.ao ?
+        canonicalAoName(this.channel.ao) :
+        '';
+  }
+
+  /** The Q, his co-Qs, then everyone who HC'd: each man once. */
+  get nextCommitted(): string[] {
+    const bd = this.nextBd;
+    if (!bd) return [];
+    const seen = new Set<string>();
+    return [bd.q ?? '', ...bd.coQs, ...bd.hcs]
+        .map(name => name.trim().toLowerCase())
+        .filter(name => name && !seen.has(name) && !!seen.add(name));
+  }
+
+  get nextTitle(): string {
+    const bd = this.nextBd!;
+    return this.nextPre?.message.blast?.title ||
+        (bd.q ? `${this.utilService.normalizeName(bd.q)} has the Q` :
+                'Open: it needs a Q');
+  }
+
+  /** What the Q said about it, in a line. */
+  get nextLine(): string {
+    const blast = this.nextPre?.message.blast;
+    const said = blast?.fields?.[0]?.value || blast?.body || '';
+    const q = this.nextBd?.q && this.nextPre ?
+        `Q: ${this.utilService.normalizeName(this.nextBd.q)}` :
+        '';
+    return [q, said].filter(Boolean).join(' · ');
+  }
+
+  private async loadAo(channel: ChatChannel) {
+    const ao = this.ao;
+    this.sub = `${channel.members} PAX`;
+    if (!ao || this.aoLoaded === ao) return;
+    this.aoLoaded = ao;
+    try {
+      const workouts = await this.workoutService.getAllData();
+      const workout =
+          workouts.find(each => this.workoutService.aoKey(each) === ao);
+      if (workout) {
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].filter(
+            day => (workout.workout_dates as Record<string, unknown>)[day]);
+        this.sub = [
+          `${channel.members} PAX`,
+          kindLabel(workout.workout_type),
+          days.join(', '),
+        ].filter(Boolean).join(' · ');
+      }
+      const bd = await this.upcoming.nextAt(ao);
+      if (bd) {
+        const date = moment(bd.date, 'YYYY-MM-DD');
+        this.nextWhen =
+            (bd.day === 'today' ? 'Today' :
+                 bd.day === 'tomorrow' ? 'Tomorrow' : date.format('ddd, MMM D')) +
+            (bd.time ? ` · ${bd.time}` : '');
+      }
+      this.nextBd = bd;
+      this.pins = this.pinsFor(this.items);
+    } catch (e) {
+      // the conversation stands without the card
+    }
   }
 
   get canSend(): boolean {
@@ -205,7 +299,14 @@ export class ChatChannelPage implements OnInit, OnDestroy {
                      .filter(item => item.message.kind === 'preblast' &&
                                  dateOf(item) >= today && !written.has(dateOf(item)))
                      .sort((a, b) => dateOf(a).localeCompare(dateOf(b)))[0];
-    if (next) pins.push({item: next, label: `Next up · ${next.blastWhen}`});
+    // with the workout itself known, its card carries the preblast
+    this.nextPre = this.nextBd ?
+        items.find(item => item.message.kind === 'preblast' &&
+                       dateOf(item) === this.nextBd!.date) :
+        undefined;
+    if (next && !this.nextBd) {
+      pins.push({item: next, label: `Next up · ${next.blastWhen}`});
+    }
     return pins;
   }
 
@@ -236,4 +337,11 @@ export class ChatChannelPage implements OnInit, OnDestroy {
     });
     await toast.present();
   }
+}
+
+function kindLabel(type: string): string {
+  const lower = (type || '').toLowerCase();
+  if (lower.startsWith('ruck')) return 'Ruck';
+  if (lower.startsWith('run')) return 'Run';
+  return 'Bootcamp';
 }

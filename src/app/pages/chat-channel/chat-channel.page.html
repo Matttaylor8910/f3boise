@@ -4,10 +4,13 @@
       <ion-back-button defaultHref="/chat"></ion-back-button>
     </ion-buttons>
     <ion-title>
-      <span class="hash" aria-hidden="true">#</span> {{ channel?.title || 'Chat' }}
+      <span class="title-name"><span class="hash" aria-hidden="true">#</span> {{ channel?.title || 'Chat' }}</span>
+      <span class="title-sub" *ngIf="sub">{{ sub }}</span>
     </ion-title>
-    <ion-buttons slot="end" *ngIf="channel?.kind === 'ao' && channel?.ao">
-      <ion-button [routerLink]="['/ao', channel!.ao, 'details']">AO</ion-button>
+    <ion-buttons slot="end" *ngIf="ao">
+      <ion-button [routerLink]="['/ao', ao]" [attr.aria-label]="'About ' + (channel?.title || 'this AO')">
+        <ion-icon slot="icon-only" name="information-circle-outline"></ion-icon>
+      </ion-button>
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
@@ -15,7 +18,30 @@
 <ion-content>
   <div class="page channel">
     <!-- what's timely, one line each: tap to go to it in the flow -->
-    <div class="pins" *ngIf="pins.length > 0">
+    <div class="pins" *ngIf="pins.length > 0 || nextBd">
+      <!-- the next workout here: what's planned, who's in, and the way in -->
+      <section class="next-card" *ngIf="nextBd as bd" aria-label="The next workout here">
+        <a class="next-main" [routerLink]="['/ao', bd.route, 'workout', bd.date]">
+          <span class="next-kind">
+            <span>{{ nextPre ? 'Pinned preblast' : 'Next up' }} &middot; {{ nextWhen }}</span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </span>
+          <span class="next-title">{{ nextTitle }}</span>
+          <span class="next-line" *ngIf="nextLine">{{ nextLine }}</span>
+        </a>
+        <div class="next-foot" *ngIf="bd.day !== 'later'">
+          <app-pax-faces *ngIf="nextCommitted.length > 0" [names]="nextCommitted" [max]="4" [size]="28"></app-pax-faces>
+          <span class="next-hc" *ngIf="nextCommitted.length > 1"><strong>{{ nextCommitted.length }} HC&rsquo;d</strong></span>
+          <span class="next-hc quiet" *ngIf="nextCommitted.length <= 1">Nobody has HC&rsquo;d yet</span>
+          <span class="next-said" *ngIf="nextPre && nextPre.message.replyCount > 0">
+            <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>{{ nextPre.message.replyCount }}
+          </span>
+        </div>
+        <div class="next-acts">
+          <app-bd-commit [bd]="bd" [big]="true"></app-bd-commit>
+          <a class="next-open" [routerLink]="['/ao', bd.route, 'workout', bd.date]">Open workout</a>
+        </div>
+      </section>
       <button type="button" class="pin" *ngFor="let pin of pins" [class.back]="pin.item.message.kind === 'backblast'" (click)="jumpTo(pin.item)">
         <ion-icon name="pin" aria-hidden="true"></ion-icon>
         <span class="pin-main">
@@ -145,6 +171,11 @@
 
 <ion-footer *ngIf="canSend">
   <form class="composer" (ngSubmit)="send()">
+    <nav class="quick" *ngIf="ao" aria-label="Shortcuts">
+      <a *ngIf="nextBd as bd" class="on" [routerLink]="['/ao', bd.route, 'workout', bd.date]">Next workout</a>
+      <a [routerLink]="['/ao', ao]">About {{ channel?.title }}</a>
+      <a routerLink="/q-line-up">Sign up to Q</a>
+    </nav>
     <p class="composer-note">Preview: what you write here stays in the app. It isn't posted to Slack.</p>
     <div class="composer-row">
       <label>

@@ -109,7 +109,7 @@ export class KotterPage {
 
   /** Where this report was opened from, for the way back. */
   get backRoute(): string {
-    return this.isRegion ? `/region/${this.name}` : `/ao/${this.name}`;
+    return this.isRegion ? `/region/${this.name}` : `/ao/${this.name}/stats`;
   }
 
   get scopeLabel(): string {

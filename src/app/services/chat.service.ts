@@ -98,6 +98,15 @@ export class ChatService {
         .valueChanges({idField: 'id'}) as Observable<ChatChannel|undefined>;
   }
 
+  /** The channel that belongs to an AO, by any of the AO's spellings. */
+  channelForAo$(ao: string): Observable<ChatChannel|undefined> {
+    const wanted = canonicalAoName(ao);
+    return this.channels$().pipe(map(
+        channels => channels.find(
+            channel => channel.kind === 'ao' &&
+                canonicalAoName(channel.ao || '') === wanted)));
+  }
+
   /** A channel's latest posts, oldest first. */
   messages$(channelId: string): Observable<ChatMessage[]> {
     return this.firestore

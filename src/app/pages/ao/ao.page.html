@@ -6,6 +6,9 @@
       <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
     </ion-buttons>
     <ion-title>{{ headline || 'Loading...' }}</ion-title>
+    <ion-buttons slot="end" *ngIf="view === 'details' && known">
+      <ion-button [routerLink]="['/ao', name, 'stats']">Stats</ion-button>
+    </ion-buttons>
     <ion-buttons slot="end" class="kotter-top" *ngIf="view === 'stats'">
       <ion-button *ngIf="oneAo && hasDetails" [routerLink]="detailsRoute">Details</ion-button>
       <ion-button *ngIf="known" [routerLink]="kotterRoute">Kotter</ion-button>
@@ -17,14 +20,15 @@
   <div class="page">
     <!-- where and when it meets: its own page, and all a new man gets -->
     <ng-container *ngIf="view === 'details'">
-      <app-ao-details [ao]="name" [guest]="guest" (found)="onDetailsFound($event)"></app-ao-details>
-      <a class="to-stats" *ngIf="known" [routerLink]="['/ao', name]">
-        <span>
-          <strong>{{ displayName }} by the numbers</strong>
-          <small>Attendance, top Qs and every backblast</small>
-        </span>
-        <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-      </a>
+      <app-ao-details [ao]="name" [guest]="guest" [known]="known" (found)="onDetailsFound($event)">
+        <a class="to-stats" *ngIf="known" [routerLink]="['/ao', name, 'stats']">
+          <span>
+            <strong>{{ displayName }} by the numbers</strong>
+            <small>Attendance, top Qs and every backblast</small>
+          </span>
+          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </app-ao-details>
     </ng-container>
 
     <!-- who this page is about, the way back up, and the stretch of time -->
@@ -146,7 +150,7 @@
             <span class="n">{{ aoStats.record.count | number }} <small>PAX</small></span>
             <span class="s clip">
               <a routerLink="/backblasts/{{ aoStats.record.backblastId }}">{{ aoStats.record.relativeDate }}</a>
-              <ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.record.aoRoute }}">{{ aoStats.record.ao }}</a></ng-container>
+              <ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.record.aoRoute }}/stats">{{ aoStats.record.ao }}</a></ng-container>
             </span>
           </div>
           <div class="kpi">
@@ -214,7 +218,7 @@
                   <a routerLink="/backblasts/{{ aoStats.firstBd.backblastId }}">{{ aoStats.firstBd.relativeDate }}</a>
                 </div>
                 <div class="d">
-                  {{ aoStats.firstBd.count }} PAX<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.firstBd.aoRoute }}">{{ aoStats.firstBd.ao }}</a></ng-container>
+                  {{ aoStats.firstBd.count }} PAX<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.firstBd.aoRoute }}/stats">{{ aoStats.firstBd.ao }}</a></ng-container>
                 </div>
               </div>
             </div>
@@ -228,7 +232,7 @@
                   <a routerLink="/backblasts/{{ aoStats.lastBd.backblastId }}">{{ aoStats.lastBd.relativeDate }}</a>
                 </div>
                 <div class="d">
-                  {{ aoStats.lastBd.count }} PAX<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.lastBd.aoRoute }}">{{ aoStats.lastBd.ao }}</a></ng-container>
+                  {{ aoStats.lastBd.count }} PAX<ng-container *ngIf="multiAo"> at <a routerLink="/ao/{{ aoStats.lastBd.aoRoute }}/stats">{{ aoStats.lastBd.ao }}</a></ng-container>
                 </div>
               </div>
             </div>
@@ -256,7 +260,7 @@
               <a
                 class="row ao-row"
                 *ngFor="let ao of popularAos | slice:0:(showMorePopularAos ? popularAos.length : limit); let i = index"
-                routerLink="/ao/{{ ao.route }}">
+                routerLink="/ao/{{ ao.route }}/stats">
                 <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
                 <span class="row-main">
                   <span class="t">{{ ao.name }}</span>

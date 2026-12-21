@@ -17,8 +17,13 @@
       <!-- the next one: when, who is leading, how to get there -->
       <section class="panel next" aria-label="The next workout here">
         <ng-container *ngIf="next as n; else everyWeek">
-          <div class="eyebrow accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</div>
-          <div class="next-time">{{ nextSpan }}</div>
+          <a class="next-link" [routerLink]="workoutLink(n.bd)" [attr.aria-label]="'Open the workout on ' + n.dateLabel">
+            <span class="next-text">
+              <span class="eyebrow accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</span>
+              <span class="next-time">{{ nextSpan }}</span>
+            </span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
           <ul class="facts">
             <li>
               <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
@@ -34,13 +39,28 @@
               <span>Usually about <strong>{{ w.avg_pax_count | number:'1.0-0' }}</strong> men</span>
             </li>
           </ul>
+          <!-- what the Q said is coming: the workout's own page has it all -->
+          <a class="pre" *ngIf="preblast?.blast as blast" [routerLink]="workoutLink(n.bd)">
+            <span class="pre-kind">Preblast</span>
+            <span class="pre-title">{{ blast.title }}</span>
+            <span class="pre-line" *ngIf="preblastLine">{{ preblastLine }}</span>
+            <span class="pre-foot">
+              <ng-container *ngIf="preblast!.replyCount > 0">
+                <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>
+                {{ preblast!.replyCount }} {{ preblast!.replyCount === 1 ? 'comment' : 'comments' }} &middot;
+              </ng-container>
+              Read it all
+              <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+            </span>
+          </a>
         </ng-container>
         <ng-template #everyWeek>
           <div class="eyebrow accent">Every week</div>
           <div class="next-time small" *ngIf="schedule[0] as first">{{ first.day }}s &middot; {{ first.time }}</div>
         </ng-template>
+        <app-bd-commit class="next-commit" *ngIf="known && next" [bd]="next.bd" [big]="true"></app-bd-commit>
         <div class="actions">
-          <a class="btn" *ngIf="directions" [href]="directions" target="_blank" rel="noopener">
+          <a class="btn" [class.ghost]="known && !!next" *ngIf="directions" [href]="directions" target="_blank" rel="noopener">
             <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
             Get directions
           </a>
@@ -50,9 +70,6 @@
           </button>
         </div>
       </section>
-
-      <!-- what the Q said is coming, and the talk around it -->
-      <app-banter *ngIf="next as n" kind="preblast" [ao]="ao" [date]="n.bd.date"></app-banter>
 
       <!-- when it meets, week in and week out -->
       <section class="panel list" *ngIf="schedule.length > 0" aria-labelledby="ao-when">
@@ -65,14 +82,24 @@
 
       <section class="panel list" *ngIf="later.length > 0" aria-labelledby="ao-later">
         <h2 id="ao-later">Coming up here</h2>
-        <div class="row" *ngFor="let u of later">
+        <a class="row tap" *ngFor="let u of later" [routerLink]="workoutLink(u.bd)">
           <span class="row-main">{{ u.dateLabel }} <small>{{ u.bd.time }}</small></span>
           <span class="row-side who" *ngIf="u.bd.q">
             <app-pax-avatar [name]="u.bd.q" [size]="28"></app-pax-avatar>
             {{ utilService.normalizeName(u.bd.q) }}
           </span>
-          <span class="row-side none" *ngIf="!u.bd.q">Leader to be decided</span>
-        </div>
+          <span class="row-side none" *ngIf="!u.bd.q">{{ known ? 'Needs a Q' : 'Leader to be decided' }}</span>
+          <ion-icon class="row-go" name="chevron-forward" aria-hidden="true"></ion-icon>
+        </a>
+      </section>
+
+      <!-- the last ones in the books: a PAX's way into what happens here -->
+      <section class="panel recent" *ngIf="known && latest.length > 0" aria-labelledby="ao-recent">
+        <header class="recent-head">
+          <h2 id="ao-recent">{{ latest.length === 1 ? 'Latest backblast' : 'Latest backblasts' }}</h2>
+          <a [routerLink]="['/ao', ao, 'stats']">All of them, and the stats <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></a>
+        </header>
+        <app-backblast-card *ngFor="let backblast of latest" [backblast]="backblast"></app-backblast-card>
       </section>
     </div>
 
@@ -93,6 +120,19 @@
           <span><strong>{{ w.address || name }}</strong><br>Tap to open in your maps app</span>
         </span>
       </a>
+
+      <!-- the AO's channel, for a man with messaging on -->
+      <a class="panel channel" *ngIf="known && channelId" [routerLink]="['/chat', channelId]">
+        <span class="channel-mark" aria-hidden="true">#</span>
+        <span class="channel-text">
+          <strong>{{ name }} channel</strong>
+          <small>Preblasts, backblasts and the banter between</small>
+        </span>
+        <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+      </a>
+
+      <!-- the way on to its stats, from the page that holds this -->
+      <ng-content></ng-content>
 
       <app-first-workout *ngIf="guest"></app-first-workout>
     </aside>

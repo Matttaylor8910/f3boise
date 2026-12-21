@@ -1,6 +1,7 @@
 import {WorkoutFinderComponent} from './workout-finder/workout-finder.component';
 import {EventTalkComponent} from './event-talk/event-talk.component';
 import {BanterComponent} from './banter/banter.component';
+import {WorkoutTalkComponent} from './workout-talk/workout-talk.component';
 import {CommonModule, CurrencyPipe} from '@angular/common';
 import {NgModule} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -100,6 +101,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     AoDetailsComponent,
     FirstWorkoutComponent,
     BanterComponent,
+    WorkoutTalkComponent,
     WorkoutFinderComponent,
     EventTalkComponent,
     PaxFacesComponent,
@@ -172,6 +174,7 @@ import {YearGridComponent} from './year-grid/year-grid.component';
     AoDetailsComponent,
     FirstWorkoutComponent,
     BanterComponent,
+    WorkoutTalkComponent,
     WorkoutFinderComponent,
     EventTalkComponent,
     PaxFacesComponent,

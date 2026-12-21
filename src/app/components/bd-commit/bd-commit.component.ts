@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, HostBinding, Input, OnChanges, OnDestroy, OnInit, Output} from '@angular/core';
 import {Router} from '@angular/router';
 import {AlertController} from '@ionic/angular';
 import {Subscription} from 'rxjs';
@@ -25,6 +25,11 @@ import {openSlack} from 'src/app/util/slack';
 })
 export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
   @Input() bd!: UpcomingBd;
+  /**
+   * The page's one main button, full width and spelled out, as on a
+   * workout's own page. Otherwise a small pill for a row in a list.
+   */
+  @HostBinding('class.big') @Input() big = false;
   /** After the Q or the HC list on the beatdown changed. */
   @Output() changed = new EventEmitter<void>();
 

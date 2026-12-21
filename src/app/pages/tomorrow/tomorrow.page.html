@@ -68,7 +68,7 @@
             <div class="bd-top">
               <ion-icon [name]="bd.icon" class="bd-icon" aria-hidden="true"></ion-icon>
               <div class="bd-name">
-                <a class="bd-link" routerLink="/ao/{{ bd.route }}">{{ bd.ao }}</a>
+                <a class="bd-link" [routerLink]="['/ao', bd.route, 'workout', bd.date]">{{ bd.ao }}</a>
                 <span class="badge accent" *ngIf="bd.mine">Your AO</span>
               </div>
               <div class="bd-where">
@@ -141,7 +141,7 @@
             <a
               class="wk"
               *ngFor="let bd of day.bds; trackBy: trackByBd"
-              routerLink="/ao/{{ bd.route }}"
+              [routerLink]="['/ao', bd.route, 'workout', bd.date]"
               [class.mine]="bd.mine"
               [class.open]="!bd.q">
               <span class="wk-top">
