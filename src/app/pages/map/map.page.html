@@ -115,6 +115,11 @@
               <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
             </button>
             <h1 *ngIf="!detailEditAoTitle" class="ao-title">{{ detailPanelAoTitle(selectedAo) }}</h1>
+            <!-- the map shows where; its own page has who is leading and the talk -->
+            <a class="ao-page-link" *ngIf="aoPageRoute(selectedAo) as aoRoute" [routerLink]="['/ao', aoRoute]">
+              Next workout and Q
+              <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+            </a>
           </div>
           <button
             *ngIf="detailShowOverflowMenu"

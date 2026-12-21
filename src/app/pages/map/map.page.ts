@@ -8,6 +8,7 @@ import {ActionsPopoverPageComponent} from 'src/app/components/actions-popover/ac
 import {PopoverAction,} from 'src/app/components/actions-popover/actions-popover.component';
 import {BOISE_REGION_IDS, CreateOrUpdateEventRequest, F3_REGION_WEBSITE_URL, F3ApiService, F3Event, F3Location, F3Org, NationRegionId,} from 'src/app/services/f3-api.service';
 import {PlaceSearchService, PlaceSuggestion} from 'src/app/services/place-search.service';
+import {WorkoutService} from 'src/app/services/workout.service';
 import {QService} from 'src/app/services/q.service';
 import {MapPermissions, UserPermissionsService} from 'src/app/services/user-permissions.service';
 import {UtilService} from 'src/app/services/util.service';
@@ -454,6 +455,7 @@ export class MapPage implements OnInit, OnDestroy {
       private readonly popoverController: PopoverController,
       private readonly userPermissions: UserPermissionsService,
       private readonly qService: QService,
+      private readonly workoutService: WorkoutService,
       private readonly utilService: UtilService,
       private readonly placeSearch: PlaceSearchService,
       private readonly route: ActivatedRoute,
@@ -461,6 +463,7 @@ export class MapPage implements OnInit, OnDestroy {
   ) {}
 
   async ngOnInit() {
+    this.loadAoPageKeys();
     this.hydrateExploredRegionsFromRoute();
     await this.enrichExploredRegionNamesFromNationApi();
     this.permSub = this.userPermissions.mapPermissions$.subscribe(p => {
@@ -2543,6 +2546,34 @@ export class MapPage implements OnInit, OnDestroy {
    * Prefer org roster name when we have an AO org id (event rows can mix
    * workout/location naming).
    */
+  /** The app's own names for the AOs that have a page, once loaded. */
+  private aoPageKeys: string[]|null = null;
+  private aoPageRoutes = new Map<GroupedAo, string>();
+
+  private async loadAoPageKeys() {
+    try {
+      const workouts = await this.workoutService.getAllData();
+      this.aoPageKeys = workouts.map(w => this.workoutService.aoKey(w));
+    } catch {
+      this.aoPageKeys = [];
+    }
+    this.aoPageRoutes.clear();
+  }
+
+  /** The AO's own page in the app, when one matches its name on the map. */
+  aoPageRoute(ao: GroupedAo): string {
+    if (!this.aoPageKeys) return '';
+    let route = this.aoPageRoutes.get(ao);
+    if (route === undefined) {
+      route = this.aoPageKeys.find(
+                  key => this.lineupAoMatchesGroupedAo(
+                      this.utilService.normalizeName(key), ao)) ??
+          '';
+      this.aoPageRoutes.set(ao, route);
+    }
+    return route;
+  }
+
   detailPanelAoTitle(ao: GroupedAo): string {
     const oid = ao.orgId ?? ao.parentAoId;
     if (oid) {

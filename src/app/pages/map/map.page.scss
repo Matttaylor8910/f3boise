@@ -1038,3 +1038,24 @@ ion-modal {
   font-size: 13px;
   line-height: 1.4;
 }
+
+// From an AO on the map to its own page.
+.ao-page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--accent-text);
+  font: 600 14px var(--ion-font-family);
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

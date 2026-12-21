@@ -21,7 +21,15 @@
     <div class="pins" *ngIf="pins.length > 0 || nextBd">
       <!-- the next workout here: what's planned, who's in, and the way in -->
       <section class="next-card" *ngIf="nextBd as bd" aria-label="The next workout here">
-        <a class="next-main" [routerLink]="['/ao', bd.route]">
+        <button type="button" class="next-main" *ngIf="nextPre as pre" (click)="jumpTo(pre)">
+          <span class="next-kind">
+            <span>Pinned preblast &middot; {{ nextWhen }}</span>
+            <ion-icon name="chevron-down" aria-hidden="true"></ion-icon>
+          </span>
+          <span class="next-title">{{ nextTitle }}</span>
+          <span class="next-line" *ngIf="nextLine">{{ nextLine }}</span>
+        </button>
+        <a class="next-main" *ngIf="!nextPre" [routerLink]="['/ao', bd.route]">
           <span class="next-kind">
             <span>{{ nextPre ? 'Pinned preblast' : 'Next up' }} &middot; {{ nextWhen }}</span>
             <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
@@ -92,7 +100,8 @@
             <p class="blast-line" *ngFor="let field of blast.fields">
               <strong>{{ field.label }}</strong> {{ field.value }}
             </p>
-            <p class="hc" *ngIf="item.message.kind === 'preblast' && item.message.hcCount > 0">
+            <!-- the pinned card above already counts the next one's HCs -->
+            <p class="hc" *ngIf="item.message.kind === 'preblast' && item.message.hcCount > 0 && item !== nextPre">
               <ion-icon name="people" aria-hidden="true"></ion-icon>
               {{ item.message.hcCount }} HC'd
             </p>
@@ -170,7 +179,7 @@
 
 <ion-footer *ngIf="canSend">
   <form class="composer" (ngSubmit)="send()">
-    <p class="composer-note">Preview: what you write here stays in the app. It isn't posted to Slack.</p>
+    <p class="composer-note">What you write here stays in the app. It isn't posted to Slack.</p>
     <div class="composer-row">
       <label>
         <span class="sr-only">Message</span>

@@ -48,6 +48,13 @@ ion-title {
 
 .next-main {
   display: flex;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
   flex-direction: column;
   gap: 6px;
   color: inherit;

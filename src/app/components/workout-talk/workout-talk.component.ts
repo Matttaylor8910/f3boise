@@ -4,7 +4,7 @@ import * as moment from 'moment';
 import {combineLatest, of, Subscription} from 'rxjs';
 import {catchError, switchMap} from 'rxjs/operators';
 import {AuthService} from 'src/app/services/auth.service';
-import {ChatMessage, ChatReaction} from 'src/app/services/chat.service';
+import {ChatMessage, ChatReaction, ChatService} from 'src/app/services/chat.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {FeatureFlagService} from 'src/app/services/feature-flag.service';
 import {UtilService} from 'src/app/services/util.service';
@@ -39,6 +39,8 @@ export class WorkoutTalkComponent implements OnChanges, OnDestroy {
   @Input() date = '';
   /** The workout's preblast as Slack had it, when there is one on record. */
   @Input() thread?: ChatMessage;
+  /** The AO's channel, where that preblast and its thread live. */
+  @Input() channelId = '';
 
   on = false;
   lines: Line[] = [];
@@ -53,6 +55,7 @@ export class WorkoutTalkComponent implements OnChanges, OnDestroy {
   constructor(
       private readonly flags: FeatureFlagService,
       private readonly talk: WorkoutTalkService,
+      private readonly chat: ChatService,
       private readonly currentPaxService: CurrentPaxService,
       private readonly authService: AuthService,
       private readonly utilService: UtilService,
@@ -112,7 +115,14 @@ export class WorkoutTalkComponent implements OnChanges, OnDestroy {
     const text = this.draft.trim();
     if (!text || !this.canSend || this.busy) return;
     await this.run(async () => {
-      await this.talk.comment(this.key, this.uid, this.name, text);
+      // with a preblast on record the talk is its thread, so what is said
+      // here shows in the channel too and outlives the workout
+      if (this.thread && this.channelId) {
+        await this.chat.reply(
+            this.channelId, this.thread.id, {name: this.name}, this.uid, text);
+      } else {
+        await this.talk.comment(this.key, this.uid, this.name, text);
+      }
       this.draft = '';
     });
   }

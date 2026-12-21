@@ -89,7 +89,7 @@
       </section>
 
       <!-- the talk around the next one, right under it -->
-      <app-workout-talk *ngIf="known && next" [ao]="ao" [date]="next.bd.date" [thread]="preblast"></app-workout-talk>
+      <app-workout-talk *ngIf="known && next" [ao]="ao" [date]="next.bd.date" [thread]="preblast" [channelId]="channelId"></app-workout-talk>
 
       <section class="panel list" *ngIf="later.length > 0" aria-labelledby="ao-later">
         <h2 id="ao-later">Coming up here</h2>
