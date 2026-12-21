@@ -90,24 +90,29 @@
     order: 2;
   }
 
-  .list {
+  // every week sits under the map on a wide screen; here it leads the lists
+  .list.weekly {
     order: 3;
   }
 
-  .recent {
+  .list {
     order: 4;
   }
 
-  .channel {
+  .recent {
     order: 5;
   }
 
-  app-first-workout {
+  .channel {
     order: 6;
   }
 
-  :host ::ng-deep .to-stats {
+  app-first-workout {
     order: 7;
+  }
+
+  :host ::ng-deep .to-stats {
+    order: 8;
   }
 }
 

@@ -60,7 +60,7 @@
               <ion-icon name="people" aria-hidden="true"></ion-icon>
               <span><strong>{{ committed(n.bd) }}</strong> men have said they're going</span>
             </li>
-            <li *ngIf="w.avg_pax_count > 1">
+            <li *ngIf="!known && w.avg_pax_count > 1">
               <ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon>
               <span>Usually about <strong>{{ w.avg_pax_count | number:'1.0-0' }}</strong> men</span>
             </li>
@@ -85,15 +85,6 @@
 
       <!-- the talk around the next one, right under it -->
       <app-workout-talk *ngIf="known && next" [ao]="ao" [date]="next.bd.date" [thread]="preblast"></app-workout-talk>
-
-      <!-- when it meets, week in and week out -->
-      <section class="panel list" *ngIf="schedule.length > 0" aria-labelledby="ao-when">
-        <h2 id="ao-when">Every week</h2>
-        <div class="row" *ngFor="let row of schedule">
-          <span class="row-main">{{ row.day }}</span>
-          <span class="row-side">{{ row.time }}</span>
-        </div>
-      </section>
 
       <section class="panel list" *ngIf="later.length > 0" aria-labelledby="ao-later">
         <h2 id="ao-later">Coming up here</h2>
@@ -134,6 +125,15 @@
           <span><strong>{{ w.address || name }}</strong><br>Tap to open in your maps app</span>
         </span>
       </a>
+
+      <!-- when it meets, week in and week out -->
+      <section class="panel list weekly" *ngIf="schedule.length > 0" aria-labelledby="ao-when">
+        <h2 id="ao-when">Every week</h2>
+        <div class="row" *ngFor="let row of schedule">
+          <span class="row-main">{{ row.day }}</span>
+          <span class="row-side">{{ row.time }}</span>
+        </div>
+      </section>
 
       <!-- the AO's channel, for a man with messaging on -->
       <a class="panel channel" *ngIf="known && channelId" [routerLink]="['/chat', channelId]">
