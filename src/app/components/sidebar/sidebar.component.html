@@ -122,7 +122,6 @@
                 [class.active]="isChallengeActive(challenge)"
                 [attr.aria-current]="isChallengeActive(challenge) ? 'page' : null"
                 [routerLink]="'/challenges/' + challenge.id"
-                [replaceUrl]="true"
                 (click)="close()">
                 <span class="label">{{ challenge.name }}</span>
               </a>
@@ -139,7 +138,6 @@
             [class.active]="isMyAoActive(ao)"
             [attr.aria-current]="isMyAoActive(ao) ? 'page' : null"
             [routerLink]="'/ao/' + ao.name"
-            [replaceUrl]="true"
             (click)="close()">
             <span class="pip" aria-hidden="true"></span>
             <span class="label">{{ ao.normalizedName }}</span>

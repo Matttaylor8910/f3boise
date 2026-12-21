@@ -38,19 +38,13 @@ export class UserMenuPopoverComponent {
 
   async goToAdmin() {
     await this.popoverController.dismiss();
-    const navigationExtras: NavigationExtras = {
-      replaceUrl: true,
-    };
-    this.router.navigateByUrl('/admin', navigationExtras);
+    this.router.navigateByUrl('/admin');
   }
 
   async goToProfile() {
     if (this.pax?.name) {
       await this.popoverController.dismiss();
-      const navigationExtras: NavigationExtras = {
-        replaceUrl: true,  // Replace current history state instead of pushing
-      };
-      this.router.navigateByUrl(`/pax/${this.pax.name}`, navigationExtras);
+      this.router.navigateByUrl(`/pax/${this.pax.name}`);
     }
   }
 

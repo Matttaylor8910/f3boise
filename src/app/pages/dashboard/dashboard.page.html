@@ -168,7 +168,7 @@
                 <h2>New at your AOs</h2>
                 <p>The latest backblasts where you post</p>
               </div>
-              <a class="more" routerLink="/backblasts">All backblasts</a>
+              <a class="more" routerLink="/backblasts" [queryParams]="{show: 'mine'}">All at your AOs</a>
             </div>
             <a class="row" *ngFor="let bb of recentMine" routerLink="/backblasts/{{ bb.id }}">
               <div class="row-main">

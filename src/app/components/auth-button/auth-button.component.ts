@@ -114,10 +114,7 @@ export class AuthButtonComponent implements OnInit, OnDestroy {
     event.stopPropagation();
     const name = this.current?.pax.name;
     if (name) {
-      const navigationExtras: NavigationExtras = {
-        replaceUrl: true,  // Replace current history state instead of pushing
-      };
-      this.router.navigateByUrl(`/pax/${name}`, navigationExtras);
+      this.router.navigateByUrl(`/pax/${name}`);
       // on a phone this lives in the drawer: get it out of the way
       if (window.innerWidth < 1024) this.sidebarService.close();
     }

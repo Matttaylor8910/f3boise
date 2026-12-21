@@ -1,3 +1,4 @@
+import {Router} from '@angular/router';
 import {Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {IonInfiniteScroll} from '@ionic/angular';
 import {BackblastService} from 'src/app/services/backblast.service';
@@ -154,7 +155,38 @@ export class BackblastsPage implements OnInit, OnDestroy {
       public readonly utilService: UtilService,
       private readonly backblastService: BackblastService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly router: Router,
   ) {}
+
+  /** A region or 'mine' a link asked for, held until its tab exists. */
+  private wantedRegion = '';
+
+  /**
+   * A link can open the list narrowed: ?ao=bleach for one AO's backblasts,
+   * ?show=mine or ?show=settlers for a tab of the region bar.
+   */
+  private readLink() {
+    const params = this.router.parseUrl(this.router.url).queryParams;
+    const show = params['show'];
+    if (typeof show === 'string' && show) {
+      this.wantedRegion = show.toLowerCase();
+    }
+    const ao = params['ao'];
+    if (typeof ao !== 'string' || !ao || !this.allBackblasts) return;
+    const key = (name: string) =>
+        this.utilService.normalizeName(name).trim().toLowerCase();
+    const name = this.aoNames.find(n => key(n) === key(ao));
+    if (!name) return;
+    this.filterState.rules =
+        this.filterState.rules.filter(rule => rule.field !== 'ao');
+    this.filterState.rules.push({field: 'ao', operator: 'is', value: name});
+  }
+
+  ionViewWillEnter() {
+    if (!this.allBackblasts) return;
+    this.readLink();
+    this.applyFilter();
+  }
 
   async ngOnInit() {
     this.allBackblasts = await this.backblastService.getAllData();
@@ -183,6 +215,7 @@ export class BackblastsPage implements OnInit, OnDestroy {
     this.aoCount = aos.size;
     this.since = earliest ? moment(earliest).format('MMMM YYYY') : '';
 
+    this.readLink();
     this.applyFilter();
 
     this.paxSubscription =
@@ -423,7 +456,17 @@ export class BackblastsPage implements OnInit, OnDestroy {
       });
     }
     this.tabs = tabs;
-    if (!tabs.some(tab => tab.key === this.region)) this.region = 'all';
+    if (this.wantedRegion) {
+      const slug = (key: string) => key.toLowerCase().replace(/\s+/g, '-');
+      const tab = tabs.find(t => slug(t.key) === this.wantedRegion);
+      // 'mine' only shows once his AOs are known, so keep waiting for it
+      if (tab) {
+        this.region = tab.key;
+        this.wantedRegion = '';
+      }
+    } else if (!tabs.some(tab => tab.key === this.region)) {
+      this.region = 'all';
+    }
     if (this.region !== 'all') {
       filtered = filtered.filter(bb => inRegion(bb, this.region));
     }

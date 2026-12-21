@@ -109,7 +109,7 @@
       <section class="panel recent" *ngIf="known && latest.length > 0" aria-labelledby="ao-recent">
         <header class="recent-head">
           <h2 id="ao-recent">{{ latest.length === 1 ? 'Latest backblast' : 'Latest backblasts' }}</h2>
-          <a [routerLink]="['/ao', ao, 'stats']">All of them, and the stats <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></a>
+          <a routerLink="/backblasts" [queryParams]="{ao: ao}">All backblasts here <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></a>
         </header>
         <app-backblast-card *ngFor="let backblast of latest" [backblast]="backblast"></app-backblast-card>
       </section>
