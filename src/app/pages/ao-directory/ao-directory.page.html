@@ -91,7 +91,7 @@
           </a>
         </div>
         <div class="tiles" *ngIf="myAos.length > 0; else noPosts">
-          <a class="tile" *ngFor="let ao of myAos" routerLink="/ao/{{ ao.name }}">
+          <a class="tile" *ngFor="let ao of myAos" routerLink="/ao/{{ ao.name }}/stats">
             <ng-container
               *ngTemplateOutlet="tileBody; context: {name: ao.normalizedName, meets: meetsFor(ao.name), posts: ao.posts, recent: recentFor(ao.name)}">
             </ng-container>

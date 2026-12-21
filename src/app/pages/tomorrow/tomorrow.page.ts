@@ -1,3 +1,4 @@
+import {Router} from '@angular/router';
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import * as moment from 'moment';
 import {Subscription} from 'rxjs';
@@ -100,7 +101,30 @@ export class TomorrowPage implements OnInit, OnDestroy {
       public readonly utilService: UtilService,
       private readonly upcomingBdService: UpcomingBdService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly router: Router,
   ) {}
+
+  /**
+   * A link can ask for a view (?show=mine, ?show=settlers). It is held until
+   * the tabs it names exist, since they are built from data still loading.
+   */
+  private wanted = '';
+
+  private readWanted() {
+    const show = this.router.parseUrl(this.router.url).queryParams['show'];
+    if (typeof show === 'string' && show) this.wanted = show.toLowerCase();
+  }
+
+  /** Picks the asked-for tab once it is there; true while still waiting. */
+  private settleWanted(tabs: RegionTab[]): boolean {
+    if (!this.wanted) return false;
+    const slug = (key: string) => key.toLowerCase().replace(/\s+/g, '-');
+    const tab = tabs.find(t => slug(t.key) === this.wanted);
+    if (!tab) return true;
+    this.filter = tab.key;
+    this.wanted = '';
+    return false;
+  }
 
   ngOnInit() {
     this.paxSubscription =
@@ -117,6 +141,8 @@ export class TomorrowPage implements OnInit, OnDestroy {
   }
 
   async ionViewDidEnter() {
+    this.readWanted();
+    if (this.wanted) this.buildGroups();
     await this.load();
   }
 
@@ -261,7 +287,10 @@ export class TomorrowPage implements OnInit, OnDestroy {
       if (count > 0) tabs.push({key: name, label: name, count});
     }
     this.tabs = tabs;
-    if (!tabs.some(tab => tab.key === this.filter)) this.filter = 'all';
+    const waiting = this.settleWanted(tabs);
+    if (!waiting && !tabs.some(tab => tab.key === this.filter)) {
+      this.filter = 'all';
+    }
 
     const matches = (bd: TomorrowBd) => this.filter === 'all' ||
         (this.filter === 'mine' ? bd.mine : bd.region === this.filter);

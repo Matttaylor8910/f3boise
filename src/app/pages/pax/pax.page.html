@@ -5,8 +5,7 @@
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
-      <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
+      <ion-back-button defaultHref="/aos"></ion-back-button>
     </ion-buttons>
     <ion-title>PAX profile</ion-title>
   </ion-toolbar>
@@ -48,9 +47,9 @@
           </div>
           <h1>{{ displayName }}</h1>
           <p class="sub">
-            First post at <a routerLink="/ao/{{ stats.firstAo }}">{{ stats.firstAo }}</a>
+            First post at <a routerLink="/ao/{{ stats.firstAo }}/stats">{{ stats.firstAo }}</a>
             &middot; last seen {{ stats.lastBdDate }} at
-            <a routerLink="/ao/{{ stats.lastAo }}">{{ stats.lastAo }}</a>
+            <a routerLink="/ao/{{ stats.lastAo }}/stats">{{ stats.lastAo }}</a>
           </p>
           <div class="hero-badges" *ngIf="badges.length > 0">
             <span class="badge" *ngFor="let badge of badges" [ngClass]="badge.tone">{{ badge.text }}</span>
@@ -101,7 +100,7 @@
         <div class="kpi" *ngIf="favoriteAos">
           <div class="eyebrow">AOs</div>
           <div class="n">{{ favoriteAos.length }}</div>
-          <div class="s">most at <a routerLink="/ao/{{ stats.favoriteAo }}">{{ stats.favoriteAo }}</a></div>
+          <div class="s">most at <a routerLink="/ao/{{ stats.favoriteAo }}/stats">{{ stats.favoriteAo }}</a></div>
         </div>
       </section>
 
@@ -156,7 +155,7 @@
               <div class="row-main">
                 <div class="t">
                   <i class="ao-dot" [style.background]="ao.color" aria-hidden="true"></i>
-                  <a routerLink="/ao/{{ ao.name }}">{{ ao.name }}</a>
+                  <a routerLink="/ao/{{ ao.name }}/stats">{{ ao.name }}</a>
                 </div>
                 <div class="share" aria-hidden="true"><span [style.width.%]="ao.width"></span></div>
               </div>
@@ -274,7 +273,7 @@
               <ng-container *ngIf="!step.pending; else pendingStep">
                 <a class="t" routerLink="/backblasts/{{ step.backblastId }}">{{ step.date }}</a>
                 <div class="d">
-                  at <a routerLink="/ao/{{ step.ao }}">{{ step.ao }}</a><ng-container *ngIf="step.ago"> &middot; {{ step.ago }}</ng-container>
+                  at <a routerLink="/ao/{{ step.ao }}/stats">{{ step.ao }}</a><ng-container *ngIf="step.ago"> &middot; {{ step.ago }}</ng-container>
                 </div>
               </ng-container>
               <ng-template #pendingStep>

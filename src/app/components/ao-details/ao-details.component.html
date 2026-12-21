@@ -1,5 +1,10 @@
 <div class="details" *ngIf="loaded && workout as w">
   <header class="head">
+    <nav class="trail" aria-label="Breadcrumb" *ngIf="known">
+      <a routerLink="/tomorrow">Workouts</a>
+      <span aria-hidden="true">/</span>
+      <span>{{ name }}</span>
+    </nav>
     <div class="badges">
       <span class="badge" [ngClass]="'kind-' + kind.toLowerCase()">{{ kind }}</span>
       <span class="badge" *ngIf="region">{{ region }}</span>

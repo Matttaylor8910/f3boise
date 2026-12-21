@@ -63,7 +63,7 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
     // Validate year is a 4-digit number
     if (!/^\d{4}$/.test(this.year)) {
       // Invalid year format, redirect to home
-      this.router.navigateByUrl('/ao/all');
+      this.router.navigateByUrl('/', {replaceUrl: true});
     }
   }
 
@@ -244,7 +244,7 @@ export class BeatdownBreakdownPage implements OnInit, AfterViewInit {
     const navigationExtras: NavigationExtras = {
       replaceUrl: true,  // Replace current history state instead of pushing
     };
-    this.router.navigateByUrl('/ao/all', navigationExtras);
+    this.router.navigateByUrl('/stats', navigationExtras);
   }
 
   getTotalPostsDescription(): string {

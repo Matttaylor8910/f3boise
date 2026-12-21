@@ -1,3 +1,4 @@
+import {Router} from '@angular/router';
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import * as moment from 'moment';
 import {Subscription} from 'rxjs';
@@ -169,7 +170,30 @@ export class QLineUpPage implements OnInit, OnDestroy {
       private readonly qService: QService,
       private readonly currentPaxService: CurrentPaxService,
       private readonly qClaim: QClaimService,
+      private readonly router: Router,
   ) {}
+
+  /**
+   * A link can ask for a view (?show=mine, ?show=settlers). It is held until
+   * the tabs it names exist, since they are built from data still loading.
+   */
+  private wanted = '';
+
+  private readWanted() {
+    const show = this.router.parseUrl(this.router.url).queryParams['show'];
+    if (typeof show === 'string' && show) this.wanted = show.toLowerCase();
+  }
+
+  /** Picks the asked-for tab once it is there; true while still waiting. */
+  private settleWanted(tabs: RegionTab[]): boolean {
+    if (!this.wanted) return false;
+    const slug = (key: string) => key.toLowerCase().replace(/\s+/g, '-');
+    const tab = tabs.find(t => slug(t.key) === this.wanted);
+    if (!tab) return true;
+    this.filter = tab.key;
+    this.wanted = '';
+    return false;
+  }
 
   ngOnInit() {
     this.paxSubscription =
@@ -194,6 +218,8 @@ export class QLineUpPage implements OnInit, OnDestroy {
 
   /** Qs get claimed all day, so coming back to the page re-reads the week. */
   ionViewWillEnter() {
+    this.readWanted();
+    if (this.wanted) this.applyFilter();
     if (this.loading) return;
     this.cache.clear();
     this.loadWeek(true);
@@ -571,7 +597,10 @@ export class QLineUpPage implements OnInit, OnDestroy {
       if (count > 0) tabs.push({key: name, label: name, count});
     }
     this.tabs = tabs;
-    if (!tabs.some(tab => tab.key === this.filter)) this.filter = 'all';
+    const waiting = this.settleWanted(tabs);
+    if (!waiting && !tabs.some(tab => tab.key === this.filter)) {
+      this.filter = 'all';
+    }
 
     this.rows = this.all.filter(row => {
       if (this.filter === 'mine' && !row.mine) return false;

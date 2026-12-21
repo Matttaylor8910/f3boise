@@ -100,7 +100,7 @@
                 <h2>Open Q slots at your AOs</h2>
                 <p>Next 7 days. Take one here and it's on the Q sheet.</p>
               </div>
-              <a class="more" routerLink="/q-line-up">Full Q lineup</a>
+              <a class="more" routerLink="/q-line-up" [queryParams]="{show: 'mine'}">Q line up at your AOs</a>
             </div>
             <div class="panel-body open-slots" *ngIf="openSlots.length > 0; else noSlots">
               <div class="open-slot" *ngFor="let slot of openSlots">
@@ -123,7 +123,7 @@
               </div>
             </div>
             <ng-template #noSlots>
-              <div class="empty-note">Every slot at your AOs has a Q for the next two weeks.</div>
+              <div class="empty-note">Every slot at your AOs has a Q for the next week.</div>
             </ng-template>
           </section>
         </div>
@@ -228,14 +228,15 @@
         </ng-container>
       </section>
 
-      <!-- the rest of today's beatdowns, then tomorrow's -->
-      <section class="panel">
+      <!-- the rest of today's beatdowns, then tomorrow's: only for a man with
+           no AOs of his own above, so the same beatdowns never show twice -->
+      <section class="panel" *ngIf="upcomingMineGroups.length === 0">
         <div class="panel-head">
           <div>
             <h2>Up next</h2>
             <p>Set your alarm. Here's who's leading where.</p>
           </div>
-          <a class="more" routerLink="/q-line-up">Full Q lineup</a>
+          <a class="more" routerLink="/tomorrow">All of tomorrow's beatdowns</a>
         </div>
         <ng-container *ngIf="upcomingGroups.length > 0; else noUpcoming">
           <ng-container *ngTemplateOutlet="bands; context: {$implicit: upcomingGroups, markMine: true}"></ng-container>

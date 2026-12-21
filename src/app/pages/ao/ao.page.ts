@@ -322,10 +322,16 @@ export class AoPage implements AfterViewInit, OnDestroy {
     this.view = 'stats';
   }
 
+  /** Where back goes when the page was opened cold. */
+  get backHref(): string {
+    if (this.view === 'details') return this.known ? '/tomorrow' : '/find';
+    return this.oneAo && this.hasDetails ? this.detailsRoute : '/aos';
+  }
+
   /** Headline, breadcrumb trail and scope tag for the page head. */
   private buildHead() {
     const dd = this.bbType === BBType.DOUBLEDOWN;
-    this.crumbs = [{label: 'Stats', link: '/stats'}];
+    this.crumbs = [{label: 'Stats', link: '/aos'}];
     if (this.all) {
       this.headline = dd ? 'All double downs' : 'All of Boise';
       this.scopeLabel = dd ? 'Double downs' : 'Every AO';

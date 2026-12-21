@@ -1,7 +1,7 @@
 import {Location} from '@angular/common';
-import {Component, NgZone} from '@angular/core';
+import {Component, NgZone, Optional} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
-import {ActionSheetButton, ActionSheetController, ModalController} from '@ionic/angular';
+import {ActionSheetButton, ActionSheetController, IonRouterOutlet, ModalController, NavController} from '@ionic/angular';
 import {BestiesGridComponent} from 'src/app/components/besties-grid/besties-grid.component';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {ChallengeStanding, ChallengeStandingsService} from 'src/app/services/challenge-standings.service';
@@ -121,6 +121,8 @@ export class PaxPage {
       private readonly modalController: ModalController,
       private readonly zone: NgZone,
       private readonly location: Location,
+      private readonly navController: NavController,
+      @Optional() private readonly outlet: IonRouterOutlet,
   ) {
     this.name = this.route.snapshot.params['name']?.toLowerCase();
 
@@ -223,7 +225,11 @@ export class PaxPage {
 
   /** The toolbar's back button is hidden on a wide window; this stands in. */
   back() {
-    this.location.back();
+    if (this.outlet?.canGoBack()) {
+      this.location.back();
+    } else {
+      this.navController.navigateBack('/aos');
+    }
   }
 
   setStatsType(type: BBType) {

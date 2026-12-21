@@ -376,7 +376,7 @@ export class AoDirectoryPage implements OnInit, OnDestroy {
     return {
       name: ao,
       normalizedName: this.utilService.normalizeName(ao),
-      route: `/ao/${ao}`,
+      route: `/ao/${ao}/stats`,
     };
   }
 }

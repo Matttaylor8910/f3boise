@@ -16,6 +16,12 @@ interface Tab {
   isActive: boolean;
 }
 
+/** /ao/bleach or /ao/bleach/details: the AO's own page, not its stats. */
+export function isAoHome(path: string): boolean {
+  const match = /^\/ao\/([^/]+)(\/details)?$/.exec(path);
+  return !!match && match[1] !== 'all';
+}
+
 /** A PAX's own page: what's on today, for him. */
 const TODAY_TAB: Tab = {
   label: 'Today',
@@ -241,8 +247,16 @@ export class TabBarComponent implements OnInit, OnDestroy {
     // the first tab that covers the page wins, so Find lights up alone
     // when it is there and Workouts covers it when it isn't
     let found = false;
+    // an AO's own page is where a man posts, so it sits under Workouts; its
+    // numbers (/ao/x/stats, /ao/x/kotter) sit under Stats
+    const aoHome = isAoHome(lower);
     for (const tab of this.tabs) {
-      tab.isActive = !found && tab.matches.some(prefix => {
+      if (aoHome && tab.route === '/tomorrow') {
+        tab.isActive = !found;
+        found = true;
+        continue;
+      }
+      tab.isActive = !found && !aoHome && tab.matches.some(prefix => {
         const dir = prefix.endsWith('/') ? prefix : prefix + '/';
         return lower === prefix || lower.startsWith(dir);
       });

@@ -12,6 +12,8 @@ import {CurrentPaxService, MyAo} from 'src/app/services/current-pax.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {phoneLinkHref} from 'src/app/services/account-gate.service';
 import {SidebarService} from 'src/app/services/sidebar.service';
+
+import {isAoHome} from '../tab-bar/tab-bar.component';
 import {UtilService} from 'src/app/services/util.service';
 import {Challenge, Pax} from 'types';
 
@@ -613,8 +615,11 @@ export class SidebarComponent implements OnInit, OnDestroy {
     const currentUrl = this.router.url.split('?')[0];  // Remove query params
     const lower = currentUrl.toLowerCase();
 
+    const aoHome = isAoHome(lower);
     const isInside = (item: NavigationItem) => item.matches.some(prefix => {
       if (prefix === '/') return lower === '/';
+      // an AO's own page belongs to Workouts; its numbers to Stats
+      if (aoHome) return prefix === '/tomorrow';
       const dir = prefix.endsWith('/') ? prefix : prefix + '/';
       return lower === prefix || lower.startsWith(dir);
     });

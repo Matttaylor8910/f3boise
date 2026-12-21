@@ -2,8 +2,7 @@
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
-      <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
+      <ion-back-button defaultHref="/aos"></ion-back-button>
     </ion-buttons>
     <ion-title>Head to Head</ion-title>
   </ion-toolbar>
@@ -116,7 +115,7 @@
             <div class="eyebrow accent">BDs together</div>
             <div class="n">{{ stats.together | number }}</div>
             <div class="s" *ngIf="stats.favoriteAo">
-              {{ stats.favoriteAo.count }} at <a routerLink="/ao/{{ stats.favoriteAo.route }}">{{ stats.favoriteAo.name }}</a>
+              {{ stats.favoriteAo.count }} at <a routerLink="/ao/{{ stats.favoriteAo.route }}/stats">{{ stats.favoriteAo.name }}</a>
             </div>
           </div>
           <div class="kpi">
@@ -180,7 +179,7 @@
               <span class="row-icon" aria-hidden="true"><ion-icon name="location-outline"></ion-icon></span>
               <div class="row-main">
                 <div class="k">Favorite AO together</div>
-                <div class="t"><a routerLink="/ao/{{ stats.favoriteAo.route }}">{{ stats.favoriteAo.name }}</a></div>
+                <div class="t"><a routerLink="/ao/{{ stats.favoriteAo.route }}/stats">{{ stats.favoriteAo.name }}</a></div>
               </div>
               <div class="row-end">{{ stats.favoriteAo.count }} {{ stats.favoriteAo.count === 1 ? 'BD' : 'BDs' }}</div>
             </div>
@@ -190,7 +189,7 @@
                 <div class="k">First BD together</div>
                 <div class="t"><a routerLink="/backblasts/{{ stats.first.backblastId }}">{{ stats.first.relativeDate }}</a></div>
               </div>
-              <div class="row-end">at <a routerLink="/ao/{{ stats.first.aoRoute }}">{{ stats.first.ao }}</a></div>
+              <div class="row-end">at <a routerLink="/ao/{{ stats.first.aoRoute }}/stats">{{ stats.first.ao }}</a></div>
             </div>
             <div class="row" *ngIf="stats.last">
               <span class="row-icon" aria-hidden="true"><ion-icon name="time-outline"></ion-icon></span>
@@ -198,7 +197,7 @@
                 <div class="k">Most recent BD together</div>
                 <div class="t"><a routerLink="/backblasts/{{ stats.last.backblastId }}">{{ stats.last.relativeDate }}</a></div>
               </div>
-              <div class="row-end">at <a routerLink="/ao/{{ stats.last.aoRoute }}">{{ stats.last.ao }}</a></div>
+              <div class="row-end">at <a routerLink="/ao/{{ stats.last.aoRoute }}/stats">{{ stats.last.ao }}</a></div>
             </div>
             <div class="row">
               <span class="row-icon" aria-hidden="true"><ion-icon name="people-outline"></ion-icon></span>

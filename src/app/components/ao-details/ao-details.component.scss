@@ -587,3 +587,27 @@
   color: var(--muted);
   font-size: 14px;
 }
+
+// The way back up on a wide window, where the phone toolbar is hidden.
+.trail {
+  display: none;
+  gap: 8px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font: 600 12px var(--ion-font-family);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+
+  a {
+    color: var(--muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--text);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    display: flex;
+  }
+}

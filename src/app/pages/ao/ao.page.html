@@ -2,8 +2,7 @@
   <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
   <ion-toolbar>
     <ion-buttons slot="start">
-      <ion-back-button></ion-back-button>
-      <app-sidebar-toggle class="custom-back"></app-sidebar-toggle>
+      <ion-back-button [defaultHref]="backHref"></ion-back-button>
     </ion-buttons>
     <ion-title>{{ headline || 'Loading...' }}</ion-title>
     <ion-buttons slot="end" *ngIf="view === 'details' && known">
