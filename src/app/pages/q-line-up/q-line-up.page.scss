@@ -394,7 +394,7 @@
   }
 
   // co-Qs share the cell without doubling the row
-  &.taken:not(:only-child) {
+  &.taken:not(:only-of-type) {
     min-height: 30px;
   }
 
