@@ -94,7 +94,9 @@
             <app-pax-avatar [name]="u.bd.q" [size]="28"></app-pax-avatar>
             {{ utilService.normalizeName(u.bd.q) }}
           </span>
-          <span class="row-side none" *ngIf="!u.bd.q">{{ known ? 'Needs a Q' : 'Leader to be decided' }}</span>
+          <span class="row-side none" *ngIf="!u.bd.q && !known">Leader to be decided</span>
+          <!-- an open one is his to take from here; his own, his to hand back -->
+          <app-bd-commit *ngIf="known" [bd]="u.bd" [quiet]="true"></app-bd-commit>
         </div>
       </section>
 

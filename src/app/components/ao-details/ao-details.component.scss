@@ -489,7 +489,14 @@
   }
 }
 
+.row {
+  app-bd-commit {
+    align-self: center;
+  }
+}
+
 .row-main {
+  flex: 1;
   color: var(--text);
   font-weight: 600;
 

@@ -57,6 +57,18 @@
   }
 }
 
+:host(.quiet) .take {
+  border-color: var(--line-hover);
+  background: transparent;
+  color: var(--accent-soft-text);
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
 // Not yet in: an outlined invitation. In: filled, with a check.
 .hc {
   min-width: 64px;
@@ -77,6 +89,86 @@
 
   &.busy ion-icon {
     animation: commit-pulse 0.9s ease-in-out infinite;
+  }
+}
+
+// His own Q: a quiet way to hand it back, never a headline.
+.release {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--muted);
+  font: 600 13px var(--ion-font-family);
+  cursor: pointer;
+
+  ion-icon {
+    font-size: 15px;
+  }
+
+  .for-touch {
+    display: none;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--line-hover);
+    color: var(--text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+@media (hover: none) {
+  .release .for-mouse {
+    display: none;
+  }
+
+  .release .for-touch {
+    display: block;
+  }
+}
+
+.yours {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  height: var(--commit-height, 54px);
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font: 600 16px var(--ion-font-family);
+
+  ion-icon {
+    font-size: 18px;
+  }
+}
+
+:host(.big) .release {
+  width: auto;
+  height: var(--commit-height, 54px);
+  padding: 0 16px;
+  border-radius: 14px;
+  font-size: 14px;
+
+  ion-icon {
+    display: none;
   }
 }
 

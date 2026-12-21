@@ -39,7 +39,6 @@
         </div>
         <div class="next-acts">
           <app-bd-commit [bd]="bd" [big]="true"></app-bd-commit>
-          <a class="next-open" [routerLink]="['/ao', bd.route]">Details and comments</a>
         </div>
       </section>
       <button type="button" class="pin" *ngFor="let pin of pins" [class.back]="pin.item.message.kind === 'backblast'" (click)="jumpTo(pin.item)">
@@ -171,10 +170,6 @@
 
 <ion-footer *ngIf="canSend">
   <form class="composer" (ngSubmit)="send()">
-    <nav class="quick" *ngIf="ao" aria-label="Shortcuts">
-      <a class="on" [routerLink]="['/ao', ao]">About {{ channel?.title }}</a>
-      <a routerLink="/q-line-up">Sign up to Q</a>
-    </nav>
     <p class="composer-note">Preview: what you write here stays in the app. It isn't posted to Slack.</p>
     <div class="composer-row">
       <label>

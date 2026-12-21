@@ -23,3 +23,19 @@
   <span *ngIf="!big">{{ hcd ? 'HC’d' : 'HC' }}</span>
   <span *ngIf="big">{{ hcd ? 'HC’d. You’re in' : 'HC. I’ll be there' }}</span>
 </button>
+<span class="yours" *ngIf="big && canRelease">
+  <ion-icon name="megaphone" aria-hidden="true"></ion-icon>
+  You have the Q
+</span>
+<button
+  type="button"
+  class="release"
+  *ngIf="canRelease"
+  [disabled]="busy"
+  [attr.aria-label]="'Give your Q at ' + bd.ao + ' back'"
+  title="Give this Q back"
+  (click)="giveBack($event)">
+  <ion-icon class="for-mouse" name="close" aria-hidden="true"></ion-icon>
+  <ion-icon class="for-touch" name="ellipsis-horizontal" aria-hidden="true"></ion-icon>
+  <span *ngIf="big">Give it back</span>
+</button>

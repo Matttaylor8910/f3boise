@@ -31,6 +31,8 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
    * workout's own page. Otherwise a small pill for a row in a list.
    */
   @HostBinding('class.big') @Input() big = false;
+  /** In a list of dates: an outlined button, so a column of them stays calm. */
+  @HostBinding('class.quiet') @Input() quiet = false;
   /** After the Q or the HC list on the beatdown changed. */
   @Output() changed = new EventEmitter<void>();
 
@@ -94,6 +96,16 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
     return !!mine && this.bd.hcs.some(name => name.toLowerCase() === mine);
   }
 
+  /**
+   * The Q is his alone and he is signed in, so he can hand it back from
+   * wherever he sees it.
+   */
+  get canRelease(): boolean {
+    const mine = this.myName;
+    return !!mine && this.me?.source === 'auth' &&
+        (this.bd.q ?? '').trim().toLowerCase() === mine;
+  }
+
   get showHc(): boolean {
     return this.hcOn && this.hcOpen && !this.isQ;
   }
@@ -121,6 +133,33 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
             this.changed.emit();
           });
       if (outcome === 'refused') {
+        this.bd.q = before;
+        this.changed.emit();
+      }
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  /** Hand his Q back: open at once, and his again if the line up says no. */
+  async giveBack(event: Event) {
+    event.stopPropagation();
+    if (this.busy || !this.canRelease) return;
+    const before = this.bd.q;
+    this.busy = true;
+    try {
+      const changed = await this.qClaim.release(
+          {
+            ao: this.bd.ao,
+            route: this.bd.route,
+            date: this.bd.date,
+            start: this.bd.start,
+          },
+          () => {
+            this.bd.q = null;
+            this.changed.emit();
+          });
+      if (!changed) {
         this.bd.q = before;
         this.changed.emit();
       }
