@@ -171,7 +171,7 @@
                       type="button"
                       class="release"
                       *ngIf="cell.canRelease"
-                      title="Give this Q back"
+                      title="Your Q: give it back"
                       [attr.aria-label]="'Give back your Q at ' + row.name + ' on ' + days[i].full"
                       (click)="release(row, cell)">
                       <ion-icon class="x" name="close" aria-hidden="true"></ion-icon>
@@ -229,7 +229,7 @@
                 type="button"
                 class="release"
                 *ngIf="item.cell.canRelease"
-                title="Give this Q back"
+                title="Your Q: give it back"
                 [attr.aria-label]="'Give back your Q at ' + item.row.name"
                 (click)="release(item.row, item.cell)">
                 <ion-icon class="x" name="close" aria-hidden="true"></ion-icon>

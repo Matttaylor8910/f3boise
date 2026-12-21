@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core';
 import {Router} from '@angular/router';
-import {AlertController, ToastController} from '@ionic/angular';
+import {ActionSheetController, AlertController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
 import {firstValueFrom} from 'rxjs';
 
@@ -47,6 +47,7 @@ export class QClaimService {
       private readonly currentPax: CurrentPaxService,
       private readonly plan: BeatdownPlanService,
       private readonly alertController: AlertController,
+      private readonly actionSheetController: ActionSheetController,
       private readonly toastController: ToastController,
       private readonly router: Router,
   ) {}
@@ -97,8 +98,9 @@ export class QClaimService {
   }
 
   /**
-   * Take the viewer's own Q back off the line up, on one tap. `onReleasing`
-   * runs before the line up has answered, so the page can show the slot as
+   * Take the viewer's own Q back off the line up. The button only opens a
+   * short menu for that Q; nothing changes until he picks from it.
+   * `onReleasing` runs once he has, before the line up has answered, so the page can show the slot as
    * open straight away; when this resolves false the page should put his Q
    * back.
    * @returns Whether the line up changed
@@ -106,6 +108,26 @@ export class QClaimService {
   async release(slot: QSlot, onReleasing?: () => void): Promise<boolean> {
     const current = await firstValueFrom(this.currentPax.current$);
     if (current?.source !== 'auth') return false;
+
+    const when = moment(slot.date).format('ddd, MMM D');
+    const sheet = await this.actionSheetController.create({
+      header: `Your Q at ${slot.ao}`,
+      subHeader: when,
+      buttons: [
+        {text: 'Give this Q back', role: 'destructive', icon: 'close-circle-outline'},
+        {
+          text: `Open ${slot.ao}`,
+          icon: 'location-outline',
+          handler: () => {
+            this.router.navigate(['/ao', slot.route]);
+          },
+        },
+        {text: 'Keep it', role: 'cancel', icon: 'checkmark'},
+      ],
+    });
+    await sheet.present();
+    const {role} = await sheet.onDidDismiss();
+    if (role !== 'destructive') return false;
     onReleasing?.();
 
     try {
