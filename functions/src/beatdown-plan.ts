@@ -347,6 +347,16 @@ export const beatdownPlan = functionsV1
       fail("invalid-argument", "That day isn't open for sign-ups.");
     }
 
+    // HCs from the app are a preview: only for the men with the `hc` flag
+    // (featureFlags/hc/members/<uid>, as scripts/feature-flag.js writes it)
+    if (action === "hc" || action === "unhc") {
+      const allowed = await admin.firestore()
+        .doc(`featureFlags/hc/members/${caller.uid}`).get();
+      if (!allowed.exists) {
+        fail("permission-denied", "HCs from the app aren't open yet.");
+      }
+    }
+
     const apiKey = process.env[NATION_SECRET] ?? "";
     const sync = admin.firestore().collection(SYNC_COLLECTION);
     const [learned, man] = await Promise.all([

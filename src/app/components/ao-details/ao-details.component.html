@@ -17,20 +17,46 @@
       <!-- the next one: when, who is leading, how to get there -->
       <section class="panel next" aria-label="The next workout here">
         <ng-container *ngIf="next as n; else everyWeek">
-          <a class="next-link" [routerLink]="workoutLink(n.bd)" [attr.aria-label]="'Open the workout on ' + n.dateLabel">
-            <span class="next-text">
-              <span class="eyebrow accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</span>
-              <span class="next-time">{{ nextSpan }}</span>
-            </span>
-            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
-          </a>
+          <div class="eyebrow accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</div>
+          <div class="next-time">{{ nextSpan }}</div>
+
+          <!-- who is leading -->
+          <div class="q-row">
+            <ng-container *ngIf="n.bd.q; else openQ">
+              <app-pax-avatar [name]="n.bd.q" [size]="40"></app-pax-avatar>
+              <span class="q-text">
+                <span class="q-label">{{ known ? 'Q' : 'Led by' }}</span>
+                <a class="q-name" *ngIf="known" routerLink="/pax/{{ n.bd.q.toLowerCase() }}">{{ utilService.normalizeName(n.bd.q) }}</a>
+                <span class="q-name" *ngIf="!known">{{ utilService.normalizeName(n.bd.q) }}</span>
+              </span>
+            </ng-container>
+            <ng-template #openQ>
+              <span class="q-open" aria-hidden="true">?</span>
+              <span class="q-text">
+                <span class="q-label">{{ known ? 'Q' : 'Led by' }}</span>
+                <span class="q-name none">{{ known ? 'Open. It needs a Q' : 'To be decided' }}</span>
+              </span>
+            </ng-template>
+          </div>
+
+          <!-- the preblast, pinned here once the Q has posted it -->
+          <div class="pre" *ngIf="preblast?.blast as blast">
+            <span class="pre-kind"><ion-icon name="pin" aria-hidden="true"></ion-icon>Preblast</span>
+            <span class="pre-title">{{ blast.title }}</span>
+            <span class="pre-line" *ngFor="let field of blast.fields"><strong>{{ field.label }}</strong> {{ field.value }}</span>
+            <span class="pre-line story" *ngIf="blast.body">{{ blast.body }}</span>
+          </div>
+
+          <!-- who has said he'll be there -->
+          <div class="going-row" *ngIf="known && n.bd.day !== 'later' && committedNames(n.bd).length > 1">
+            <app-pax-faces [names]="committedNames(n.bd)" [max]="6" [narrowMax]="5" [size]="30"></app-pax-faces>
+            <p>
+              <strong>{{ committedNames(n.bd).length }} HC&rsquo;d</strong>
+              <span>{{ committedLine(n.bd) }}</span>
+            </p>
+          </div>
           <ul class="facts">
-            <li>
-              <ion-icon name="megaphone-outline" aria-hidden="true"></ion-icon>
-              <span *ngIf="n.bd.q">Led by <strong>{{ utilService.normalizeName(n.bd.q) }}</strong></span>
-              <span *ngIf="!n.bd.q">Leader to be decided</span>
-            </li>
-            <li class="going" *ngIf="committed(n.bd) > 1">
+            <li class="going" *ngIf="!known && committed(n.bd) > 1">
               <ion-icon name="people" aria-hidden="true"></ion-icon>
               <span><strong>{{ committed(n.bd) }}</strong> men have said they're going</span>
             </li>
@@ -39,20 +65,6 @@
               <span>Usually about <strong>{{ w.avg_pax_count | number:'1.0-0' }}</strong> men</span>
             </li>
           </ul>
-          <!-- what the Q said is coming: the workout's own page has it all -->
-          <a class="pre" *ngIf="preblast?.blast as blast" [routerLink]="workoutLink(n.bd)">
-            <span class="pre-kind">Preblast</span>
-            <span class="pre-title">{{ blast.title }}</span>
-            <span class="pre-line" *ngIf="preblastLine">{{ preblastLine }}</span>
-            <span class="pre-foot">
-              <ng-container *ngIf="preblast!.replyCount > 0">
-                <ion-icon name="chatbubble-outline" aria-hidden="true"></ion-icon>
-                {{ preblast!.replyCount }} {{ preblast!.replyCount === 1 ? 'comment' : 'comments' }} &middot;
-              </ng-container>
-              Read it all
-              <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-            </span>
-          </a>
         </ng-container>
         <ng-template #everyWeek>
           <div class="eyebrow accent">Every week</div>
@@ -71,6 +83,9 @@
         </div>
       </section>
 
+      <!-- the talk around the next one, right under it -->
+      <app-workout-talk *ngIf="known && next" [ao]="ao" [date]="next.bd.date" [thread]="preblast"></app-workout-talk>
+
       <!-- when it meets, week in and week out -->
       <section class="panel list" *ngIf="schedule.length > 0" aria-labelledby="ao-when">
         <h2 id="ao-when">Every week</h2>
@@ -82,15 +97,14 @@
 
       <section class="panel list" *ngIf="later.length > 0" aria-labelledby="ao-later">
         <h2 id="ao-later">Coming up here</h2>
-        <a class="row tap" *ngFor="let u of later" [routerLink]="workoutLink(u.bd)">
+        <div class="row" *ngFor="let u of later">
           <span class="row-main">{{ u.dateLabel }} <small>{{ u.bd.time }}</small></span>
           <span class="row-side who" *ngIf="u.bd.q">
             <app-pax-avatar [name]="u.bd.q" [size]="28"></app-pax-avatar>
             {{ utilService.normalizeName(u.bd.q) }}
           </span>
           <span class="row-side none" *ngIf="!u.bd.q">{{ known ? 'Needs a Q' : 'Leader to be decided' }}</span>
-          <ion-icon class="row-go" name="chevron-forward" aria-hidden="true"></ion-icon>
-        </a>
+        </div>
       </section>
 
       <!-- the last ones in the books: a PAX's way into what happens here -->

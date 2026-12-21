@@ -6,7 +6,7 @@ import {catchError, map, shareReplay, switchMap, take} from 'rxjs/operators';
 import {AuthService} from './auth.service';
 
 /** Features that are built but only switched on for the men named. */
-export type FeatureFlag = 'messaging';
+export type FeatureFlag = 'messaging'|'hc';
 
 /**
  * A feature is on for a man when Firestore has

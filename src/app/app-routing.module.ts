@@ -57,10 +57,9 @@ const routes: Routes = [
     loadChildren: () => import('./pages/ao/ao.module').then(m => m.AoPageModule)
   },
   {
-    // one workout: an AO on a day
+    // a workout's own page, for a morning: the AO's page has it all now
     path: 'ao/:name/workout/:date',
-    loadChildren: () =>
-        import('./pages/workout/workout.module').then(m => m.WorkoutPageModule)
+    redirectTo: 'ao/:name',
   },
   {
     path: 'ao/:name/kotter',

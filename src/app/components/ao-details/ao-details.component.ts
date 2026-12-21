@@ -124,15 +124,20 @@ export class AoDetailsComponent implements OnChanges, OnDestroy {
     this.talkSub?.unsubscribe();
   }
 
-  /** The page for one workout here. */
-  workoutLink(bd: UpcomingBd): string[] {
-    return ['/ao', this.ao, 'workout', bd.date];
+  /** The Q, his co-Qs, then everyone who HC'd: each man once. */
+  committedNames(bd: UpcomingBd): string[] {
+    const seen = new Set<string>();
+    return [bd.q ?? '', ...bd.coQs, ...bd.hcs]
+        .map(name => name.trim().toLowerCase())
+        .filter(name => name && !seen.has(name) && !!seen.add(name));
   }
 
-  /** "Coupons and a mile", then the first thing the Q said about it. */
-  get preblastLine(): string {
-    const blast = this.preblast?.blast;
-    return blast?.fields?.[0]?.value || blast?.body || '';
+  /** "Tenor (Q), Doppler, Hipaa" */
+  committedLine(bd: UpcomingBd): string {
+    const q = bd.q?.trim().toLowerCase();
+    return this.committedNames(bd)
+        .map(name => this.utilService.normalizeName(name) + (name === q ? ' (Q)' : ''))
+        .join(', ');
   }
 
   private async loadLatest() {

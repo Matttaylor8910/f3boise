@@ -4,6 +4,7 @@ import {AlertController} from '@ionic/angular';
 import {Subscription} from 'rxjs';
 import {BeatdownPlanService} from 'src/app/services/beatdown-plan.service';
 import {CurrentPax, CurrentPaxService} from 'src/app/services/current-pax.service';
+import {FeatureFlagService} from 'src/app/services/feature-flag.service';
 import {QClaimService} from 'src/app/services/q-claim.service';
 import {UpcomingBd} from 'src/app/services/upcoming-bd.service';
 import {goToSignIn} from 'src/app/util/sign-in';
@@ -38,6 +39,8 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
   busy = false;
 
   private me?: CurrentPax;
+  /** HCs from the app are a preview: on only for men with the `hc` flag. */
+  private hcOn = false;
   private subscription?: Subscription;
   private checked = '';
 
@@ -47,11 +50,14 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
       private readonly qClaim: QClaimService,
       private readonly alertController: AlertController,
       private readonly router: Router,
+      private readonly flags: FeatureFlagService,
   ) {}
 
   ngOnInit() {
     this.subscription =
         this.currentPax.current$.subscribe(current => this.me = current);
+    this.subscription.add(
+        this.flags.has$('hc').subscribe(on => this.hcOn = on));
   }
 
   ngOnChanges() {
@@ -89,7 +95,7 @@ export class BdCommitComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   get showHc(): boolean {
-    return this.hcOpen && !this.isQ;
+    return this.hcOn && this.hcOpen && !this.isQ;
   }
 
   get when(): string {
