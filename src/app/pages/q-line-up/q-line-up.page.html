@@ -161,6 +161,7 @@
                       class="cell taken"
                       *ngFor="let q of cell.qs"
                       [class.me]="cell.mine && q.toLowerCase() === myName"
+                      [class.has-release]="cell.canRelease"
                       routerLink="/pax/{{ q.toLowerCase() }}"
                       [title]="utilService.normalizeName(q)">
                       <app-pax-avatar [name]="q" [size]="24"></app-pax-avatar>

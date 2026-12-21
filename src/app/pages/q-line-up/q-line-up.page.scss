@@ -831,14 +831,33 @@
   position: relative;
 }
 
+// inside the chip, not on its edge: the chip keeps room for it, so a long
+// name is cut short before it reaches the button
+.grid td .cell.has-release {
+  padding-right: 36px;
+}
+
 .grid td .release {
   position: absolute;
   z-index: 1;
   top: 50%;
-  right: 6px;
-  color: var(--text-2);
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--accent-soft-text);
+  font-size: 15px;
+  box-shadow: none;
   transform: translateY(-50%);
   opacity: 0;
+
+  &:hover,
+  &:focus-visible {
+    border-color: transparent;
+    background: var(--surface);
+    color: var(--text);
+  }
 }
 
 .grid td:hover .release,
