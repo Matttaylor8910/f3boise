@@ -100,12 +100,20 @@ export class QClaimService {
   /**
    * Take the viewer's own Q back off the line up. The button only opens a
    * short menu for that Q; nothing changes until he picks from it.
-   * `onReleasing` runs once he has, before the line up has answered, so the page can show the slot as
-   * open straight away; when this resolves false the page should put his Q
-   * back.
+   * `onReleasing` runs once he has, before the line up has answered, so the
+   * page can show the slot as open straight away; when this resolves false
+   * the page should put his Q back.
+   *
+   * A page that can show a closed day passes `onClosing`, and the menu then
+   * also offers to close the AO that day: his name comes off and the line up
+   * marks the day closed. `onClosing` runs like `onReleasing`. If closing
+   * fails his name may already be off, so the page should re-read the line
+   * up rather than put his Q back.
    * @returns Whether the line up changed
    */
-  async release(slot: QSlot, onReleasing?: () => void): Promise<boolean> {
+  async release(
+      slot: QSlot, onReleasing?: () => void,
+      onClosing?: () => void): Promise<boolean> {
     const current = await firstValueFrom(this.currentPax.current$);
     if (current?.source !== 'auth') return false;
 
@@ -114,7 +122,10 @@ export class QClaimService {
       header: `Your Q at ${slot.ao}`,
       subHeader: when,
       buttons: [
-        {text: 'Give this Q back', role: 'destructive', icon: 'close-circle-outline'},
+        {text: 'Clear my name', role: 'destructive', icon: 'close-circle-outline'},
+        ...(onClosing ?
+                [{text: `Close ${slot.ao} that day`, role: 'close', icon: 'ban-outline'}] :
+                []),
         {
           text: `Open ${slot.ao}`,
           icon: 'location-outline',
@@ -127,6 +138,17 @@ export class QClaimService {
     });
     await sheet.present();
     const {role} = await sheet.onDidDismiss();
+    if (role === 'close' && onClosing) {
+      onClosing();
+      try {
+        await this.plan.act(slot.route, slot.date, 'closeAo', slot.start);
+      } catch (error) {
+        await this.toast(this.reason(error, 'Couldn\'t close it.'), 'danger');
+        return false;
+      }
+      await this.toast(`${slot.ao} is closed on ${when}.`, 'success');
+      return true;
+    }
     if (role !== 'destructive') return false;
     onReleasing?.();
 

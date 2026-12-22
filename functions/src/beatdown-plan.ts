@@ -37,8 +37,8 @@ const HC_ON_PICTURE_PREBLASTS = false;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
-type Action = "hc" | "unhc" | "takeQ" | "dropQ";
-const ACTIONS: Action[] = ["hc", "unhc", "takeQ", "dropQ"];
+type Action = "hc" | "unhc" | "takeQ" | "dropQ" | "closeAo";
+const ACTIONS: Action[] = ["hc", "unhc", "takeQ", "dropQ", "closeAo"];
 
 interface PlanRequest {
   /** The AO, in any of the app's spellings: "war horse". */
@@ -303,6 +303,7 @@ async function writeNation(
   } else if (action === "takeQ") {
     answer = await nation.call("POST", "/attendance/take-q", {}, pair);
   } else {
+    // dropQ, and closeAo: closing the day takes its Q off too
     // Nation keeps a man who gives his Q back as planning to post; the line
     // up drops him altogether, so take him off here too
     await nation.call("DELETE", "/attendance/remove-q", {}, pair);
@@ -383,18 +384,36 @@ export const beatdownPlan = functionsV1
           /taken/i.test(took.message) ?
             "Someone just took that Q." : took.message);
       }
-    } else if (action === "dropQ") {
+    } else if (action === "dropQ" || action === "closeAo") {
       const response = await fetch(
         `${STINGER}/q_line_up/list?start=${date}&end=${date}`);
       const slots: Json[] = response.ok ? await response.json() : [];
       const slot = slots.find((s) => s.ao === slackAo && s.date === date);
       const mine = (slot?.qs ?? []).some(
         (q: string) => nameKey(q) === nameKey(man.name));
-      if (!mine) fail("permission-denied", "That Q isn't yours to give back.");
+      if (!mine) {
+        fail(
+          "permission-denied",
+          action === "closeAo" ?
+            "Only the Q that day can close it." :
+            "That Q isn't yours to give back.");
+      }
       const cleared = await post("/q_line_up/from-external", {
         ao_name: slackAo, date, q_slack_id: null, closed: false, clear: true,
       });
       if (!cleared.ok) fail("unavailable", cleared.message);
+      if (action === "closeAo") {
+        // his name comes off first, so a slot is never both his and closed
+        const closed = await post("/q_line_up/from-external", {
+          ao_name: slackAo, date, q_slack_id: null, closed: true,
+          clear: false,
+        });
+        if (!closed.ok) {
+          fail(
+            "unavailable",
+            `Your name is off, but it didn't close: ${closed.message}`);
+        }
+      }
     } else {
       const preblast = await preblastFor(slackAo, date);
       if (!preblast) {

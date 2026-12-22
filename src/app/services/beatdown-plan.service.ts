@@ -5,7 +5,7 @@ import {firstValueFrom} from 'rxjs';
 import {PreblastHcService} from './preblast-hc.service';
 
 /** What a PAX can do about a beatdown that's coming up. */
-export type PlanAction = 'hc'|'unhc'|'takeQ'|'dropQ';
+export type PlanAction = 'hc'|'unhc'|'takeQ'|'dropQ'|'closeAo';
 
 export interface PlanResult {
   /** How the F3 Nation side went: saved, skipped or failed. */

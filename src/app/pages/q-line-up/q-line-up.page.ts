@@ -375,8 +375,10 @@ export class QLineUpPage implements OnInit, OnDestroy {
     if (!cell.canRelease) return;
     const before = {state: cell.state, qs: cell.qs, soon: cell.soon};
     const mineBefore = this.mineRows;
-    const changed =
-        await this.qClaim.release(this.slotFor(row, cell), () => {
+    let closing = false;
+    const changed = await this.qClaim.release(
+        this.slotFor(row, cell),
+        () => {
           const daysOut =
               moment(cell.date).diff(moment().startOf('day'), 'days');
           cell.state = 'open';
@@ -385,7 +387,23 @@ export class QLineUpPage implements OnInit, OnDestroy {
           this.mineRows = this.mineRows.filter(item => item.cell !== cell);
           this.markMine();
           this.applyFilter();
+        },
+        () => {
+          // he closed the AO that day instead
+          closing = true;
+          cell.state = 'closed';
+          cell.qs = [];
+          cell.text = null;
+          cell.soon = false;
+          this.mineRows = this.mineRows.filter(item => item.cell !== cell);
+          this.markMine();
+          this.applyFilter();
         });
+    if (!changed && closing) {
+      // his name may be off without the day having closed: read it again
+      this.reload();
+      return;
+    }
     if (!changed) {
       Object.assign(cell, before);
       this.mineRows = mineBefore;
