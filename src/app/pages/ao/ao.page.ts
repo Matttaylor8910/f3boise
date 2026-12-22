@@ -80,6 +80,17 @@ const LIMIT = 10;
  * don't bookend them. A picked date range ranks everyone who has Q'd in it.
  */
 const ALL_TIME_MIN_BDS_FOR_Q_LISTS = 10;
+/**
+ * Posts a PAX needs before his weekly rate is ranked: a rate off a handful
+ * of posts says little, and three in one week would outrank years of
+ * showing up.
+ */
+const PER_WEEK_MIN_BDS = 10;
+/**
+ * A range this short (a month, the last 30 days) has too few beatdowns in it
+ * for that rule: hardly anyone would rank, so everyone who posted does.
+ */
+const SHORT_RANGE_DAYS = 31;
 
 /** Charts at the top of the page always reflect this lookback. */
 const TRAILING_DAYS = 90;
@@ -226,8 +237,8 @@ export class AoPage implements AfterViewInit, OnDestroy {
 
   // Precomputed properties instead of getters
   all = false;
-  /** Posts a PAX needs before his weekly rate is ranked. */
-  readonly perWeekMinBds = 10;
+  /** Posts a PAX needs before his weekly rate is ranked: 1 in a short range. */
+  perWeekMinBds = PER_WEEK_MIN_BDS;
 
   bbShort = '';
   bbSingular = '';
@@ -730,7 +741,17 @@ export class AoPage implements AfterViewInit, OnDestroy {
     this.paxStats = location.href.includes('?parentless') ?
         paxStatsArray.filter(pax => !pax.parent) :
         paxStatsArray;
-    this.calculatePaxBdsPerWeek();
+    // a range that runs past today has only had the days up to today
+    const lastDay = moment.min(
+        moment(range.endDate ?? undefined).startOf('day'),
+        moment().startOf('day'));
+    const rangeDays = range.startDate ?
+        lastDay.diff(moment(range.startDate).startOf('day'), 'days') + 1 :
+        Infinity;
+    const shortRange = rangeDays <= SHORT_RANGE_DAYS;
+    this.perWeekMinBds = shortRange ? 1 : PER_WEEK_MIN_BDS;
+    this.calculatePaxBdsPerWeek(
+        shortRange ? Math.max(1, Math.ceil(rangeDays / 7)) : undefined);
     this.qListMinBds = range.startDate || range.endDate ?
         1 :
         ALL_TIME_MIN_BDS_FOR_Q_LISTS;
@@ -851,10 +872,18 @@ export class AoPage implements AfterViewInit, OnDestroy {
     this.dowRows = dow;
   }
 
-  calculatePaxBdsPerWeek() {
+  /**
+   * Each man's posts per week, over the weeks between his first post and
+   * his last. With `rangeWeeks`, over that many weeks for everyone instead:
+   * in a short range every man ranks, and two posts in one week shouldn't
+   * put a visitor above the man who was there all month.
+   */
+  calculatePaxBdsPerWeek(rangeWeeks?: number) {
     this.paxStats?.forEach(stats => {
       // calculate bds per week
-      if (stats.firstBdDate === stats.lastBdDate) {
+      if (rangeWeeks) {
+        stats.bdsPerWeek = stats.bds / rangeWeeks;
+      } else if (stats.firstBdDate === stats.lastBdDate) {
         stats.bdsPerWeek = 1;
       } else {
         const startMoment = moment(stats.firstBdDate);
@@ -965,8 +994,6 @@ export class AoPage implements AfterViewInit, OnDestroy {
     // leaderboard is sorted by highest # of bds attended, with tie breaks on
     // the highest bds per week, or by bds per week if toggle is on
     if (this.leaderboardViewByBdsPerWeek) {
-      // a rate off a handful of posts says little: three in one week would
-      // outrank years of showing up
       const regulars = [...noQs, ...hasQd].filter(
           pax => pax.bds >= this.perWeekMinBds);
       this.leaderboard = regulars.sort((a, b) => {

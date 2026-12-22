@@ -328,11 +328,11 @@
               class="panel-foot more-foot"
               [class.has-4]="leaderboard.length > 3"
               [class.has-more]="leaderboard.length > limit"
-              [class.has-note]="leaderboardViewByBdsPerWeek">
+              [class.has-note]="leaderboardViewByBdsPerWeek && perWeekMinBds > 1">
               <button type="button" class="text-btn" [attr.aria-expanded]="showMoreLeaderboard" (click)="showMoreLeaderboard = !showMoreLeaderboard">
                 {{ showMoreLeaderboard ? 'Show fewer' : 'Show all ' + (leaderboard.length | number) }}
               </button>
-              <span class="note" *ngIf="leaderboardViewByBdsPerWeek">Only PAX with {{ perWeekMinBds }}+ posts rank here</span>
+              <span class="note" *ngIf="leaderboardViewByBdsPerWeek && perWeekMinBds > 1">Only PAX with {{ perWeekMinBds }}+ posts rank here</span>
             </div>
           </section>
 
