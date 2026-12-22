@@ -64,10 +64,16 @@
           </button>
         </div>
 
-        <button type="button" class="read-link" (click)="open('/backblasts/' + bd.id)">
-          Read the backblast
-          <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
-        </button>
+        <div class="card-foot">
+          <button type="button" class="read-link" (click)="open('/backblasts/' + bd.id)">
+            Read the backblast
+            <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
+          </button>
+          <button type="button" class="edit-link" *ngIf="canEdit" (click)="edit(bd)" [attr.aria-label]="'Edit the ' + bd.ao + ' backblast'">
+            <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
+            Edit
+          </button>
+        </div>
       </div>
     </div>
   </ng-container>

@@ -1,11 +1,15 @@
 import {Component, ElementRef, HostListener, Input, OnDestroy, OnInit} from '@angular/core';
 import {NavigationStart, Router} from '@angular/router';
-import {ModalController} from '@ionic/angular';
+import {ModalController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
 import {filter, Subscription} from 'rxjs';
+import {AdminCapabilityService} from 'src/app/services/admin-capability.service';
+import {PaxEditResult} from 'src/app/services/backblast.service';
 import {UtilService} from 'src/app/services/util.service';
 import {aoColor} from 'src/app/util/ao-colors';
 import {Backblast} from 'types';
+
+import {EditPaxModalComponent} from '../edit-pax-modal/edit-pax-modal.component';
 
 interface DayStat {
   value: number;
@@ -49,7 +53,11 @@ export class DayDetailModalComponent implements OnInit, OnDestroy {
   stats: DayStat[] = [];
   beatdowns: DayBeatdown[] = [];
 
+  /** Admins may correct a beatdown from here: its day, its Qs, its PAX. */
+  canEdit = false;
+
   private navSubscription?: Subscription;
+  private adminSubscription?: Subscription;
   private expanding = false;
 
   constructor(
@@ -57,6 +65,8 @@ export class DayDetailModalComponent implements OnInit, OnDestroy {
       private readonly modalController: ModalController,
       private readonly router: Router,
       private readonly el: ElementRef<HTMLElement>,
+      private readonly adminCapability: AdminCapabilityService,
+      private readonly toastController: ToastController,
   ) {}
 
   /**
@@ -79,6 +89,9 @@ export class DayDetailModalComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
+    this.adminSubscription = this.adminCapability.capabilities$.subscribe(
+        caps => this.canEdit = caps.canEditArbitraryRoles);
+
     const day = moment(this.date, ['YYYY/MM/DD', 'YYYY-MM-DD']);
     this.dayLabel = day.format('dddd, MMMM D, YYYY');
     this.relativeLabel = day.isSame(moment(), 'day') ? 'Today' : day.fromNow();
@@ -134,6 +147,40 @@ export class DayDetailModalComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.navSubscription?.unsubscribe();
+    this.adminSubscription?.unsubscribe();
+  }
+
+  /**
+   * An admin fixes one of the day's beatdowns: the editor opens over this
+   * sheet, and a save closes both so the grid behind can redraw.
+   */
+  async edit(bd: DayBeatdown) {
+    const backblast = this.bds.find(b => b.id === bd.id);
+    if (!backblast || !this.canEdit) return;
+    const before = backblast.date;
+    const modal = await this.modalController.create({
+      component: EditPaxModalComponent,
+      cssClass: 'edit-pax-modal',
+      componentProps: {backblast},
+      backdropDismiss: false,
+    });
+    await modal.present();
+    const {data, role} = await modal.onDidDismiss<PaxEditResult>();
+    if (role !== 'saved' || !data) return;
+
+    const moved = !!data.date &&
+        !moment(data.date).isSame(moment(before, ['YYYY/MM/DD', 'YYYY-MM-DD']), 'day');
+    const nationMissed = data.nation === 'failed' || data.nation === 'skipped';
+    const toast = await this.toastController.create({
+      message: (moved ? `Moved to ${moment(data.date).format('ddd, MMM D, YYYY')}.` : 'Saved.') +
+          (nationMissed ?
+               ` F3 Nation wasn't updated: ${data.nationNote || 'it will be retried within the hour'}` :
+               ''),
+      duration: nationMissed ? 8000 : 3500,
+      position: 'top',
+    });
+    await toast.present();
+    await this.modalController.dismiss({...data, id: bd.id}, 'edited');
   }
 
   async close() {

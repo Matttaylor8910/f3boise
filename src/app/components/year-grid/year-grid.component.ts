@@ -1,6 +1,10 @@
-import {Component, ElementRef, Input, OnChanges, OnInit, ViewChild} from '@angular/core';
-import {ModalController} from '@ionic/angular';
+import {Component, ElementRef, Input, OnChanges, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {AlertController, ModalController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
+import {Subscription} from 'rxjs';
+import {AdminCapabilityService} from 'src/app/services/admin-capability.service';
+import {BackblastService, PaxEditResult} from 'src/app/services/backblast.service';
+import {UtilService} from 'src/app/services/util.service';
 import {aoColor} from 'src/app/util/ao-colors';
 
 import {Backblast} from '../../../../types';
@@ -63,7 +67,7 @@ const HEATMAP_LEVELS = 5;
   templateUrl: './year-grid.component.html',
   styleUrls: ['./year-grid.component.scss'],
 })
-export class YearGridComponent implements OnInit, OnChanges {
+export class YearGridComponent implements OnInit, OnChanges, OnDestroy {
   // the list of bds
   @Input() bds?: Backblast[];
 
@@ -99,13 +103,172 @@ export class YearGridComponent implements OnInit, OnChanges {
   @ViewChild('gridContainer', {static: false})
   gridContainer?: ElementRef<HTMLDivElement>;
 
+  /**
+   * Admins can fix a beatdown filed under the wrong day by dragging its
+   * square to the right one.
+   */
+  canEdit = false;
+  /** The day being dragged, and the day it is over. */
+  dragFrom = '';
+  dragOver = '';
+  /** A move is being saved. */
+  moving = false;
+  private readonly today = moment().format(FORMAT);
+  private adminSubscription?: Subscription;
+
   constructor(
       private readonly modalController: ModalController,
       private readonly host: ElementRef<HTMLElement>,
+      private readonly adminCapability: AdminCapabilityService,
+      private readonly backblastService: BackblastService,
+      private readonly alertController: AlertController,
+      private readonly toastController: ToastController,
+      private readonly utilService: UtilService,
   ) {}
 
   ngOnInit() {
+    this.adminSubscription = this.adminCapability.capabilities$.subscribe(
+        caps => this.canEdit = caps.canEditArbitraryRoles);
     this.calculateThisPastYear();
+  }
+
+  ngOnDestroy() {
+    this.adminSubscription?.unsubscribe();
+  }
+
+  // ── dragging a beatdown to the day it really happened (admins) ─────────
+
+  canDrag(cell: GridCell): boolean {
+    return this.canEdit && !this.moving && !!cell.popover &&
+        (this.dayBds.get(cell.date)?.length ?? 0) > 0;
+  }
+
+  /** A day a dragged beatdown could land on: any other day up to today. */
+  private canDrop(cell: GridCell): boolean {
+    return !!this.dragFrom && cell.date !== this.dragFrom &&
+        cell.date <= this.today;
+  }
+
+  onDragStart(cell: GridCell, event: DragEvent) {
+    if (!this.canDrag(cell)) {
+      event.preventDefault();
+      return;
+    }
+    this.dragFrom = cell.date;
+    this.hideTip();
+    event.dataTransfer?.setData('text/plain', cell.date);
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  }
+
+  onDragOver(cell: GridCell, event: DragEvent) {
+    if (!this.canDrop(cell)) return;
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    this.dragOver = cell.date;
+  }
+
+  onDragLeave(cell: GridCell) {
+    if (this.dragOver === cell.date) this.dragOver = '';
+  }
+
+  onDragEnd() {
+    this.dragFrom = '';
+    this.dragOver = '';
+  }
+
+  async onDrop(cell: GridCell, event: DragEvent) {
+    const from = this.dragFrom;
+    const ok = this.canDrop(cell);
+    this.onDragEnd();
+    if (!ok) return;
+    event.preventDefault();
+    await this.offerMove(from, cell.date);
+  }
+
+  /** Shows what would change, and moves it only when he says so. */
+  private async offerMove(from: string, to: string) {
+    const here = this.dayBds.get(from) ?? [];
+    if (here.length === 0) return;
+    const fromDay = moment(from, FORMAT);
+    const toDay = moment(to, FORMAT);
+    const describe = (bd: Backblast) => {
+      const ao = this.utilService.normalizeName(bd.ao);
+      const qs = (bd.qs ?? []).map(q => this.utilService.normalizeName(q));
+      return `${ao} · ${bd.pax.length} PAX` +
+          (qs.length ? ` · Q ${qs.join(', ')}` : '');
+    };
+    const days = `${fromDay.format('ddd, MMM D, YYYY')} → ${
+        toDay.format('ddd, MMM D, YYYY')}`;
+    const one = here.length === 1 ? here[0] : undefined;
+
+    const alert = await this.alertController.create({
+      header: one ? 'Move this backblast?' : 'Move which backblast?',
+      subHeader: days,
+      message: one ?
+          `${describe(one)}${one.title ? '. ' + one.title.trim() : ''}. ` +
+              'Its day changes on F3 Boise and F3 Nation. Nothing else does.' :
+          'Its day changes on F3 Boise and F3 Nation. Nothing else does.',
+      inputs: one ? [] : here.map((bd, i) => ({
+        type: 'radio' as const,
+        label: describe(bd),
+        value: bd.id,
+        checked: i === 0,
+      })),
+      buttons: [
+        {text: 'Cancel', role: 'cancel'},
+        {text: 'Move it', role: 'confirm'},
+      ],
+    });
+    await alert.present();
+    const {role, data} = await alert.onDidDismiss();
+    if (role !== 'confirm') return;
+    const id = one ? one.id : data?.values;
+    const bd = here.find(b => b.id === id);
+    if (!bd) return;
+
+    this.moving = true;
+    try {
+      const result = await this.backblastService.editPax(
+          bd.id, bd.qs ?? [], bd.pax, toDay.format('YYYY-MM-DD'));
+      this.applyEdit(bd.id, result);
+      const missed = result.nation === 'failed' || result.nation === 'skipped';
+      await this.say(
+          `Moved to ${toDay.format('ddd, MMM D, YYYY')}.` +
+              (missed ?
+                   ` F3 Nation wasn't updated: ${
+                       result.nationNote ||
+                       'it will be retried within the hour'}` :
+                   ''),
+          missed ? 8000 : 3500);
+    } catch (e) {
+      // the server's own words say what it would not do
+      await this.say(
+          (e as {message?: string})?.message || 'That didn\'t save. Try again.',
+          6000, 'danger');
+    } finally {
+      this.moving = false;
+    }
+  }
+
+  /** Puts a saved edit into the grid's own list and redraws, in place. */
+  private applyEdit(id: string, result: PaxEditResult) {
+    const mine = this.bds?.find(bd => bd.id === id);
+    if (mine) {
+      mine.qs = result.qs;
+      mine.pax = result.pax;
+      if (result.date) mine.date = result.date;
+    }
+    if (this.year === THIS_PAST_YEAR) {
+      this.calculateThisPastYear();
+    } else {
+      this.calculateGrid();
+    }
+  }
+
+  private async say(message: string, duration: number, color?: string) {
+    const toast = await this.toastController.create(
+        {message, duration, color, position: 'top'});
+    await toast.present();
   }
 
   ngOnChanges() {
@@ -348,6 +511,11 @@ export class YearGridComponent implements OnInit, OnChanges {
       handle: true,
     });
     await modal.present();
+    // an admin moved or corrected a beatdown from the sheet: draw it where
+    // it now belongs, without throwing the scroll position away
+    const {role, data} =
+        await modal.onDidDismiss<PaxEditResult&{id: string}>();
+    if (role === 'edited' && data) this.applyEdit(data.id, data);
   }
 
   private calculateThisPastYear() {

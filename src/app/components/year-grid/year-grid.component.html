@@ -47,6 +47,14 @@
             [attr.role]="cell.popover ? 'button' : null"
             [attr.tabindex]="cell.popover ? 0 : null"
             [attr.aria-label]="cell.label || null"
+            [class.dragging]="dragFrom === cell.date"
+            [class.drop]="dragOver === cell.date"
+            [attr.draggable]="canDrag(cell) ? 'true' : null"
+            (dragstart)="onDragStart(cell, $event)"
+            (dragover)="onDragOver(cell, $event)"
+            (dragleave)="onDragLeave(cell)"
+            (drop)="onDrop(cell, $event)"
+            (dragend)="onDragEnd()"
             (click)="cellClicked(cell)"
             (keydown.enter)="cellClicked(cell)"
             (mouseenter)="showTip(cell, $event)"
@@ -72,6 +80,11 @@
     <i *ngFor="let l of levels" class="cell on" [ngClass]="'l' + l"></i>
     <span>More</span>
   </div>
+
+  <p class="yg-admin" *ngIf="canEdit">
+    <ion-icon name="move-outline" aria-hidden="true"></ion-icon>
+    {{ moving ? 'Moving it…' : 'On the wrong day? Drag a square to the right one, or open the day and press Edit.' }}
+  </p>
 
   <div
     class="yg-tip"
