@@ -6,19 +6,31 @@ import {
 } from "./nation-sync";
 
 /**
- * An admin corrects who was at a beatdown: the Qs and the PAX list.
+ * An admin corrects a backblast: who led, who was there, and the day.
  *
  * The change is saved to the stats server first, which is what f3boise.com
- * reads, then pushed to the backblast's F3 Nation event. The stats server
- * has no "edit" of its own; its one write path replaces the backblast for an
- * AO, day and type with what it is sent, and posts to Slack only when it
- * finds none to replace. So this refuses anything it can't be sure names
- * exactly one existing backblast.
+ * reads, then pushed to the backblast's F3 Nation event.
+ *
+ * The stats server has two ways in. Its update-by-id route (PUT
+ * /back_blasts/single/{id}) can move a backblast to another day and needs
+ * the server's own key, kept in the STINGER_BOISE_KEY secret:
+ *
+ *   firebase functions:secrets:set STINGER_BOISE_KEY --project f3-boise
+ *
+ * Without the key only the men can change, through the older route that
+ * replaces the backblast for an AO, day and type with what it is sent, and
+ * posts to Slack only when it finds none to replace. So that path refuses
+ * anything it can't be sure names exactly one existing backblast.
  *
  * Every edit is kept in the backblastEdits collection, before and after.
  */
 
 const STINGER = "https://f3-scraper-rs.fly.dev";
+const STINGER_SECRET = "STINGER_BOISE_KEY";
+/** What the secret holds until the real key is set. */
+const NO_KEY = "unset";
+/** The first day a backblast could be from. */
+const EARLIEST = "2021-01-01";
 const EDITS_COLLECTION = "backblastEdits";
 const MAX_NAME = 40;
 const MAX_PAX = 400;
@@ -45,6 +57,8 @@ interface EditRequest {
   id?: string;
   qs?: string[];
   pax?: string[];
+  /** YYYY-MM-DD, when the day is being corrected too. */
+  date?: string;
 }
 
 interface StoredBackblast {
@@ -62,6 +76,7 @@ interface StoredBackblast {
 export interface EditResult {
   qs: string[];
   pax: string[];
+  date: string;
   /** saved, created, unchanged, skipped or failed. */
   nation: string;
   /** Why Nation was skipped or failed, when it was. */
@@ -116,7 +131,10 @@ function sameMen(a: string[], b: string[]): boolean {
 }
 
 export const editBackblastPax = functionsV1
-  .runWith({secrets: [NATION_SECRET], timeoutSeconds: 120, memory: "512MB"})
+  .runWith({
+    secrets: [NATION_SECRET, STINGER_SECRET], timeoutSeconds: 120,
+    memory: "512MB",
+  })
   .https.onCall(async (data: EditRequest, context): Promise<EditResult> => {
     const caller = context.auth;
     if (!caller) fail("unauthenticated", "Sign in first.");
@@ -147,20 +165,40 @@ export const editBackblastPax = functionsV1
     if (!aoName) {
       fail("failed-precondition", `${before.ao} can't be edited here yet.`);
     }
-    if (sameMen(before.qs, qs) && sameMen(before.pax, pax)) {
+    const date = String(data?.date ?? before.date);
+    const today = new Date().toLocaleDateString(
+      "en-CA", {timeZone: "America/Boise"});
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+        Number.isNaN(Date.parse(date + "T00:00:00Z")) ||
+        date < EARLIEST || date > today) {
+      fail("invalid-argument", "Pick a day that has already happened.");
+    }
+    const moved = date !== before.date;
+    if (!moved && sameMen(before.qs, qs) && sameMen(before.pax, pax)) {
       fail("failed-precondition", "Nothing changed.");
     }
 
-    // The save finds its backblast by AO, day and type. Two that share all
-    // three could not be told apart, and none at all would post a new one.
-    const all = await stinger("/back_blasts/all") as StoredBackblast[];
-    const twins = all.filter((b) => b.ao === before.ao &&
-      b.date === before.date && b.bb_type === before.bb_type);
-    if (twins.length !== 1 || twins[0].id !== id) {
+    const secret = (process.env[STINGER_SECRET] ?? "").trim();
+    const key = secret && secret !== NO_KEY ? secret : "";
+    if (moved && !key) {
       fail(
         "failed-precondition",
-        `${before.ao} has ${twins.length} backblasts on ${before.date}, ` +
-        "so this one can't be edited safely.");
+        "The day can't be changed yet: the stats server's key isn't set up.");
+    }
+
+    if (!key) {
+      // The older save finds its backblast by AO, day and type. Two that
+      // share all three could not be told apart, and none at all would post
+      // a new one.
+      const all = await stinger("/back_blasts/all") as StoredBackblast[];
+      const twins = all.filter((b) => b.ao === before.ao &&
+        b.date === before.date && b.bb_type === before.bb_type);
+      if (twins.length !== 1 || twins[0].id !== id) {
+        fail(
+          "failed-precondition",
+          `${before.ao} has ${twins.length} backblasts on ${before.date}, ` +
+          "so this one can't be edited safely.");
+      }
     }
 
     const roster =
@@ -180,12 +218,17 @@ export const editBackblastPax = functionsV1
     const fngKeys = new Set(fngs.map((f) => f.trim().toLowerCase()));
     const others = pax.filter((n) => !qs.includes(n) && !fngKeys.has(n));
 
-    const response = await fetch(STINGER + "/back_blasts/from-external", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
+    // with the key the save names its backblast by id, and can move its day
+    const response = await fetch(STINGER + (key ?
+      "/back_blasts/single/" + id : "/back_blasts/from-external"), {
+      method: key ? "PUT" : "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(key ? {"X-F3Boise-Key": key} : {}),
+      },
       body: JSON.stringify({
         aoName: "ao-" + aoName,
-        date: before.date,
+        date,
         // a Q with no Slack account goes in by name; the server keeps an id
         // it doesn't know as the name itself
         qSlackIds: qs.map((n) => slackId(n) ?? n),
@@ -200,6 +243,17 @@ export const editBackblastPax = functionsV1
     });
     const answer = await response.json().catch(() => null) as
       {id?: string; success?: boolean; message?: string} | null;
+    if (response.status === 409) {
+      fail(
+        "already-exists",
+        `${before.ao} already has a backblast on ${date}.`);
+    }
+    if (response.status === 401) {
+      functionsV1.logger.error("The stats server refused its key");
+      fail(
+        "failed-precondition",
+        "The stats server didn't accept its key, so nothing was saved.");
+    }
     if (!response.ok || !answer?.success || answer.id !== id) {
       functionsV1.logger.error("Backblast edit refused", {
         id, status: response.status, answer,
@@ -212,10 +266,10 @@ export const editBackblastPax = functionsV1
 
     const after = await stinger("/back_blasts/single/" + id) as StoredBackblast;
     await admin.firestore().collection(EDITS_COLLECTION).add({
-      id, ao: before.ao, date: before.date, by: caller.uid,
+      id, ao: before.ao, date: after.date, by: caller.uid,
       byName: String(caller.token["pax"] ?? callerEmail),
-      before: {qs: before.qs, pax: before.pax},
-      after: {qs: after.qs, pax: after.pax},
+      before: {qs: before.qs, pax: before.pax, date: before.date},
+      after: {qs: after.qs, pax: after.pax, date: after.date},
       at: admin.firestore.FieldValue.serverTimestamp(),
     });
 
@@ -231,7 +285,7 @@ export const editBackblastPax = functionsV1
       const result = await runNationSyncOne({
         apiKey: process.env[NATION_SECRET] ?? "", apply: true, learned,
         log: (message) => functionsV1.logger.info(message),
-      }, id);
+      }, id, moved ? before.date : undefined);
       if (Object.keys(result.learned).length) {
         await sync.doc("learned").set({users: result.learned}, {merge: true});
       }
@@ -245,5 +299,8 @@ export const editBackblastPax = functionsV1
 
     functionsV1.logger.info(
       `Backblast ${id} edited`, {by: caller.uid, nation, nationNote});
-    return {qs: after.qs, pax: after.pax, nation, nationNote, unmatched};
+    return {
+      qs: after.qs, pax: after.pax, date: after.date, nation, nationNote,
+      unmatched,
+    };
   });

@@ -43,6 +43,10 @@ export class EditPaxModalComponent implements OnInit {
   @Input() backblast!: Backblast;
 
   heading = '';
+  /** The day it happened, YYYY-MM-DD, as the date field holds it. */
+  date = '';
+  /** Today in Boise: a backblast can't be from a day still to come. */
+  readonly today = moment().format('YYYY-MM-DD');
   entries: Entry[] = [];
   query = '';
   suggestions: Suggestion[] = [];
@@ -63,6 +67,8 @@ export class EditPaxModalComponent implements OnInit {
     const ao = this.utilService.normalizeName(bb.ao);
     this.heading = `${bb.title?.trim() || ao + ' backblast'} · ${
         moment(bb.date).format('MMM D, YYYY')}`;
+
+    this.date = moment(bb.date).format('YYYY-MM-DD');
 
     const qs = new Set((bb.qs ?? []).map(n => n.toLowerCase()));
     const fngs = new Set((bb.fngs ?? []).map(n => n.toLowerCase()));
@@ -201,14 +207,31 @@ export class EditPaxModalComponent implements OnInit {
     return this.entries.some(e => e.isQ && !e.removed);
   }
 
+  /** The day was moved, to one that has already happened. */
+  get dateChanged(): boolean {
+    return this.dateOk &&
+        this.date !== moment(this.backblast.date).format('YYYY-MM-DD');
+  }
+
+  get dateOk(): boolean {
+    return /^\d{4}-\d{2}-\d{2}$/.test(this.date) &&
+        moment(this.date, 'YYYY-MM-DD', true).isValid() &&
+        this.date <= this.today;
+  }
+
   get dirty(): boolean {
-    return this.added > 0 || this.removed > 0 || this.qChanged;
+    return this.added > 0 || this.removed > 0 || this.qChanged ||
+        this.dateChanged;
   }
 
   /** "2 added · 1 removed · Q changed", or what is stopping a save. */
   get summary(): string {
     if (!this.hasQ) return 'Pick a Q before saving';
+    if (!this.dateOk) return 'Pick a day that has already happened';
     const parts: string[] = [];
+    if (this.dateChanged) {
+      parts.push(`Moved to ${moment(this.date).format('ddd, MMM D')}`);
+    }
     if (this.added) parts.push(`${this.added} added`);
     if (this.removed) parts.push(`${this.removed} removed`);
     if (this.qChanged) parts.push('Q changed');
@@ -216,14 +239,14 @@ export class EditPaxModalComponent implements OnInit {
   }
 
   async save() {
-    if (!this.dirty || !this.hasQ || this.saving) return;
+    if (!this.dirty || !this.hasQ || !this.dateOk || this.saving) return;
     this.saving = true;
     this.error = '';
     const kept = this.entries.filter(e => !e.removed);
     try {
       const result: PaxEditResult = await this.backblastService.editPax(
           this.backblast.id, kept.filter(e => e.isQ).map(e => e.name),
-          kept.map(e => e.name));
+          kept.map(e => e.name), this.dateChanged ? this.date : undefined);
       await this.modalController.dismiss(result, 'saved');
     } catch (e) {
       // the server's own words say what it would not do

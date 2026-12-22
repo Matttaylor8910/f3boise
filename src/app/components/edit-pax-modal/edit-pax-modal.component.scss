@@ -32,6 +32,54 @@ ion-content {
   --padding-bottom: 16px;
 }
 
+.ep-date {
+  display: block;
+  padding-top: 8px;
+
+  .eyebrow {
+    display: block;
+    margin-bottom: 6px;
+  }
+}
+
+.ep-date-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+
+  &:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+
+  &.bad {
+    border-color: var(--ion-color-danger);
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--text);
+    font: 500 16px var(--ion-font-family);
+    color-scheme: light dark;
+  }
+}
+
+.ep-date-note {
+  flex: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .ep-add {
   position: sticky;
   top: 0;

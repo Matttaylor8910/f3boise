@@ -1,7 +1,7 @@
 <ion-header class="ion-no-border">
   <ion-toolbar>
     <div class="ep-heading">
-      <h1>Edit PAX</h1>
+      <h1>Edit backblast</h1>
       <p>{{ heading }}</p>
     </div>
     <ion-buttons slot="end">
@@ -13,6 +13,16 @@
 </ion-header>
 
 <ion-content>
+  <!-- the day it happened, for one filed under the wrong date -->
+  <label class="ep-date">
+    <span class="eyebrow">Date</span>
+    <span class="ep-date-field" [class.bad]="!dateOk">
+      <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+      <input type="date" name="date" [(ngModel)]="date" [max]="today" [disabled]="saving" (input)="error = ''" />
+      <span class="ep-date-note" *ngIf="dateChanged">Was {{ backblast.date | date: 'MMM d, y' : 'UTC' }}</span>
+    </span>
+  </label>
+
   <div class="ep-add">
     <label class="ep-search">
       <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>
@@ -93,7 +103,7 @@
         <span class="t" [class.warn]="!hasQ">{{ summary }}</span>
         <span class="d">Saves to F3 Boise and F3 Nation</span>
       </div>
-      <button type="button" class="ep-save" (click)="save()" [disabled]="!dirty || !hasQ || saving">
+      <button type="button" class="ep-save" (click)="save()" [disabled]="!dirty || !hasQ || !dateOk || saving">
         <ion-spinner name="crescent" *ngIf="saving"></ion-spinner>
         <span>{{ saving ? 'Saving' : 'Save' }}</span>
       </button>

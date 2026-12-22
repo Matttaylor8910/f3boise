@@ -165,7 +165,12 @@ export class BackblastDetailPage implements OnInit, OnDestroy {
     const {data, role} = await modal.onDidDismiss<PaxEditResult>();
     if (role !== 'saved' || !data || !this.backblast) return;
 
-    this.backblast = {...this.backblast, qs: data.qs, pax: data.pax};
+    this.backblast = {
+      ...this.backblast,
+      qs: data.qs,
+      pax: data.pax,
+      date: data.date || this.backblast.date,
+    };
     this.describe(this.backblast);
     const toast = await this.toastController.create({
       message: this.savedMessage(data),

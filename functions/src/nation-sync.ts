@@ -590,15 +590,33 @@ class Sync {
   /**
    * Sync a single backblast, whatever its date.
    * @param {string} id The Boise backblast id
+   * @param {string} movedFrom The day it was on before, when its date changed
    * @return {Promise<SyncResult>} What was done
    */
-  async runOne(id: string): Promise<SyncResult> {
+  async runOne(id: string, movedFrom?: string): Promise<SyncResult> {
     const row: Row = await stinger("/back_blasts/single/" + id);
     if (!row?.id) throw new Error(`No backblast ${id}`);
-    this.result.from = this.result.to = row.date;
+    const was = movedFrom ?? row.date;
+    const moved = was !== row.date;
+    this.result.from = was < row.date ? was : row.date;
+    this.result.to = was > row.date ? was : row.date;
     this.result.inWindow = 1;
     const ao = this.seed.aos[row.ao];
     if (ao) await this.loadEvents(ao.regionId);
+    // Its date was corrected: the event it was saved to is still on the old
+    // day. Bring that one along, so the save moves it and no second event
+    // is made for the same beatdown.
+    if (ao && moved) {
+      const oldKey = `${ao.id}|${movedFrom}`;
+      const newKey = `${ao.id}|${row.date}`;
+      const old = this.index.get(oldKey) ?? [];
+      const mine = old.find((e) => e.bb === row.id);
+      const there = this.index.get(newKey) ?? [];
+      if (mine && !there.some((e) => e.bb === row.id)) {
+        this.index.set(oldKey, old.filter((e) => e !== mine));
+        this.index.set(newKey, [...there, mine]);
+      }
+    }
     this.count(await this.one(row));
     return this.result;
   }
@@ -673,11 +691,12 @@ export function nationSession(options: SyncOptions): NationSession {
  * @param {SyncOptions} options The key, whether to write, and what earlier
  *     runs learned
  * @param {string} id The Boise backblast id
+ * @param {string} movedFrom The day it was on before, when its date changed
  * @return {Promise<SyncResult>} What was done
  */
 export function runNationSyncOne(
-  options: SyncOptions, id: string): Promise<SyncResult> {
-  return new Sync(options).runOne(id);
+  options: SyncOptions, id: string, movedFrom?: string): Promise<SyncResult> {
+  return new Sync(options).runOne(id, movedFrom);
 }
 
 /**

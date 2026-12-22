@@ -13,6 +13,8 @@ import {UtilService} from './util.service';
 export interface PaxEditResult {
   qs: string[];
   pax: string[];
+  /** YYYY-MM-DD, the day it is on once saved. */
+  date?: string;
   /** What happened in F3 Nation: saved, created, unchanged, skipped, failed. */
   nation: string;
   nationNote: string;
@@ -97,17 +99,18 @@ export class BackblastService {
    * Admins only: replace a backblast's Qs and PAX. Saves to the stats server
    * and F3 Nation, and rejects with the server's own words when it can't.
    */
-  async editPax(id: string, qs: string[], pax: string[]):
+  async editPax(id: string, qs: string[], pax: string[], date?: string):
       Promise<PaxEditResult> {
     const result = await firstValueFrom(
         this.functions.httpsCallable<
-            {id: string, qs: string[], pax: string[]},
-            PaxEditResult>('editBackblastPax')({id, qs, pax}));
+            {id: string, qs: string[], pax: string[], date?: string},
+            PaxEditResult>('editBackblastPax')({id, qs, pax, date}));
     // the lists already in memory would otherwise show the old roll call
     const cached = this.allBackblasts?.find(bb => bb.id === id);
     if (cached) {
       cached.qs = result.qs;
       cached.pax = result.pax;
+      if (result.date) cached.date = result.date;
     }
     return result;
   }
