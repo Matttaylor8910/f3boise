@@ -28,7 +28,7 @@ import {Component} from '@angular/core';
         </li>
         <li>
           <ion-icon name="ellipse-outline" aria-hidden="true"></ion-icon>
-          <div><strong>Ends in a circle.</strong> A couple of minutes together to count off, share names and close it out.</div>
+          <div><strong>Ends in a circle of trust.</strong> A couple of minutes together to count off, share names and close it out.</div>
         </li>
       </ul>
       <p class="tip">First time? Get there five minutes early, bring gloves and water, and tell the leader you're new.</p>
