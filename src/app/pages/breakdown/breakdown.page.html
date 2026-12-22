@@ -1,0 +1,165 @@
+<ion-content class="bb-content" [scrollY]="false" [fullscreen]="true">
+  <div class="bb" [class.bb--story]="state === 'story'">
+    <!-- on a wide screen: a way back and on beside the stage -->
+    <button class="bb-side bb-side--back" type="button" aria-label="Previous"
+        *ngIf="state === 'story'" [disabled]="index === 0" (click)="back()">
+      <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
+    </button>
+
+    <div class="bb-stage" #stage
+        (click)="onTap($event)"
+        (touchstart)="onTouchStart($event)"
+        (touchend)="onTouchEnd($event)">
+
+      <!-- Leaving, and where in the story he is -->
+      <header class="bb-chrome">
+        <div class="bb-progress" *ngIf="state === 'story'" role="progressbar"
+            [attr.aria-valuemin]="1" [attr.aria-valuemax]="scenes.length"
+            [attr.aria-valuenow]="index + 1" [attr.aria-valuetext]="scene?.label">
+          <span *ngFor="let s of scenes; let i = index; trackBy: trackScene"
+              [class.bb-progress--done]="i < index"
+              [class.bb-progress--on]="i === index"></span>
+        </div>
+        <button class="bb-close" type="button" aria-label="Close" (click)="close()">
+          <ion-icon name="close" aria-hidden="true"></ion-icon>
+        </button>
+      </header>
+
+      <!-- Not out yet -->
+      <section class="bb-gate bb-gate--early" *ngIf="state === 'early'">
+        <div class="bb-sky" aria-hidden="true">
+          <span class="bb-stars"></span>
+          <span class="bb-sun"></span>
+          <svg class="bb-hills" viewBox="0 0 400 120" preserveAspectRatio="none">
+            <path class="bb-hills-far" d="M0 70 L40 52 L78 64 L120 34 L160 58 L205 26 L250 55 L290 40 L335 62 L370 46 L400 58 L400 120 L0 120Z"/>
+            <path class="bb-hills-near" d="M0 96 L50 78 L95 92 L150 66 L200 88 L255 70 L310 92 L360 76 L400 90 L400 120 L0 120Z"/>
+          </svg>
+        </div>
+        <div class="bb-gate-top">
+          <p class="bb-eyebrow bb-rise">Nice try, early bird</p>
+          <h1 class="bb-wordmark">
+            <span class="bb-wordmark-year bb-rise" style="--i: 1">{{ year }}</span>
+            <span class="bb-rise" style="--i: 2">Isn't out</span>
+            <span class="bb-rise" style="--i: 3">yet</span>
+          </h1>
+        </div>
+        <div class="bb-gate-bottom bb-rise" style="--i: 5">
+          <p class="bb-lede">Your {{ year }} Beatdown Breakdown opens {{ opens }}. Go post some more. We'll be here.</p>
+          <button class="bb-button" type="button" (click)="close()">Back to the stats</button>
+        </div>
+      </section>
+
+      <!-- The title, and the way in -->
+      <section class="bb-gate" *ngIf="state === 'gate'">
+        <div class="bb-sky" aria-hidden="true">
+          <span class="bb-stars"></span>
+          <span class="bb-sun"></span>
+          <svg class="bb-hills" viewBox="0 0 400 120" preserveAspectRatio="none">
+            <path class="bb-hills-far" d="M0 70 L40 52 L78 64 L120 34 L160 58 L205 26 L250 55 L290 40 L335 62 L370 46 L400 58 L400 120 L0 120Z"/>
+            <path class="bb-hills-near" d="M0 96 L50 78 L95 92 L150 66 L200 88 L255 70 L310 92 L360 76 L400 90 L400 120 L0 120Z"/>
+          </svg>
+        </div>
+
+        <div class="bb-gate-top">
+          <p class="bb-eyebrow bb-rise">F3 Boise presents</p>
+          <h1 class="bb-wordmark">
+            <span class="bb-wordmark-year bb-rise" style="--i: 1">{{ year }}</span>
+            <span class="bb-rise" style="--i: 2">Beatdown</span>
+            <span class="bb-rise" style="--i: 3">Breakdown</span>
+          </h1>
+          <p class="bb-lede bb-rise" style="--i: 4">Every post, every Q, every man you stood beside. Your year in the gloom.</p>
+        </div>
+
+        <div class="bb-gate-bottom bb-rise" style="--i: 6">
+          <!-- finding out whether he's signed in -->
+          <ion-spinner class="bb-gate-wait" name="crescent" *ngIf="!resolved"></ion-spinner>
+
+          <!-- not signed in: the same number-and-code as everywhere else -->
+          <div class="bb-signin" *ngIf="resolved && !who">
+            <p class="bb-signin-title">Sign in to open yours</p>
+            <app-phone-verify mode="signin" (verified)="onVerified()"></app-phone-verify>
+          </div>
+
+          <!-- known: his name, and in he goes -->
+          <div class="bb-ready" *ngIf="who as him">
+            <div class="bb-ready-who">
+              <img class="bb-ready-face" *ngIf="him.photoUrl" [src]="him.photoUrl" alt="" />
+              <span class="bb-ready-face bb-ready-face--blank" *ngIf="!him.photoUrl" aria-hidden="true">{{ him.displayName.charAt(0) }}</span>
+              <span class="bb-ready-text">
+                <small>{{ override ? 'The year of' : 'Ready when you are,' }}</small>
+                <strong>{{ him.displayName }}</strong>
+              </span>
+            </div>
+            <p class="bb-gate-error" role="alert" *ngIf="failed">
+              Couldn't reach the stats just now.
+            </p>
+            <button class="bb-button bb-button--go" type="button" (click)="failed ? retry() : roll()" [disabled]="rolling && loading">
+              <ng-container *ngIf="failed">Try again</ng-container>
+              <ng-container *ngIf="!failed && !(rolling && loading)">Let's roll</ng-container>
+              <ng-container *ngIf="!failed && rolling && loading">
+                <ion-spinner name="crescent"></ion-spinner>
+                Counting your posts
+              </ng-container>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Known, but he didn't post this year -->
+      <section class="bb-gate bb-gate--empty" *ngIf="state === 'empty' && data">
+        <div class="bb-sky" aria-hidden="true">
+          <span class="bb-stars"></span>
+          <svg class="bb-hills" viewBox="0 0 400 120" preserveAspectRatio="none">
+            <path class="bb-hills-far" d="M0 70 L40 52 L78 64 L120 34 L160 58 L205 26 L250 55 L290 40 L335 62 L370 46 L400 58 L400 120 L0 120Z"/>
+            <path class="bb-hills-near" d="M0 96 L50 78 L95 92 L150 66 L200 88 L255 70 L310 92 L360 76 L400 90 L400 120 L0 120Z"/>
+          </svg>
+        </div>
+        <div class="bb-gate-top">
+          <p class="bb-eyebrow bb-rise">{{ data.pax.displayName }}</p>
+          <h1 class="bb-wordmark">
+            <span class="bb-wordmark-year bb-rise" style="--i: 1">{{ year }}</span>
+            <span class="bb-rise" style="--i: 2">Is still</span>
+            <span class="bb-rise" style="--i: 3">unwritten</span>
+          </h1>
+          <p class="bb-lede bb-rise" style="--i: 4">
+            <ng-container *ngIf="data.allTimePosts > 0">No posts on the books for {{ year }}. The gloom hasn't gone anywhere, and neither have the men in it.</ng-container>
+            <ng-container *ngIf="data.allTimePosts === 0">No posts on the books yet. The hardest part is showing up, and there's a workout tomorrow.</ng-container>
+          </p>
+        </div>
+        <div class="bb-gate-bottom bb-rise" style="--i: 6">
+          <a class="bb-button bb-button--go" routerLink="/find">Find tomorrow's workout</a>
+        </div>
+      </section>
+
+      <!-- The story: one scene at a time, made when it's reached -->
+      <ng-container *ngIf="state === 'story' && data && scene">
+        <ng-container [ngSwitch]="scene.id">
+          <app-bb-count class="bb-scene" *ngSwitchCase="'count'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-count>
+          <app-bb-ring class="bb-scene" *ngSwitchCase="'ring'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-ring>
+          <app-bb-ridgeline class="bb-scene" *ngSwitchCase="'ridgeline'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-ridgeline>
+          <app-bb-dawn class="bb-scene" *ngSwitchCase="'dawn'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-dawn>
+          <app-bb-elements class="bb-scene" *ngSwitchCase="'elements'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-elements>
+          <app-bb-roam class="bb-scene" *ngSwitchCase="'roam'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-roam>
+          <app-bb-home class="bb-scene" *ngSwitchCase="'home'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-home>
+          <app-bb-orbit class="bb-scene" *ngSwitchCase="'orbit'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-orbit>
+          <app-bb-bestie class="bb-scene" *ngSwitchCase="'bestie'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-bestie>
+          <app-bb-led class="bb-scene" *ngSwitchCase="'led'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-led>
+          <app-bb-lineage class="bb-scene" *ngSwitchCase="'lineage'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-lineage>
+          <app-bb-trophies class="bb-scene" *ngSwitchCase="'trophies'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-trophies>
+          <app-bb-versus class="bb-scene" *ngSwitchCase="'versus'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-versus>
+          <app-bb-finale class="bb-scene" *ngSwitchCase="'finale'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-finale>
+        </ng-container>
+
+        <p class="bb-hint" *ngIf="!moved && index === 0" aria-hidden="true">
+          Tap to continue
+          <ion-icon name="chevron-forward"></ion-icon>
+        </p>
+      </ng-container>
+    </div>
+
+    <button class="bb-side bb-side--next" type="button" aria-label="Next"
+        *ngIf="state === 'story'" [disabled]="isLast || held" (click)="next()">
+      <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+    </button>
+  </div>
+</ion-content>

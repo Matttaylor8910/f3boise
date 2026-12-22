@@ -254,22 +254,3 @@
   outline-offset: 1px;
   background: var(--accent-soft);
 }
-
-.yg-admin {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 12px;
-
-  ion-icon {
-    flex: none;
-    font-size: 14px;
-  }
-
-  // dragging needs a pointer; on touch the day's Edit button does the job
-  @media (hover: none) {
-    display: none;
-  }
-}
