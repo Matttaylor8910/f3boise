@@ -165,28 +165,109 @@
     </div>
 
     <aside class="find-side">
-      <!-- where they are: a pin a workout, labelled with its start time -->
-      <section class="panel map" *ngIf="mapReady && pins.length > 0" aria-label="Map of the day's workouts">
-        <google-map
-          #mapRef
-          width="100%"
-          height="100%"
-          [center]="mapCenter"
-          [zoom]="10"
-          [options]="mapOptions"
-          (mapInitialized)="onMapReady()">
-          <map-marker
-            *ngFor="let pin of pins; trackBy: trackByPin"
-            [position]="pin.position"
-            [options]="pin.options"
-            (mapClick)="focus(pin.bd)">
-          </map-marker>
-          <map-marker *ngIf="origin && mePin" [position]="origin" [options]="mePin"></map-marker>
-        </google-map>
-        <a class="map-full" *ngIf="canOpenMap" routerLink="/map" aria-label="Open the full map" title="Open the full map">
-          <ion-icon name="expand-outline" aria-hidden="true"></ion-icon>
-        </a>
-      </section>
+      <!-- where they are: a pin a workout, labelled with its start time.
+           The slot keeps the map's place on the page while it is opened up. -->
+      <div class="map-slot" *ngIf="mapReady && pins.length > 0">
+        <div class="map-backdrop" *ngIf="expanded" (click)="collapse()"></div>
+        <section
+          class="panel map"
+          [class.expanded]="expanded"
+          [attr.role]="expanded ? 'dialog' : null"
+          [attr.aria-modal]="expanded ? 'true' : null"
+          aria-label="Map of the day's workouts">
+          <!-- opened up: the day's workouts beside the map (under it on a phone) -->
+          <div class="map-list" *ngIf="expanded">
+            <div class="map-head">
+              <div class="map-title">
+                <h3>{{ shown.length }} {{ shown.length === 1 ? 'workout' : 'workouts' }} {{ dayWord }}</h3>
+                <button type="button" class="map-close" (click)="collapse()" aria-label="Close the map">
+                  <ion-icon name="close" aria-hidden="true"></ion-icon>
+                </button>
+              </div>
+              <div class="days map-days" role="group" aria-label="Day" *ngIf="pills.length > 1">
+                <button
+                  type="button"
+                  class="day"
+                  *ngFor="let pill of pills; trackBy: trackByPill"
+                  [class.on]="pill.date === selected"
+                  [attr.aria-pressed]="pill.date === selected"
+                  (click)="pickDay(pill.date)">
+                  <span class="day-name">{{ pill.label }}</span>
+                  <span class="day-date">{{ pill.sub }}</span>
+                </button>
+              </div>
+            </div>
+            <ul class="map-items" aria-label="Workouts on the map" (scroll)="onItemsScroll($event)">
+              <li
+                class="map-item"
+                *ngFor="let bd of shown; trackBy: trackByBd"
+                [id]="'map-' + cardId(bd)"
+                [class.on]="picked === cardId(bd)">
+                <button
+                  type="button"
+                  class="map-pick"
+                  [attr.aria-pressed]="picked === cardId(bd)"
+                  (click)="pick(bd)">
+                  <span class="mi-time">
+                    <span class="hour">{{ bd.hour }}</span>
+                    <span class="meridiem" *ngIf="bd.meridiem">{{ bd.meridiem }}</span>
+                  </span>
+                  <span class="mi-body">
+                    <span class="mi-name">
+                      {{ bd.ao }}
+                      <span class="badge" [ngClass]="'kind-' + bd.kind">{{ bd.kindLabel }}</span>
+                    </span>
+                    <span class="mi-line" *ngIf="bd.address">{{ bd.address }}</span>
+                    <span class="mi-line">
+                      <ng-container *ngIf="bd.q">Led by {{ utilService.normalizeName(bd.q) }}</ng-container>
+                      <ng-container *ngIf="!bd.q">Leader to be decided</ng-container>
+                      <ng-container *ngIf="bd.miles !== null"> &middot; {{ milesLabel(bd.miles) }} mi</ng-container>
+                    </span>
+                  </span>
+                </button>
+                <div class="mi-actions">
+                  <a class="btn small" *ngIf="bd.directions" [href]="bd.directions" target="_blank" rel="noopener">
+                    <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+                    Directions
+                  </a>
+                  <a class="btn small ghost" routerLink="/ao/{{ bd.route }}" (click)="collapse()">Details</a>
+                </div>
+              </li>
+            </ul>
+          </div>
+          <div class="map-canvas">
+            <google-map
+              #mapRef
+              width="100%"
+              height="100%"
+              [center]="mapCenter"
+              [zoom]="10"
+              [options]="mapOptions"
+              (mapInitialized)="onMapReady()">
+              <map-marker
+                *ngFor="let pin of pins; trackBy: trackByPin"
+                [position]="pin.position"
+                [options]="pin.options"
+                (mapClick)="expanded ? pick(pin.bd, 'pin') : focus(pin.bd)">
+              </map-marker>
+              <map-marker *ngIf="origin && mePin" [position]="origin" [options]="mePin"></map-marker>
+            </google-map>
+            <!-- on the website the map opens up where it is; in the app a PAX has the full map -->
+            <button
+              type="button"
+              class="map-full"
+              *ngIf="embedded"
+              [attr.aria-label]="expanded ? 'Close the map' : 'Open the map up'"
+              [title]="expanded ? 'Close the map' : 'Open the map up'"
+              (click)="expanded ? collapse() : expand()">
+              <ion-icon [name]="expanded ? 'contract-outline' : 'expand-outline'" aria-hidden="true"></ion-icon>
+            </button>
+            <a class="map-full" *ngIf="!embedded && canOpenMap" routerLink="/map" aria-label="Open the full map" title="Open the full map">
+              <ion-icon name="expand-outline" aria-hidden="true"></ion-icon>
+            </a>
+          </div>
+        </section>
+      </div>
 
       <!-- not asked yet: say what sharing gets him -->
       <section class="panel nudge" *ngIf="canLocate && locationState === 'off'">

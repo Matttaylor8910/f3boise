@@ -1,4 +1,4 @@
-import {Component, Input, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
+import {Component, ElementRef, HostListener, Input, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
 import {isInstalledApp} from 'src/app/util/installed-app';
 import {GoogleMap} from '@angular/google-maps';
 import {Router} from '@angular/router';
@@ -111,6 +111,16 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
   list: FindBd[] = [];
   /** How many beatdowns the picked day has, before the type filter. */
   dayTotal = 0;
+  /** The lead and the rest as one list, for beside the opened-up map. */
+  shown: FindBd[] = [];
+
+  /**
+   * The map opened up over the page, with the day's workouts beside it: what
+   * its corner button does on the website.
+   */
+  expanded = false;
+  /** The workout picked there (its card id): its pin is the lit one. */
+  picked = '';
 
   origin?: LatLng;
   locationState: LocationState = 'off';
@@ -138,6 +148,9 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
   private paxSubscription?: Subscription;
   private fitTimer?: number;
   private focusTimer?: number;
+  private swipeTimer?: number;
+  /** The map as it sits on the page, to go back to when it closes. */
+  private restingMapOptions: google.maps.MapOptions = {};
 
   constructor(
       public readonly utilService: UtilService,
@@ -146,6 +159,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
       private readonly backblastService: BackblastService,
       private readonly router: Router,
       private readonly zone: NgZone,
+      private readonly host: ElementRef<HTMLElement>,
   ) {}
 
   ngOnInit() {
@@ -173,6 +187,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
             DARK_MAP_STYLE :
             null,
       };
+      this.restingMapOptions = this.mapOptions;
       // Google calls this when it won't take the key (the app's own origin
       // isn't on the key's list, say): better no map than its error card
       (window as {gm_authFailure?: () => void}).gm_authFailure = () =>
@@ -184,6 +199,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
     this.paxSubscription?.unsubscribe();
     window.clearTimeout(this.fitTimer);
     window.clearTimeout(this.focusTimer);
+    window.clearTimeout(this.swipeTimer);
   }
 
   /** Read the calendar again: the page this sits on has come back up. */
@@ -324,6 +340,84 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
     this.focusTimer = window.setTimeout(() => this.focused = '', 2400);
   }
 
+  // ── the map, opened up ─────────────────────────────────────────────────
+
+  expand() {
+    if (this.expanded) return;
+    this.expanded = true;
+    this.picked = this.hero ? this.cardId(this.hero) : '';
+    // it has the screen now: one finger moves it, and it can go in closer
+    this.mapOptions = {
+      ...this.restingMapOptions,
+      gestureHandling: 'greedy',
+      zoomControl: true,
+      maxZoom: 16,
+    };
+    this.buildPins(this.shown);
+    window.setTimeout(
+        () => this.host.nativeElement
+                  .querySelector<HTMLElement>('.map-close')
+                  ?.focus());
+  }
+
+  @HostListener('document:keydown.escape')
+  collapse() {
+    if (!this.expanded) return;
+    this.expanded = false;
+    this.picked = '';
+    this.mapOptions = this.restingMapOptions;
+    this.buildPins(this.shown);
+    window.setTimeout(
+        () => this.host.nativeElement
+                  .querySelector<HTMLElement>('.map-full')
+                  ?.focus({preventScroll: true}));
+  }
+
+  /**
+   * A workout picked beside the opened-up map, or by its pin: light both,
+   * and bring whichever he didn't touch into view.
+   */
+  pick(bd: FindBd, from: 'list'|'pin'|'swipe' = 'list') {
+    const id = this.cardId(bd);
+    this.picked = id;
+    this.pins = this.pins.map(
+        (pin, index) =>
+            ({...pin, options: pinOptions(pin.bd, pin.bd === bd, index)}));
+    if (from !== 'pin' && bd.position) {
+      this.map?.googleMap?.panTo(bd.position);
+    }
+    if (from !== 'swipe') {
+      document.getElementById('map-' + id)?.scrollIntoView(
+          {behavior: 'smooth', block: 'nearest', inline: 'center'});
+    }
+  }
+
+  /**
+   * On a phone the workouts are a row of cards to swipe through: the one he
+   * stops on is the one picked.
+   */
+  onItemsScroll(event: Event) {
+    const row = event.target as HTMLElement;
+    // a column, as on a wide screen: scrolling it picks nothing
+    if (row.scrollWidth <= row.clientWidth) return;
+    window.clearTimeout(this.swipeTimer);
+    this.swipeTimer = window.setTimeout(() => {
+      const middle = row.getBoundingClientRect().left + row.clientWidth / 2;
+      let nearest = -1;
+      let gap = Infinity;
+      Array.from(row.children).forEach((card, index) => {
+        const box = card.getBoundingClientRect();
+        const off = Math.abs(box.left + box.width / 2 - middle);
+        if (off < gap) {
+          gap = off;
+          nearest = index;
+        }
+      });
+      const bd = this.shown[nearest];
+      if (bd && this.cardId(bd) !== this.picked) this.pick(bd, 'swipe');
+    }, 140);
+  }
+
   cardId(bd: FindBd): string {
     return `find-${bd.date}-${bd.route.replace(/[^a-z0-9]/g, '-')}`;
   }
@@ -458,6 +552,9 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
 
     this.hero = shown[0];
     this.list = shown.slice(1);
+    this.shown = shown;
+    // a new day or kind: the opened-up map starts again from its lead
+    if (this.expanded) this.picked = this.hero ? this.cardId(this.hero) : '';
     this.buildPins(shown);
   }
 
@@ -467,7 +564,12 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
                     .map((bd, index) => ({
                            bd,
                            position: bd.position!,
-                           options: pinOptions(bd, bd === this.hero, index),
+                           options: pinOptions(
+                               bd,
+                               this.expanded ?
+                                   this.cardId(bd) === this.picked :
+                                   bd === this.hero,
+                               index),
                          }));
     this.mePin = this.origin ? meOptions() : undefined;
     this.scheduleFit();
@@ -494,7 +596,7 @@ export class WorkoutFinderComponent implements OnInit, OnDestroy {
     }
     framed.forEach(pin => bounds.extend(pin.position));
     if (this.origin) bounds.extend(this.origin);
-    map.fitBounds(bounds, 36);
+    map.fitBounds(bounds, this.expanded ? 64 : 36);
   }
 }
 
