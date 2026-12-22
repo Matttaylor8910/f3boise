@@ -7,9 +7,6 @@ import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {WorkoutService} from 'src/app/services/workout.service';
 import {Pax} from 'types';
 
-/** Set once a linked PAX has been sent to their dashboard this session. */
-const REDIRECTED_KEY = 'home-redirected-to-dashboard';
-
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
@@ -27,29 +24,18 @@ export class HomePage implements OnInit, OnDestroy {
   pax?: Pax;
   private paxSubscription?: Subscription;
 
-  /**
-   * True when this page is the first thing the app routed to (a fresh load
-   * or a bookmark), false when someone navigated here from inside the app.
-   * The router flips `navigated` only after the first activation, so it has
-   * to be read here in the constructor.
-   */
-  private readonly initialLoad: boolean;
-
   constructor(
       private readonly backblastService: BackblastService,
       private readonly router: Router,
       private readonly currentPaxService: CurrentPaxService,
       private readonly workoutService: WorkoutService,
       private readonly route: ActivatedRoute,
-  ) {
-    this.initialLoad = !this.router.navigated;
-  }
+  ) {}
 
   ngOnInit() {
     this.paxSubscription =
         this.currentPaxService.pax$.subscribe((pax: Pax|undefined) => {
           this.pax = pax;
-          this.maybeRedirectToDashboard();
         });
   }
 
@@ -70,26 +56,6 @@ export class HomePage implements OnInit, OnDestroy {
 
   ionViewDidEnter() {
     this.setAos();
-  }
-
-  /**
-   * A PAX who opens the site lands on their dashboard, not the pitch for
-   * FNGs. Only on a fresh load, and only once per session: the sidebar's
-   * "Main site" link and the logo still bring them back here.
-   */
-  private maybeRedirectToDashboard() {
-    if (!this.pax || !this.initialLoad) return;
-    let alreadyRedirected = false;
-    try {
-      alreadyRedirected = sessionStorage.getItem(REDIRECTED_KEY) === 'true';
-      sessionStorage.setItem(REDIRECTED_KEY, 'true');
-    } catch (e) {
-      // storage can be unavailable (private mode); redirect once regardless
-    }
-    if (alreadyRedirected) return;
-    // a PAX who asked for the workouts gets his own list of them
-    const to = this.route.snapshot.data?.['section'] ? '/tomorrow' : '/stats';
-    this.router.navigateByUrl(to, {replaceUrl: true});
   }
 
   async setAos() {
