@@ -1,22 +1,10 @@
 import {Component, NgModule} from '@angular/core';
-import {PreloadAllModules, RouterModule, Routes, UrlMatchResult, UrlSegment} from '@angular/router';
+import {PreloadAllModules, RouterModule, Routes} from '@angular/router';
 
 import {AdminGuard} from './guards/admin.guard';
 import {LuckyGuard} from './guards/lucky.guard';
 import {FeatureFlagGuard} from './guards/feature-flag.guard';
 import {InstalledAppGuard} from './guards/installed-app.guard';
-import {BREAKDOWN_STORY_SINCE} from './util/beatdown-breakdown';
-
-/**
- * A year from 2026 on (/2026): the Beatdown Breakdown as a story. Earlier
- * years fall through to the original, below it.
- */
-export function breakdownStoryYear(segments: UrlSegment[]): UrlMatchResult|
-    null {
-  if (segments.length !== 1 || !/^\d{4}$/.test(segments[0].path)) return null;
-  if (Number(segments[0].path) < BREAKDOWN_STORY_SINCE) return null;
-  return {consumed: segments, posParams: {year: segments[0]}};
-}
 
 const routes: Routes = [
   {
@@ -203,12 +191,6 @@ const routes: Routes = [
         import('./pages/sign-in/sign-in.module').then(m => m.SignInPageModule)
   },
   {
-    matcher: breakdownStoryYear,
-    loadChildren: () => import('./pages/breakdown/breakdown.module')
-                            .then(m => m.BreakdownPageModule)
-  },
-  {
-    // the original Beatdown Breakdown, for the years it was made for
     path: ':year',
     loadChildren: () =>
         import('./pages/beatdown-breakdown/beatdown-breakdown.module')
