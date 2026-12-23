@@ -12,7 +12,7 @@
   background: #000;
   transition: filter 0.8s ease;
 
-  // the goodbye goes over his last frame
+  // dimmed under the sound warning, and the goodbye goes over his last frame
   &--over {
     filter: brightness(0.38) saturate(0.8);
   }
@@ -30,6 +30,7 @@
 
 .top,
 .bottom,
+.warn,
 .sound {
   position: relative;
   z-index: 1;
@@ -53,6 +54,36 @@
   ion-icon {
     color: var(--bb-ember);
     font-size: 20px;
+  }
+}
+
+// asked before anything plays: it's loud, and the house may be asleep
+.warn {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: auto 0;
+
+  .warn-icon {
+    color: var(--bb-ember);
+    font-size: 34px;
+  }
+
+  .warn-title {
+    font-size: calc(var(--bb-u) * 13);
+    line-height: 0.92;
+  }
+
+  // both answers the same size, side by side
+  .actions button.bb-button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 12px;
+    font-size: 19px;
+    white-space: nowrap;
   }
 }
 

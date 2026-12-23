@@ -4,12 +4,11 @@ import {BreakdownScene} from '../scene';
 
 /**
  * The very last thing: Sheets, out in the dark, with "only 40 more
- * minutes". It plays once with sound, then leaves the goodbye over its last
- * frame.
+ * minutes". It plays once, then leaves the goodbye over its last frame.
  *
- * He got here with a tap, which is what lets a browser play sound. Where
- * one still refuses (it happens when the scene is opened by its address),
- * the video plays muted and a button turns the sound on.
+ * It's loud and most men open this early or late, so nothing plays until he
+ * says how: with sound, or quiet so the house stays asleep. Where a browser
+ * refuses sound anyway, the video plays muted and a button turns it on.
  */
 @Component({
   selector: 'app-bb-encore',
@@ -22,7 +21,9 @@ export class EncoreScene extends BreakdownScene implements AfterViewInit {
 
   readonly src = '/assets/wrapped/videos/only40moreminutes.mp4';
 
-  /** Playing without sound because the browser wouldn't allow it. */
+  /** He hasn't yet said whether he wants the sound: nothing plays. */
+  waiting = true;
+  /** Playing without sound: he asked for quiet, or the browser refused. */
   muted = false;
   ended = false;
   /** Nothing would play at all: the goodbye is shown on its own. */
@@ -35,7 +36,12 @@ export class EncoreScene extends BreakdownScene implements AfterViewInit {
   ngAfterViewInit(): void {
     const video = this.video.nativeElement;
     this.cleanup(() => video.pause());
-    void this.play();
+  }
+
+  /** His answer to the sound warning starts the video. */
+  async start(sound: boolean): Promise<void> {
+    this.waiting = false;
+    await this.play(sound);
   }
 
   onEnded(): void {
@@ -67,15 +73,16 @@ export class EncoreScene extends BreakdownScene implements AfterViewInit {
   async again(): Promise<void> {
     this.ended = false;
     this.video.nativeElement.currentTime = 0;
-    await this.play();
+    // the way he was last watching it
+    await this.play(!this.muted);
   }
 
-  private async play(): Promise<void> {
+  private async play(sound: boolean): Promise<void> {
     const video = this.video.nativeElement;
-    video.muted = false;
+    video.muted = !sound;
     try {
       await video.play();
-      this.muted = false;
+      this.muted = !sound;
     } catch (e) {
       video.muted = true;
       this.muted = true;

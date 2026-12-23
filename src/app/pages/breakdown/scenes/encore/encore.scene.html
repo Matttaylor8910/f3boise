@@ -1,7 +1,7 @@
 <video
   #video
   class="clip"
-  [class.clip--over]="ended"
+  [class.clip--over]="ended || waiting"
   [src]="src"
   playsinline
   preload="auto"
@@ -15,12 +15,28 @@
   <p class="bb-eyebrow bb-rise">One more thing, from Sheets</p>
 </div>
 
-<button class="sound bb-pop" type="button" *ngIf="muted && !ended" (click)="unmute()">
+<div class="warn bb-pop" *ngIf="waiting && !failed">
+  <ion-icon class="warn-icon" name="volume-high" aria-hidden="true"></ion-icon>
+  <h2 class="bb-title warn-title">Heads up:<br><span class="bb-fire">this one's loud.</span></h2>
+  <p class="bb-lede">A short video with sound. If the house is still asleep, play it quiet.</p>
+  <div class="actions">
+    <button class="bb-button" type="button" (click)="start(false)">
+      <ion-icon name="volume-mute" aria-hidden="true"></ion-icon>
+      Quiet
+    </button>
+    <button class="bb-button bb-button--go" type="button" (click)="start(true)">
+      <ion-icon name="volume-high" aria-hidden="true"></ion-icon>
+      Sound on
+    </button>
+  </div>
+</div>
+
+<button class="sound bb-pop" type="button" *ngIf="muted && !ended && !waiting" (click)="unmute()">
   <ion-icon name="volume-high" aria-hidden="true"></ion-icon>
   Tap for sound
 </button>
 
-<div class="bottom" *ngIf="!ended">
+<div class="bottom" *ngIf="!ended && !waiting">
   <h2 class="bb-title quote bb-rise" style="--i: 2">&ldquo;Only 40 more minutes.&rdquo;</h2>
 </div>
 
