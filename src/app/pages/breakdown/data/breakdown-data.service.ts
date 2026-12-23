@@ -1,4 +1,5 @@
 import {Injectable} from '@angular/core';
+import {AngularFirestore} from '@angular/fire/compat/firestore';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
@@ -11,6 +12,15 @@ import {VALLEY} from './sun';
 
 /** How long the weather gets before the Breakdown goes on without it. */
 const WEATHER_TIMEOUT_MS = 6000;
+
+/** How long the saved copy gets before we go to Open-Meteo ourselves. */
+const SAVED_WEATHER_TIMEOUT_MS = 2500;
+
+/** The day's shared copy of a year's weather: `breakdownWeather/{year}`. */
+interface SavedWeather extends DailyWeather {
+  /** The Boise date it was fetched on. Good for that day only. */
+  day: string;
+}
 
 /**
  * Gathers what a man's Beatdown Breakdown is worked out from: the
@@ -27,6 +37,7 @@ export class BreakdownDataService {
       private readonly paxService: PaxService,
       private readonly workouts: WorkoutService,
       private readonly util: UtilService,
+      private readonly firestore: AngularFirestore,
   ) {}
 
   /**
@@ -64,15 +75,17 @@ export class BreakdownDataService {
   }
 
   /**
-   * Boise's low, rain and snow for each day of the year so far, from
-   * Open-Meteo's free archive. Nothing about the man is sent: only the
-   * valley's coordinates and the dates. Resolves null when it can't be had,
-   * and the Breakdown simply leaves the weather out.
+   * Boise's low, rain and snow for each day of the year so far. The first
+   * man in on a given day fetches it from Open-Meteo's free archive and
+   * saves it to Firestore; everyone after him that day reads the saved
+   * copy. Nothing about the man is sent to Open-Meteo: only the valley's
+   * coordinates and the dates. Resolves null when it can't be had, and the
+   * Breakdown simply leaves the weather out.
    */
   private loadWeather(year: number, today: string): Promise<DailyWeather|null> {
     let pending = this.weather.get(year);
     if (!pending) {
-      pending = this.fetchWeather(year, today);
+      pending = this.savedOrFetched(year, today);
       this.weather.set(year, pending);
       // a miss shouldn't stick: the next man to open his gets another try
       void pending.then(found => {
@@ -80,6 +93,29 @@ export class BreakdownDataService {
       });
     }
     return pending;
+  }
+
+  private async savedOrFetched(year: number, today: string):
+      Promise<DailyWeather|null> {
+    const doc = this.firestore.firestore.doc(`breakdownWeather/${year}`);
+    try {
+      const saved = await Promise.race([
+        doc.get().then(snap => snap.data() as SavedWeather | undefined),
+        new Promise<undefined>(
+            done => setTimeout(done, SAVED_WEATHER_TIMEOUT_MS)),
+      ]);
+      if (saved?.day === today && Array.isArray(saved.dates)) return saved;
+    } catch (e) {
+      // no saved copy to be had: fetch it as before
+    }
+    const fetched = await this.fetchWeather(year, today);
+    if (fetched) {
+      // not awaited, and allowed to fail: a guest can't save, and a man who
+      // lost the race to be first today is refused by the rules
+      const copy: SavedWeather = {...fetched, day: today};
+      void doc.set(copy).catch(() => undefined);
+    }
+    return fetched;
   }
 
   private async fetchWeather(year: number, today: string):

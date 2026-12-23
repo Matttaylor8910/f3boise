@@ -200,6 +200,31 @@ service cloud.firestore {
      * requestPhoneLink and completePhoneLink Cloud Functions touch it.
      */
     /**
+     * The day's shared copy of a year's Boise weather for the Beatdown
+     * Breakdown: `breakdownWeather/{year}`. The first signed-in man in on a
+     * given day saves what he fetched and the rest read it. Only a newer
+     * day's copy can replace it.
+     */
+    match /breakdownWeather/{year} {
+      allow get: if true;
+      allow create, update: if verified() &&
+          year.matches('^[0-9]{4}$') &&
+          request.resource.data.keys().hasOnly(
+              ['day', 'dates', 'lows', 'precipitation', 'snowfall']) &&
+          request.resource.data.day is string &&
+          request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+          request.resource.data.dates is list &&
+          request.resource.data.dates.size() <= 366 &&
+          request.resource.data.lows is list &&
+          request.resource.data.lows.size() <= 366 &&
+          request.resource.data.precipitation is list &&
+          request.resource.data.precipitation.size() <= 366 &&
+          request.resource.data.snowfall is list &&
+          request.resource.data.snowfall.size() <= 366 &&
+          (resource == null || request.resource.data.day > resource.data.day);
+    }
+
+    /**
      * The goal a man sets for the year ahead at the end of his Beatdown
      * Breakdown: `breakdownGoals/{year it is for}_{his uid}`, one a year,
      * for next year's Breakdown to bring back up. His to set and to read.
