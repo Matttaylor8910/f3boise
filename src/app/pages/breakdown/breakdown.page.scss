@@ -8,7 +8,9 @@
   --background: #05070a;
 }
 
-.bb {
+// Only the Breakdown's own root: these styles are global, and backblast rows
+// all over the app are `.row.bb`.
+.bb-content > .bb {
   // Ground
   --bb-bg: #07090d;
   --bb-bg-2: #0e1218;
