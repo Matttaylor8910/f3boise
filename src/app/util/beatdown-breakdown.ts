@@ -4,7 +4,7 @@
  * build, local ones included; past years still open. Set to true to work on
  * it locally or to roll it out.
  */
-export const BEATDOWN_BREAKDOWN_LIVE = false;
+export const BEATDOWN_BREAKDOWN_LIVE = true;
 
 /**
  * The first year told as a story you tap through. Years before it open the
