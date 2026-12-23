@@ -6,6 +6,7 @@
 //   node scripts/slack-breakdown-dm.js --to backslash  really send, to the named men only (comma separated)
 //   node scripts/slack-breakdown-dm.js --send          really send, to every man on the list
 //
+//   --skip deepdish,backslash   leave these men out of a --send (they already have theirs)
 //   --year 2026   the year (default: this year)
 //   --min 1       fewest posts in the year to be on the list (default 1)
 //   --as "Beatdown Breakdown"   the name the DM shows as coming from
@@ -49,6 +50,10 @@ const value = name => {
 };
 const SEND_ALL = flag('--send');
 const ONLY = (value('--to') || '')
+                 .split(',')
+                 .map(name => name.trim().toLowerCase())
+                 .filter(Boolean);
+const SKIP = (value('--skip') || '')
                  .split(',')
                  .map(name => name.trim().toLowerCase())
                  .filter(Boolean);
@@ -235,7 +240,7 @@ async function liveMembers() {
       fs.existsSync(LEDGER) ? JSON.parse(fs.readFileSync(LEDGER, 'utf8')) : {};
   const targets = ONLY.length ?
       list.filter(man => ONLY.includes(man.name)) :
-      list.filter(man => !ledger[man.slackId]);
+      list.filter(man => !ledger[man.slackId] && !SKIP.includes(man.name));
 
   console.log(`${YEAR}: ${men.size} men posted. ${list.length} can be messaged.`);
   console.log(`Sent from: ${who.user} (${who.team})`);
@@ -247,6 +252,7 @@ async function liveMembers() {
   tell('Two Slack accounts by that name', skipped.twoAccounts);
   tell('No longer in Slack', skipped.leftSlack);
   tell('No email on the roster, so no link of his own', skipped.noEmail);
+  if (!ONLY.length && SKIP.length) console.log(`Left out: ${SKIP.join(', ')}`);
   if (!ONLY.length) {
     console.log(`Already sent, per the ledger: ${list.length - targets.length}`);
   }
