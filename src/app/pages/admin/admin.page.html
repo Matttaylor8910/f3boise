@@ -39,6 +39,26 @@
       </div>
     </header>
 
+    <!-- rolling this year's Beatdown Breakdown out, for admins -->
+    <section class="rollout" *ngIf="capabilities.canEditArbitraryRoles" [class.on]="breakdownIsLive">
+      <div class="rollout-text">
+        <h2>{{ breakdownYear }} Beatdown Breakdown</h2>
+        <p *ngIf="breakdownIsLive === undefined">Checking&hellip;</p>
+        <p *ngIf="breakdownIsLive === false">Off. Only the men it is switched on for by name can open it.</p>
+        <p *ngIf="breakdownIsLive === true">On. Every signed-in man can open his at /{{ breakdownYear }}, and the banner is showing.</p>
+      </div>
+      <button
+        type="button"
+        class="rollout-switch"
+        role="switch"
+        [attr.aria-checked]="breakdownIsLive === true"
+        [attr.aria-label]="'Roll out the ' + breakdownYear + ' Beatdown Breakdown'"
+        [disabled]="breakdownIsLive === undefined || breakdownSaving"
+        (click)="toggleBreakdown()">
+        <span class="knob" aria-hidden="true"></span>
+      </button>
+    </section>
+
     <!-- ── Users tab ───────────────────────────────────────────────────── -->
     <ng-container *ngIf="activeTab === 'users'">
 

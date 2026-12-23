@@ -2,7 +2,7 @@ import {Component, OnDestroy, OnInit} from '@angular/core';
 import {NavigationEnd, Router} from '@angular/router';
 import {Subscription} from 'rxjs';
 import {filter} from 'rxjs/operators';
-import {BEATDOWN_BREAKDOWN_LIVE} from 'src/app/util/beatdown-breakdown';
+import {BreakdownLiveService} from 'src/app/services/breakdown-live.service';
 
 @Component({
   selector: 'app-beatdown-breakdown-banner',
@@ -13,10 +13,20 @@ export class BeatdownBreakdownBannerComponent implements OnInit, OnDestroy {
   currentYear = new Date().getFullYear();
   showBanner = false;
   private routerSubscription?: Subscription;
+  private liveSubscription?: Subscription;
+  /** An admin has rolled this year's out. */
+  private live = false;
 
-  constructor(private readonly router: Router) {}
+  constructor(
+      private readonly router: Router,
+      private readonly liveSwitch: BreakdownLiveService,
+  ) {}
 
   ngOnInit() {
+    this.liveSubscription = this.liveSwitch.live$.subscribe(live => {
+      this.live = live;
+      this.checkIfShouldShow();
+    });
     this.checkIfShouldShow();
     // Subscribe to route changes
     this.routerSubscription = this.router.events
@@ -28,6 +38,7 @@ export class BeatdownBreakdownBannerComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.routerSubscription?.unsubscribe();
+    this.liveSubscription?.unsubscribe();
   }
 
   private checkIfShouldShow() {
@@ -37,7 +48,7 @@ export class BeatdownBreakdownBannerComponent implements OnInit, OnDestroy {
     const day = now.getDate();
 
     // Check if it's December 20-31
-    const isWithinDateRange = BEATDOWN_BREAKDOWN_LIVE && month === 11 &&
+    const isWithinDateRange = this.live && month === 11 &&
         day >= 20 && day <= 31;
 
     if (!isWithinDateRange) {

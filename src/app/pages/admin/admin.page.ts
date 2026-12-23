@@ -5,6 +5,7 @@ import {Subscription} from 'rxjs';
 import {Pax} from 'types';
 
 import {emailIsAdminBootstrap} from 'src/app/config/privileged-users';
+import {BreakdownLiveService} from 'src/app/services/breakdown-live.service';
 import {AuthService} from 'src/app/services/auth.service';
 import {BOISE_REGION_IDS, F3ApiService} from 'src/app/services/f3-api.service';
 import {PaxService} from 'src/app/services/pax.service';
@@ -196,9 +197,53 @@ export class AdminPage implements OnInit, OnDestroy {
       private readonly pax: PaxService,
       private readonly adminCapability: AdminCapabilityService,
       private readonly auth: AuthService,
+      private readonly breakdownLive: BreakdownLiveService,
   ) {}
 
+  // ── Rolling out this year's Beatdown Breakdown ──────────────────────
+  readonly breakdownYear = new Date().getFullYear();
+  /** Undefined until Firestore has answered. */
+  breakdownIsLive?: boolean;
+  breakdownSaving = false;
+
+  /** Asks first: turning it on shows it to every signed-in man at once. */
+  async toggleBreakdown(): Promise<void> {
+    if (this.breakdownIsLive === undefined || this.breakdownSaving) return;
+    const turnOn = !this.breakdownIsLive;
+    const alert = await this.alert.create({
+      header: turnOn ? `Roll out the ${this.breakdownYear} Breakdown?` :
+                       `Take the ${this.breakdownYear} Breakdown back?`,
+      message: turnOn ?
+          'Every signed-in man can open his, and the banner shows, straight away.' :
+          'Only the men it is switched on for by name will be able to open it.',
+      buttons: [
+        {text: 'Cancel', role: 'cancel'},
+        {text: turnOn ? 'Roll it out' : 'Take it back', role: 'confirm'},
+      ],
+    });
+    await alert.present();
+    if ((await alert.onDidDismiss()).role !== 'confirm') return;
+
+    this.breakdownSaving = true;
+    try {
+      await this.breakdownLive.set(
+          turnOn, this.auth.currentUser?.email ?? this.auth.currentUser?.uid ?? '');
+    } catch (e) {
+      const toast = await this.toast.create({
+        message: 'That didn\'t save. Only an admin can change it.',
+        duration: 4000,
+        color: 'danger',
+        position: 'top',
+      });
+      await toast.present();
+    } finally {
+      this.breakdownSaving = false;
+    }
+  }
+
   ngOnInit(): void {
+    this.subs.add(this.breakdownLive.live$.subscribe(
+        live => this.breakdownIsLive = live));
     this.subs.add(this.adminCapability.capabilities$.subscribe(caps => {
       this.capabilities = caps;
       this.canManagePhones = caps.canEditArbitraryRoles ||

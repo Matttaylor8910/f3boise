@@ -1,10 +1,11 @@
 import {Location} from '@angular/common';
 import {AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, ViewEncapsulation} from '@angular/core';
 import {ActivatedRoute, Router} from '@angular/router';
-import {Subscription} from 'rxjs';
+import {combineLatest, Subscription} from 'rxjs';
 import {PhoneVerifyComponent} from 'src/app/components/phone-verify/phone-verify.component';
 import {AccountGateService} from 'src/app/services/account-gate.service';
 import {AuthService} from 'src/app/services/auth.service';
+import {BreakdownLiveService} from 'src/app/services/breakdown-live.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
 import {FeatureFlagService} from 'src/app/services/feature-flag.service';
 import {PaxService} from 'src/app/services/pax.service';
@@ -46,7 +47,7 @@ const SWIPE_PX = 48;
  * it. This page is only the frame: who he is, which scene is up, and moving
  * between them.
  *
- * Until this year's is rolled out (BEATDOWN_BREAKDOWN_LIVE), it opens only
+ * Until an admin rolls this year's out (BreakdownLiveService), it opens only
  * for a signed-in man with the `breakdown` feature flag. He can also look
  * at any man's with `?pax=<name>`, and open straight at a scene with
  * `?scene=<id>`. A local build is open to anyone, with both.
@@ -111,6 +112,7 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
       private readonly gate: AccountGateService,
       private readonly util: UtilService,
       private readonly breakdown: BreakdownDataService,
+      private readonly liveSwitch: BreakdownLiveService,
   ) {
     const query = this.route.snapshot.queryParamMap;
     this.year = Number(this.route.snapshot.params['year']);
@@ -141,10 +143,11 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
     }
     // Otherwise the men it is switched on for get in early, and get to
     // look at anyone's; everyone else waits for it to be rolled out
-    const isOut = breakdownOpen(this.year);
-    this.subscriptions.add(this.flags.has$('breakdown').subscribe(flagged => {
+    this.subscriptions.add(combineLatest([
+      this.flags.has$('breakdown'), this.liveSwitch.live$,
+    ]).subscribe(([flagged, live]) => {
       if (this.state !== 'checking' && this.state !== 'early') return;
-      if (flagged || isOut) {
+      if (flagged || breakdownOpen(this.year, live)) {
         this.open(flagged);
       } else {
         this.signedOut = !this.auth.isIn();

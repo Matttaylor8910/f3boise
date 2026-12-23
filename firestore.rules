@@ -305,6 +305,16 @@ service cloud.firestore {
           exists(/databases/$(database)/documents/featureFlags/$(flag)/members/$(request.auth.uid));
     }
 
+    /**
+     * Switches an admin flips from the Admin page, read by every visitor.
+     * siteSettings/breakdown.live rolls this year's Beatdown Breakdown out.
+     */
+    match /siteSettings/{setting} {
+      allow read: if true;
+      allow write: if signedIn() &&
+          (hasAdminRole(request.auth.uid) || isBootstrapSuperadmin());
+    }
+
     match /featureFlags/{flag}/members/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list, write: if false;
