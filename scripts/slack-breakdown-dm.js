@@ -66,14 +66,18 @@ const TOKENS = !flag('--no-token');
 const TOKEN_DAYS = 30;
 
 const STATS = 'https://f3-scraper-rs.fly.dev';
-const LINK = `https://f3boise.com/${YEAR}`;
+// ngsw-bypass makes the site's service worker step aside for this one
+// load, so a man who last opened the site weeks ago gets today's app and
+// not the copy his browser kept. Without it an old copy would open, and
+// that one knows nothing about his token.
+const LINK = `https://f3boise.com/${YEAR}?ngsw-bypass=true`;
 const LEDGER =
     path.join(os.homedir(), `.f3boise-breakdown-dm-${YEAR}.json`);
 /** Slack allows about one message a second to different people. */
 const PAUSE_MS = 1200;
 
 /** What a man is sent. Edit the words here. `link` is his own. */
-function message(man, link = `${LINK}?k=<his own token>`) {
+function message(man, link = `${LINK}&k=<his own token>`) {
   const posts = `${man.posts} ${man.posts === 1 ? 'post' : 'posts'}`;
   const qs = man.qs ? ` and ${man.qs} ${man.qs === 1 ? 'Q' : 'Qs'}` : '';
   return `${man.shown}, your ${YEAR} Beatdown Breakdown is ready. ` +
@@ -151,7 +155,7 @@ async function ownLink(man) {
             Date.now() + TOKEN_DAYS * 24 * 60 * 60 * 1000),
       });
   await batch.commit();
-  return `${LINK}?k=${token}`;
+  return `${LINK}&k=${token}`;
 }
 
 async function stats(route) {

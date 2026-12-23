@@ -412,6 +412,9 @@ export class AccountGateService {
           const tree = this.router.parseUrl(this.router.url);
           if (!(OWN_LINK_PARAM in tree.queryParams)) return;
           delete tree.queryParams[OWN_LINK_PARAM];
+          // The link also asked the service worker to step aside, so an
+          // old cached copy of the app never opens it. That is done now.
+          delete tree.queryParams['ngsw-bypass'];
           void this.router.navigateByUrl(tree, {replaceUrl: true});
         });
     void firstValueFrom(this.auth.authState$).then(user => {
