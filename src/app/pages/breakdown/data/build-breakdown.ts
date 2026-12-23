@@ -1046,14 +1046,19 @@ function buildTrophies(data: BreakdownData): BreakdownTrophy[] {
               s(totals.doubleDays)}` :
           'Post twice in one day',
     },
+    // For leading at all this year, so a man who took his first Q years ago
+    // can still fill the case. The man whose first Q ever was this year
+    // gets it in gold, as his VQ.
     {
       id: 'vq',
       icon: 'ribbon',
-      title: 'VQ',
-      earned: data.q.vqThisYear,
-      tier: 'gold',
+      title: data.q.vqThisYear ? 'VQ' : 'Took the Q',
+      earned: data.q.count >= 1,
+      tier: data.q.vqThisYear ? 'gold' : 'silver',
       detail: data.q.vqThisYear ? 'Led your first beatdown' :
-                                  'Lead your first beatdown',
+          data.q.count >= 1 ?
+          `Led ${data.q.count} ${data.q.count === 1 ? 'beatdown' : 'beatdowns'}` :
+          'Lead a beatdown',
     },
     {
       id: 'q-dozen',
