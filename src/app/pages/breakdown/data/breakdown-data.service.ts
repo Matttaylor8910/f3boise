@@ -25,7 +25,12 @@ interface SavedWeather extends DailyWeather {
    * is in. A copy from earlier in the day is fetched again once they are.
    */
   settled?: boolean;
+  /** Which make of the numbers this is. Older makes are fetched again. */
+  v?: number;
 }
+
+/** 2: lows from the National Blend of Models, not the reanalysis archive. */
+const WEATHER_VERSION = 2;
 
 /** The hour in Boise by which the morning's beatdowns are over. */
 const BEATDOWNS_OVER_HOUR = 7;
@@ -112,7 +117,8 @@ export class BreakdownDataService {
         new Promise<undefined>(
             done => setTimeout(done, SAVED_WEATHER_TIMEOUT_MS)),
       ]);
-      if (saved?.day === today && Array.isArray(saved.dates) &&
+      if (saved?.day === today && saved.v === WEATHER_VERSION &&
+          Array.isArray(saved.dates) &&
           (saved.settled === true || !beatdownsOver())) {
         return saved;
       }
@@ -120,45 +126,89 @@ export class BreakdownDataService {
       // no saved copy to be had: fetch it as before
     }
     const fetched = await this.fetchWeather(year, today);
-    if (fetched) {
+    if (!fetched) return null;
+    const {blended, ...weather} = fetched;
+    if (blended) {
       // not awaited, and allowed to fail: a guest can't save, and a man who
       // lost the race to be first is refused by the rules
-      const copy: SavedWeather =
-          {...fetched, day: today, settled: beatdownsOver()};
+      const copy: SavedWeather = {
+        ...weather,
+        day: today,
+        settled: beatdownsOver(),
+        v: WEATHER_VERSION,
+      };
       void doc.set(copy).catch(() => undefined);
     }
-    return fetched;
+    return weather;
   }
 
+  /**
+   * The lows come from the National Blend of Models, which follows the
+   * valley's cold mornings closely; the reanalysis archive runs several
+   * degrees warm on them (23°F for a morning the airport measured at 16),
+   * so it is kept for rain and snow only, and for a low the blend lacks.
+   */
   private async fetchWeather(year: number, today: string):
-      Promise<DailyWeather|null> {
+      Promise<FetchedWeather|null> {
     const end = today < `${year}-12-31` ? today : `${year}-12-31`;
     if (end < `${year}-01-01`) return null;
-    const url = 'https://archive-api.open-meteo.com/v1/archive' +
-        `?latitude=${VALLEY.lat}&longitude=${VALLEY.lng}` +
+    const query = `?latitude=${VALLEY.lat}&longitude=${VALLEY.lng}` +
         `&start_date=${year}-01-01&end_date=${end}` +
-        '&daily=temperature_2m_min,precipitation_sum,snowfall_sum' +
         '&temperature_unit=fahrenheit&precipitation_unit=inch' +
         '&timezone=America%2FBoise';
-    const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), WEATHER_TIMEOUT_MS);
-    try {
-      // fetch, not HttpService: a weather hiccup is not the stats server down
-      const response = await fetch(url, {signal: abort.signal});
-      if (!response.ok) return null;
-      const daily = (await response.json())?.daily;
-      if (!Array.isArray(daily?.time)) return null;
-      return {
-        dates: daily.time,
-        lows: daily.temperature_2m_min ?? [],
-        precipitation: daily.precipitation_sum ?? [],
-        snowfall: daily.snowfall_sum ?? [],
-      };
-    } catch (e) {
-      return null;
-    } finally {
-      clearTimeout(timer);
-    }
+    const [archive, blend] = await Promise.all([
+      fetchDaily(
+          'https://archive-api.open-meteo.com/v1/archive' + query +
+          '&daily=temperature_2m_min,precipitation_sum,snowfall_sum'),
+      fetchDaily(
+          'https://historical-forecast-api.open-meteo.com/v1/forecast' +
+          query + '&daily=temperature_2m_min&models=ncep_nbm_conus'),
+    ]);
+    if (!archive) return null;
+    const blended = new Map<string, number>();
+    blend?.time.forEach((date, i) => {
+      const low = blend.temperature_2m_min?.[i];
+      if (typeof low === 'number') blended.set(date, low);
+    });
+    const archiveLows = archive.temperature_2m_min ?? [];
+    return {
+      dates: archive.time,
+      lows: archive.time.map(
+          (date, i) => blended.get(date) ?? archiveLows[i] ?? null),
+      precipitation: archive.precipitation_sum ?? [],
+      snowfall: archive.snowfall_sum ?? [],
+      blended: blended.size > 0,
+    };
+  }
+}
+
+/** Open-Meteo's `daily` block: parallel arrays, one entry per date. */
+interface OpenMeteoDaily {
+  time: string[];
+  temperature_2m_min?: Array<number|null>;
+  precipitation_sum?: Array<number|null>;
+  snowfall_sum?: Array<number|null>;
+}
+
+/** A year's weather, and whether its lows are the blend's. */
+interface FetchedWeather extends DailyWeather {
+  blended: boolean;
+}
+
+/** Resolves null when it can't be had in time. */
+async function fetchDaily(url: string): Promise<OpenMeteoDaily|null> {
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), WEATHER_TIMEOUT_MS);
+  try {
+    // fetch, not HttpService: a weather hiccup is not the stats server down
+    const response = await fetch(url, {signal: abort.signal});
+    if (!response.ok) return null;
+    const daily = (await response.json())?.daily;
+    return Array.isArray(daily?.time) ? daily : null;
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
