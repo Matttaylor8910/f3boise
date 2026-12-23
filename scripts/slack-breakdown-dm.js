@@ -8,6 +8,12 @@
 //
 //   --year 2026   the year (default: this year)
 //   --min 1       fewest posts in the year to be on the list (default 1)
+//   --as "Beatdown Breakdown"   the name the DM shows as coming from
+//   --icon <image url>          the picture beside it
+//
+// --as and --icon only take when the bot has Slack's chat:write.customize
+// scope. Without it Slack sends the DM under the bot's own name and picture,
+// and the script says so.
 //
 // Nothing is sent without --to or --send.
 //
@@ -37,6 +43,8 @@ const ONLY = (value('--to') || '')
                  .filter(Boolean);
 const YEAR = Number(value('--year') || new Date().getFullYear());
 const MIN_POSTS = Number(value('--min') || 1);
+const AS = value('--as');
+const ICON = value('--icon');
 
 const STATS = 'https://f3-scraper-rs.fly.dev';
 const LINK = `https://f3boise.com/${YEAR}`;
@@ -197,6 +205,7 @@ async function liveMembers() {
   }
 
   let sent = 0;
+  let warned = false;
   const failed = [];
   for (const man of targets) {
     const result = await slack(
@@ -205,10 +214,20 @@ async function liveMembers() {
           text: message(man),
           unfurl_links: false,
           unfurl_media: false,
+          ...(AS ? {username: AS} : {}),
+          ...(ICON ? {icon_url: ICON} : {}),
         },
         true);
     if (result.ok) {
       sent++;
+      const cameAs = result.message?.username ||
+          result.message?.bot_profile?.name || 'the bot';
+      if (AS && cameAs !== AS && !warned) {
+        warned = true;
+        console.log(
+            `Slack sent it as "${cameAs}", not "${AS}": the bot lacks ` +
+            'chat:write.customize.');
+      }
       if (!ONLY.length) {
         ledger[man.slackId] = {name: man.name, at: new Date().toISOString()};
         fs.writeFileSync(LEDGER, JSON.stringify(ledger, null, 2));
