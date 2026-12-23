@@ -1,0 +1,139 @@
+<div class="arena" aria-hidden="true">
+  <i class="beam beam--steel"></i>
+  <i class="beam beam--ember"></i>
+</div>
+
+<!-- He posted last year too: the tale of the tape -->
+<ng-container *ngIf="variant === 'fight'; else solo">
+  <p class="bb-eyebrow eyebrow--fight bb-fade">You vs you <span>&middot; tale of the tape</span></p>
+
+  <div class="corners">
+    <div class="corner corner--prev">
+      <span class="ring ring--prev">
+        <app-bb-face class="face" [person]="data.pax"></app-bb-face>
+        <span class="belt belt--prev" *ngIf="verdict.kind === 'loss'" [style.--d]="verdictDelay + 'ms'">Champ</span>
+      </span>
+      <span class="corner-text"><b>{{ previousYear }}</b><small>you</small></span>
+    </div>
+    <div class="vs" aria-hidden="true">
+      <i class="vs-ring"></i>
+      <span>VS</span>
+    </div>
+    <div class="corner corner--cur">
+      <span class="ring ring--cur">
+        <app-bb-face class="face" [person]="data.pax" [large]="true"></app-bb-face>
+        <span class="belt belt--cur" *ngIf="verdict.kind === 'win'" [style.--d]="verdictDelay + 'ms'">Winner</span>
+      </span>
+      <span class="corner-text"><b>{{ year }}</b><small>you</small></span>
+    </div>
+  </div>
+
+  <ol class="tape">
+    <li class="bout" *ngFor="let row of rows" [ngClass]="'bout--' + row.winner"
+        [style.--d]="row.delay + 'ms'" [style.--pw]="row.prevW" [style.--cw]="row.curW">
+      <span class="sr">{{ row.said }}</span>
+      <div class="bout-head" aria-hidden="true">
+        <b class="num num--prev" #prevNum>0</b>
+        <span class="label">{{ row.label }}</span>
+        <b class="num num--cur" #curNum>0</b>
+      </div>
+      <div class="bout-bars" aria-hidden="true">
+        <span class="track track--prev">
+          <span class="bar"><i class="fill"></i><i class="spark" *ngIf="row.winner === 'prev'"></i></span>
+        </span>
+        <span class="delta" [ngClass]="'delta--' + row.tone">{{ row.chip }}</span>
+        <span class="track track--cur">
+          <span class="bar"><i class="fill"></i><i class="spark" *ngIf="row.winner === 'cur'"></i></span>
+        </span>
+      </div>
+    </li>
+  </ol>
+
+  <div class="call">
+    <h2 class="verdict" [class.verdict--long]="verdict.kind !== 'win'" [style.--d]="verdictDelay + 'ms'">
+      {{ verdict.head }} <span class="bb-fire">{{ verdict.tail }}</span>
+    </h2>
+    <p class="bb-lede swing" [style.--d]="verdictDelay + 'ms'">
+      <small *ngIf="swing.tag">{{ swing.tag }}</small>
+      <strong>{{ swing.lead }}</strong>{{ swing.rest }}
+    </p>
+    <p class="bb-note rank" *ngIf="rank" [style.--d]="verdictDelay + 'ms'">
+      In the valley this year: <b>#{{ rank.place }}</b> of {{ rank.of }} men
+    </p>
+  </div>
+
+  <div class="flash" [class.flash--loss]="verdict.kind === 'loss'" [style.--d]="verdictDelay + 'ms'" aria-hidden="true"></div>
+</ng-container>
+
+<!-- No last year to fight: a rookie, or a man back after a year away -->
+<ng-template #solo>
+  <header>
+    <p class="bb-eyebrow bb-rise">You vs you</p>
+    <h2 class="bb-title solo-title bb-rise" style="--i: 1">{{ titleLead }} <span class="bb-fire">{{ titleFire }}</span></h2>
+  </header>
+
+  <div class="solo-ring">
+    <div class="empty-corner">
+      <span class="empty-cap">{{ emptyCaption }}</span>
+      <div class="placard-hang">
+        <div class="placard">
+          <small>Coming in {{ nextYear }}</small>
+          <b>You vs. this guy <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></b>
+        </div>
+      </div>
+    </div>
+    <div class="champ">
+      <span class="ring ring--cur">
+        <app-bb-face class="face" [person]="data.pax" [large]="true"></app-bb-face>
+        <span class="champ-tag">{{ year }} you</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="story" *ngIf="timeline as line">
+    <div class="hero">
+      <b class="bb-num hero-num bb-fire" #heroNum>0</b>
+      <span class="hero-label">{{ hero.label }}</span>
+    </div>
+
+    <div class="tl">
+      <span class="sr">{{ line.said }}</span>
+      <div class="tl-line" aria-hidden="true">
+        <div class="tl-live">
+          <i class="tl-tick" *ngFor="let t of line.ticks" [class.tl-tick--q]="t.q"
+              [style.left.%]="t.x" [style.background]="t.color" [style.--t]="t.delay + 'ms'"></i>
+          <div class="tl-draw">
+            <i class="tl-seg" *ngFor="let seg of line.segments" [ngClass]="'tl-seg--' + seg.kind"
+                [style.left.%]="seg.from" [style.width.%]="seg.width"></i>
+          </div>
+          <i class="tl-origin"></i>
+          <div class="tl-travel"><i class="tl-head"></i></div>
+        </div>
+        <i class="tl-next"></i>
+      </div>
+      <div class="tl-marks" aria-hidden="true">
+        <span *ngFor="let mark of line.marks" [style.left.%]="mark.x">{{ mark.label }}</span>
+        <span class="tl-quiet" *ngIf="line.quiet as quiet" [style.left.%]="quiet.x">{{ quiet.label }}</span>
+      </div>
+      <div class="tl-ends" aria-hidden="true">
+        <div class="tl-start"><small>Day one</small><b>{{ line.startDate }}</b></div>
+        <div class="tl-today"><small>{{ line.endLabel }}</small><b>{{ line.endDate }}</b></div>
+        <div class="tl-then"><small>Next</small><b>{{ nextYear }}</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="bb-stat" *ngFor="let stat of stats; let i = index" [style.--i]="i">
+      <b #statNum>0</b>
+      <span>{{ stat.label }}</span>
+    </div>
+  </div>
+
+  <div class="outro">
+    <p class="bb-lede closing">{{ closing }}</p>
+    <p class="bb-note rank" *ngIf="rank">
+      In the valley this year: <b>#{{ rank.place }}</b> of {{ rank.of }} men
+    </p>
+  </div>
+</ng-template>

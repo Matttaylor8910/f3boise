@@ -1,0 +1,332 @@
+// Year Ring: the whole year as one dial. The ring is the hero, so it runs
+// closer to the stage's edges than the frame's padding.
+
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+      radial-gradient(85% 48% at 50% 47%, rgba(255, 122, 61, 0.12), transparent 72%),
+      linear-gradient(180deg, var(--bb-bg) 0%, var(--bb-night) 55%, var(--bb-bg) 100%);
+  pointer-events: none;
+}
+
+.head,
+.wrap,
+.foot {
+  position: relative;
+  z-index: 1;
+}
+
+.title {
+  font-size: calc(var(--bb-u) * 9.6);
+  white-space: nowrap;
+}
+
+.key {
+  margin-top: 8px;
+}
+
+// What a spoke means, drawn rather than said
+.key--legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+
+  span {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 6px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+}
+
+.mark {
+  position: relative;
+  flex: none;
+  width: 3px;
+  height: 10px;
+  margin-bottom: 3px;
+  border-radius: 1px;
+}
+
+.mark--q {
+  height: 14px;
+  margin-top: 4px;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: -0.5px;
+    top: -6px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--bb-ink);
+  }
+}
+
+// The room the ring gets: whatever the words leave. The ring is sized to the
+// largest square that fits (in script: it has to be a square in px).
+.wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: calc(var(--bb-v) * 1.2) calc(var(--bb-pad) * -1);
+  // the ring's box can be wider than the stage; nothing drawn is out there
+  overflow: hidden;
+}
+
+.ring {
+  --ring: 300px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--ring);
+  height: var(--ring);
+  transform: translate(-50%, -50%);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+// each lit spoke's glow: the same spokes again, out of focus
+.layer--bloom {
+  filter: blur(calc(var(--ring) * 0.013));
+  opacity: 0.85;
+}
+
+// the streak's arc keeps breathing once it has drawn on
+.layer--streak {
+  animation: ring-breathe 3.2s 5.4s ease-in-out infinite alternate;
+}
+
+.glow {
+  position: absolute;
+  inset: 20%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 122, 61, 0.2), rgba(255, 122, 61, 0.05) 48%, transparent 70%);
+  animation: bb-fade 1.2s ease both, ring-glow 4.4s 1.2s ease-in-out infinite alternate;
+}
+
+// A beacon on a lit spoke, for a ring with only a few of them
+.ping {
+  position: absolute;
+  width: calc(var(--ring) * 0.05);
+  height: calc(var(--ring) * 0.05);
+  margin: calc(var(--ring) * -0.025) 0 0 calc(var(--ring) * -0.025);
+  border: 1.5px solid var(--c);
+  border-radius: 50%;
+  opacity: 0;
+  animation: ring-ping 2.8s var(--at) ease-out infinite;
+  pointer-events: none;
+}
+
+// The middle of the dial
+.hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 44%;
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: bb-fade 0.7s 0.15s ease both;
+}
+
+.hub-label {
+  color: var(--bb-ink-2);
+  font-size: max(9px, calc(var(--ring) * 0.03));
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hub-num {
+  margin: calc(var(--ring) * 0.012) 0 calc(var(--ring) * 0.004);
+  font: 700 calc(var(--ring) * 0.26) / 0.86 var(--bb-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hub-of {
+  color: var(--bb-ink);
+  font: 700 calc(var(--ring) * 0.054) / 1.05 var(--bb-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hub-note {
+  margin-top: calc(var(--ring) * 0.012);
+  color: var(--bb-ink-3);
+  font-size: max(8.5px, calc(var(--ring) * 0.026));
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+// One post: the middle is its date
+.hub--date .hub-num {
+  margin: calc(var(--ring) * 0.022) 0 calc(var(--ring) * 0.02);
+  font-size: calc(var(--ring) * 0.15);
+  letter-spacing: 0;
+}
+
+// A quiet ring: the middle waits for the hand to find his first
+.hub--waits {
+  animation: none;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.6);
+
+  &.hub--lit {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.5s ease, transform 0.7s var(--bb-ease-spring);
+  }
+}
+
+// The facts under the dial
+.foot {
+  --bb-delay: 3700ms;
+}
+
+.facts {
+  display: flex;
+  margin: 0 0 calc(var(--bb-v) * 1.8);
+  padding: 0;
+  list-style: none;
+}
+
+.fact {
+  // as wide as its words, plus an even share of what's left over
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 0 0 12px;
+  border-left: 1px solid var(--bb-line);
+
+  &:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  b {
+    font: 700 calc(var(--bb-u) * 9.4) / 0.95 var(--bb-display);
+    font-variant-numeric: tabular-nums;
+  }
+
+  span {
+    color: var(--bb-ink-2);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1.25;
+    text-transform: uppercase;
+  }
+
+  em {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--bb-ink-3);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .fact-alive {
+    color: var(--bb-ember);
+    font-weight: 700;
+
+    ion-icon {
+      font-size: 13px;
+      animation: ring-flame 1.6s ease-in-out infinite alternate;
+    }
+  }
+}
+
+// one fact on its own (a short year) doesn't need the columns
+.facts--solo .fact {
+  flex: none;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+
+.lede {
+  max-width: 36ch;
+}
+
+@keyframes ring-glow {
+  from {
+    opacity: 0.55;
+    transform: scale(0.94);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes ring-breathe {
+  to {
+    opacity: 0.72;
+  }
+}
+
+@keyframes ring-ping {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.4);
+  }
+
+  70%,
+  100% {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@keyframes ring-flame {
+  to {
+    transform: scale(1.18) rotate(-4deg);
+  }
+}
+
+// a short stage: give the dial the room
+@media (max-height: 700px) {
+  .key {
+    margin-top: 5px;
+  }
+
+  .wrap {
+    margin-top: 4px;
+    margin-bottom: 4px;
+  }
+
+  .facts {
+    margin-bottom: 10px;
+  }
+
+  .lede {
+    font-size: 14.5px;
+    line-height: 1.38;
+  }
+}

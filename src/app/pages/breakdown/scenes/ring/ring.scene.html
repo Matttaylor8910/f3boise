@@ -1,0 +1,44 @@
+<div class="sky" aria-hidden="true"></div>
+
+<header class="head">
+  <p class="bb-eyebrow bb-rise">{{ eyebrow }}</p>
+  <h2 class="bb-title title bb-rise" style="--i: 1">{{ title }}</h2>
+  <p class="bb-note key bb-rise" style="--i: 2" *ngIf="key">{{ key }}</p>
+  <p class="bb-note key key--legend bb-rise" style="--i: 2" *ngIf="!key">
+    <span><i class="mark" [style.background]="homeColor"></i>A post, in its AO's color</span>
+    <span *ngIf="hasQs"><i class="mark mark--q" [style.background]="homeColor"></i>You had the Q</span>
+  </p>
+</header>
+
+<div class="wrap" #wrap>
+  <div class="ring" #ring>
+    <span class="glow" aria-hidden="true"></span>
+    <canvas class="layer layer--bloom" #bloom aria-hidden="true"></canvas>
+    <canvas class="layer" #dial aria-hidden="true"></canvas>
+    <canvas class="layer layer--streak" #streak aria-hidden="true"></canvas>
+    <span class="ping" aria-hidden="true" *ngFor="let beacon of beacons"
+        [style.left.%]="beacon.left" [style.top.%]="beacon.top"
+        [style.--c]="beacon.color" [style.--at]="beacon.at"></span>
+
+    <div class="hub" #hub [class.hub--date]="hubIsDate" [class.hub--waits]="hubWaits">
+      <span class="hub-label">{{ hubLabel }}</span>
+      <b class="hub-num bb-fire" #num>{{ hubValue }}</b>
+      <span class="hub-of" [style.color]="hubOfColor">{{ hubOf }}</span>
+      <span class="hub-note" *ngIf="hubNote">{{ hubNote }}</span>
+    </div>
+  </div>
+</div>
+
+<footer class="foot">
+  <ul class="facts" *ngIf="facts.length" [class.facts--solo]="facts.length === 1">
+    <li class="fact bb-rise" *ngFor="let fact of facts; let i = index" [style.--i]="i">
+      <b>{{ fact.value }}</b>
+      <span>{{ fact.label }}</span>
+      <em [class.fact-alive]="fact.alive">
+        <ion-icon name="flame" aria-hidden="true" *ngIf="fact.alive"></ion-icon>
+        {{ fact.note }}
+      </em>
+    </li>
+  </ul>
+  <p class="bb-lede lede bb-rise" [style.--i]="facts.length"><b>{{ ledeLead }}</b> {{ ledeRest }}</p>
+</footer>

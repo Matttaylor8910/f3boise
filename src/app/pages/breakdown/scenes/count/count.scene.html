@@ -1,0 +1,32 @@
+<!-- one ember per post, falling through the whole stage into a pile -->
+<canvas #canvas class="count-canvas" aria-hidden="true"></canvas>
+
+<p class="bb-eyebrow bb-rise">You posted</p>
+<h2 class="count-head" [attr.aria-label]="headline">
+  <span #num class="bb-num bb-fire count-num" aria-hidden="true"></span>
+  <span class="bb-title bb-rise count-times count-late" aria-hidden="true">{{ times }} in {{ data.year }}</span>
+</h2>
+
+<p class="bb-lede bb-rise count-lede count-late" style="--i: 2">{{ ledeLead }}<strong>{{ ledeLoud }}</strong>{{ ledeTail }}</p>
+
+<div class="count-facts bb-rise count-late" style="--i: 4">
+  <div class="bb-stat">
+    <b #hours>{{ time.text }}</b>
+    <span>{{ time.label }}</span>
+  </div>
+  <div class="bb-stat">
+    <b>{{ standing.text }}</b>
+    <span>{{ standing.label }}</span>
+  </div>
+</div>
+
+<div #pit class="count-pit" aria-hidden="true"></div>
+
+<ul #key class="count-legend bb-fade count-late" style="--i: 7" [attr.aria-label]="legendLabel">
+  <li *ngFor="let ao of legend">
+    <i [style.color]="ao.color"></i>
+    <span>{{ ao.name }}</span>
+    <b *ngIf="ao.posts !== null">{{ ao.posts }}</b>
+  </li>
+  <li class="count-legend-more" *ngIf="legendMore">{{ legendMore }}</li>
+</ul>

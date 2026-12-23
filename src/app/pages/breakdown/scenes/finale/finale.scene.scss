@@ -1,0 +1,668 @@
+// The finale: the card, the two ways out, and the last words.
+//
+// Everything ON the card is sized in multiples of --c (1% of the card's
+// width, set in pixels by the scene) and coloured with the plain values
+// below, not the stage's custom properties: the shared picture is taken of
+// a copy of the card standing on its own, away from the stage. It also
+// keeps to what html2canvas can paint: no gradient text, filters or blend
+// modes in here.
+
+$ink: #f6f2ea;
+$ink-2: rgba(246, 242, 234, 0.72);
+$ink-3: rgba(246, 242, 234, 0.5);
+$line: rgba(246, 242, 234, 0.16);
+$ember: #ff7a3d;
+$ember-hot: #ffb347;
+$ember-deep: #d9481c;
+$ember-ink: #1b0d04;
+$gold: #f2c14e;
+$display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+$body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+
+@function c($n) {
+  @return calc(var(--c) * #{$n});
+}
+
+:host {
+  align-items: stretch;
+}
+
+// The fire the card is held up to
+.glow {
+  position: absolute;
+  inset: 0;
+  background:
+      radial-gradient(75% 46% at 50% 46%, rgba(255, 122, 61, 0.2), transparent 72%),
+      radial-gradient(120% 50% at 50% 108%, rgba(217, 72, 28, 0.22), transparent 70%);
+  pointer-events: none;
+  animation: fin-breathe 5s 2.5s ease-in-out infinite alternate;
+}
+
+.head {
+  position: relative;
+  flex: none;
+}
+
+.head-title {
+  margin-top: 6px;
+  font-size: calc(var(--bb-u) * 8);
+}
+
+:host(.is-tight) .head-title {
+  display: none;
+}
+
+.slot {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 14px 0;
+}
+
+:host(.is-tight) .slot {
+  margin: 10px 0 12px;
+}
+
+// ---------------------------------------------------------------------
+// Dealing it
+// ---------------------------------------------------------------------
+
+.rig {
+  position: relative;
+  flex: none;
+  perspective: 1100px;
+}
+
+.tilt,
+.float,
+.deal,
+.flip {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.tilt {
+  transition: transform 0.3s ease-out;
+}
+
+.float {
+  animation: fin-float 9s 3s ease-in-out infinite;
+}
+
+.deal {
+  animation: fin-deal 0.72s cubic-bezier(0.2, 1.2, 0.36, 1) both;
+}
+
+.flip {
+  animation: fin-flip 0.7s 0.68s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+.back,
+.front {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: c(4.4);
+  backface-visibility: hidden;
+  box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 c(6) c(16) rgba(0, 0, 0, 0.6),
+      0 0 c(22) rgba(255, 122, 61, 0.2);
+}
+
+.back {
+  display: flex;
+  padding: c(4);
+  background: linear-gradient(155deg, #33160a 0%, #130c0b 55%, #07090d 100%);
+  transform: rotateY(180deg);
+}
+
+.back-frame {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 122, 61, 0.5);
+  border-radius: c(2.4);
+  font-family: $display;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: $ember;
+}
+
+.back-year {
+  font-size: c(8);
+  letter-spacing: 0.3em;
+  margin-right: -0.3em;
+}
+
+.back-mark {
+  font-size: c(46);
+  line-height: 0.9;
+  color: transparent;
+  background: linear-gradient(180deg, $ember-hot, $ember 50%, $ember-deep);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.back-name {
+  font-size: c(5);
+  letter-spacing: 0.22em;
+  margin-right: -0.22em;
+  color: $ink-2;
+}
+
+// The light that catches it: once as it lands, then now and again
+.sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -30%;
+    left: 0;
+    width: 55%;
+    height: 160%;
+    background: linear-gradient(
+        100deg,
+        transparent 0%,
+        rgba(255, 240, 214, 0.05) 30%,
+        rgba(255, 240, 214, 0.34) 50%,
+        rgba(255, 240, 214, 0.05) 70%,
+        transparent 100%);
+    transform: translateX(-130%) skewX(-14deg);
+    animation:
+        fin-sheen 1s 1.3s cubic-bezier(0.4, 0, 0.2, 1) both,
+        fin-sheen-again 8s 7s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+}
+
+// ---------------------------------------------------------------------
+// The card
+// ---------------------------------------------------------------------
+
+.card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+  margin: 0;
+  border-bottom: c(1.2) solid $ember;
+  background: linear-gradient(180deg, #17110e 0%, #0c0d11 42%, #07090d 100%);
+  color: $ink;
+  font-family: $body;
+  text-align: left;
+}
+
+// The sponsor's band across the top of a race bib
+.band {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: c(11.5);
+  padding: 0 c(6);
+  background: linear-gradient(180deg, $ember-hot 0%, $ember 58%, $ember-deep 100%);
+  color: $ember-ink;
+  font-family: $display;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.band-org {
+  font-size: c(7);
+  letter-spacing: 0.06em;
+}
+
+.band-title {
+  font-size: c(4);
+  letter-spacing: 0.15em;
+}
+
+.body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: c(4) c(6) c(3.6);
+}
+
+.kicker {
+  display: block;
+  color: $ink-3;
+  font-size: c(2.7);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.who-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: c(5);
+}
+
+.tag {
+  padding: c(1) c(1.8);
+  border: 1px solid rgba(246, 242, 234, 0.4);
+  border-radius: c(1);
+  color: $ink-2;
+  font-size: c(2.6);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &--rookie {
+    border-color: $gold;
+    color: $gold;
+  }
+}
+
+.name {
+  margin: c(0.6) 0 0;
+  font-family: $display;
+  font-weight: 700;
+  font-size: c(20);
+  line-height: 0.88;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  span {
+    display: inline-block;
+  }
+
+  &--wrap {
+    white-space: normal;
+    text-wrap: balance;
+
+    span {
+      display: inline;
+    }
+  }
+}
+
+.meta {
+  display: flex;
+  // --m shrinks the row's type when the names in it are long
+  gap: calc(var(--c) * 5.5 * var(--m, 1));
+  margin-top: c(2.4);
+
+  &--brief .meta-item--debut {
+    display: none;
+  }
+
+  &--squeezed .meta-item:first-child {
+    flex: 0 1 auto;
+  }
+}
+
+.meta-item {
+  flex: none;
+  min-width: 0;
+}
+
+.meta-value {
+  display: block;
+  margin-top: c(1);
+  overflow: hidden;
+  font-family: $display;
+  font-size: calc(var(--c) * 5.4 * var(--m, 1));
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.dot {
+  display: inline-block;
+  width: c(2.6);
+  height: c(2.6);
+  margin-right: c(1.6);
+  border-radius: 50%;
+  vertical-align: 0.04em;
+}
+
+// The sunrise: the canvas draws the rays, his number sits in the sun.
+// Whatever room the card has to spare goes above it and above the footer.
+.sun {
+  position: relative;
+  flex: none;
+  height: c(49);
+  margin-top: auto;
+
+  canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: block;
+    width: 100%;
+    height: c(44.6);
+  }
+}
+
+.posts {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: c(6.4);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+
+  b {
+    color: $ember-hot;
+    font-family: $display;
+    font-size: c(28);
+    font-weight: 700;
+    line-height: 0.8;
+    text-shadow: 0 0 c(7) rgba(255, 122, 61, 0.6);
+  }
+
+  span {
+    margin-top: c(1.8);
+    // the tracking after the last letter would push it off centre
+    margin-right: -0.34em;
+    color: $ink;
+    font-size: c(3);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+  }
+
+  &--long b {
+    font-size: c(24.5);
+  }
+}
+
+.horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  color: $ink-3;
+  font-size: c(2.3);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: c(2) c(3);
+  margin: c(3.2) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    grid-column: span 2;
+    min-width: 0;
+    padding-top: c(1.5);
+    border-top: 1px solid $line;
+  }
+
+  b {
+    display: block;
+    font-family: $display;
+    font-size: c(8.2);
+    font-weight: 700;
+    line-height: 0.9;
+  }
+
+  span {
+    display: block;
+    margin-top: c(0.8);
+    color: $ink-2;
+    font-size: c(2.45);
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  // Five: three over two
+  &[data-n='5'] li:nth-child(n + 4) {
+    grid-column: span 3;
+  }
+
+  // Four: two by two, with room to be bigger
+  &[data-n='4'] {
+    li {
+      grid-column: span 3;
+    }
+
+    b {
+      font-size: c(10.5);
+    }
+  }
+
+  // Three or fewer share one row
+  &[data-n='3'],
+  &[data-n='2'],
+  &[data-n='1'] {
+    display: flex;
+
+    li {
+      flex: 1 1 0;
+    }
+
+    b {
+      font-size: c(11.5);
+    }
+  }
+}
+
+.foot {
+  display: flex;
+  justify-content: space-between;
+  margin: auto 0 0;
+  padding-top: c(3.6);
+  color: $ink-3;
+  font-size: c(2.2);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------
+// Under the card
+// ---------------------------------------------------------------------
+
+.toast {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 14px;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+.toast-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 10px 12px;
+  border-radius: 999px;
+  background: #f6f2ea;
+  color: #14100c;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  animation: bb-pop 0.4s var(--bb-ease-spring) both;
+
+  ion-icon {
+    color: #2c9a52;
+    font-size: 20px;
+  }
+
+  &--bad ion-icon {
+    color: #d9481c;
+  }
+}
+
+.foot-out {
+  position: relative;
+  flex: none;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+
+  .bb-button {
+    min-width: 0;
+    min-height: 54px;
+    padding: 0 12px;
+    font-size: calc(var(--bb-u) * 5.2);
+    white-space: nowrap;
+  }
+
+  ion-icon {
+    flex: none;
+    font-size: 1.05em;
+  }
+}
+
+.share {
+  flex: 0.85 1 0;
+}
+
+.full {
+  flex: 1.15 1 0;
+}
+
+.sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 2px 10px;
+  margin: 14px 0 0;
+}
+
+.sign-words {
+  font: 700 calc(var(--bb-u) * 6.6) / 1 var(--bb-display);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sign-by {
+  color: var(--bb-ink-3);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &::before {
+    content: '\2014\00a0';
+  }
+}
+
+:host(.is-tight) .sign {
+  margin-top: 10px;
+}
+
+.confetti {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@keyframes fin-deal {
+  from {
+    opacity: 0;
+    transform: translate3d(8%, -62%, 0) rotate(15deg) scale(0.62);
+  }
+
+  35% {
+    opacity: 1;
+  }
+}
+
+@keyframes fin-flip {
+  from {
+    transform: rotateY(180deg);
+  }
+
+  50% {
+    transform: rotateY(90deg) scale(1.07);
+  }
+
+  to {
+    transform: rotateY(0deg);
+  }
+}
+
+@keyframes fin-float {
+  25% {
+    transform: translate3d(0, -5px, 0) rotate(-0.35deg);
+  }
+
+  75% {
+    transform: translate3d(0, 5px, 0) rotate(0.35deg);
+  }
+}
+
+@keyframes fin-sheen {
+  from {
+    transform: translateX(-130%) skewX(-14deg);
+  }
+
+  to {
+    transform: translateX(320%) skewX(-14deg);
+  }
+}
+
+@keyframes fin-sheen-again {
+  0% {
+    transform: translateX(-130%) skewX(-14deg);
+  }
+
+  14%,
+  100% {
+    transform: translateX(320%) skewX(-14deg);
+  }
+}
+
+@keyframes fin-breathe {
+  to {
+    opacity: 0.6;
+  }
+}

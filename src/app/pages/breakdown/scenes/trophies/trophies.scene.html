@@ -1,0 +1,65 @@
+<span class="tr-mood" aria-hidden="true"></span>
+
+<header class="tr-head">
+  <p class="bb-eyebrow bb-rise">Trophy case</p>
+  <div class="tr-score bb-rise" style="--i: 1">
+    <p class="tr-count" [attr.aria-label]="countLabel">
+      <span class="tr-count-n" [class.bb-fire]="earned > 0" #count aria-hidden="true">0</span>
+      <span class="tr-count-of" aria-hidden="true">of {{ total }}</span>
+    </p>
+    <ul class="tr-tiers" *ngIf="earned > 0" [attr.aria-label]="tiersLabel">
+      <li *ngFor="let t of tiers; trackBy: trackTier" [attr.data-tier]="t.tier" aria-hidden="true">
+        <b #tierCount>0</b>{{ t.tier }}<i></i>
+      </li>
+    </ul>
+  </div>
+  <p class="bb-lede tr-line bb-fade" [style.--bb-delay]="(done - 200) + 'ms'">{{ line }}</p>
+</header>
+
+<div class="tr-case"
+    [class.tr-case--full]="earned === total"
+    [class.tr-case--empty]="earned === 0"
+    [style.--tr-done]="done + 'ms'">
+  <div class="tr-grid" #grid>
+    <button class="tr-cell" type="button" #cell
+        *ngFor="let m of medals; trackBy: trackMedal"
+        [class.is-earned]="m.trophy.earned"
+        [class.is-start]="m.starter"
+        [class.is-on]="m.index === active"
+        [attr.data-tier]="m.trophy.tier"
+        [style.--d]="m.delay + 'ms'"
+        [style.--n]="m.index"
+        [attr.aria-label]="m.label"
+        [attr.aria-pressed]="m.index === active"
+        (click)="pick(m)">
+      <span class="tr-slot" aria-hidden="true">
+        <span class="tr-socket"><ion-icon [name]="m.ghost"></ion-icon></span>
+        <span class="tr-ring" *ngIf="m.trophy.earned"></span>
+        <span class="tr-medal" *ngIf="m.trophy.earned">
+          <span class="tr-back"></span>
+          <span class="tr-front">
+            <ion-icon [name]="m.trophy.icon"></ion-icon>
+            <i class="tr-glint"></i>
+          </span>
+        </span>
+      </span>
+      <span class="tr-name" aria-hidden="true">{{ m.trophy.title }}</span>
+    </button>
+  </div>
+  <span class="tr-glass" aria-hidden="true"></span>
+</div>
+
+<div class="tr-caption">
+  <p class="tr-cap" *ngFor="let m of shown; trackBy: trackMedal"
+      [class.tr-cap--open]="!m.trophy.earned"
+      [attr.data-tier]="m.trophy.tier">
+    <span class="tr-cap-head">
+      <ion-icon [name]="m.trophy.icon" aria-hidden="true"></ion-icon>
+      {{ m.trophy.title }}
+      <span class="tr-cap-kicker">{{ m.kicker }}</span>
+    </span>
+    <span class="tr-cap-detail">{{ m.trophy.detail }}</span>
+  </p>
+</div>
+
+<canvas class="tr-confetti" #confetti aria-hidden="true" *ngIf="earned === total"></canvas>

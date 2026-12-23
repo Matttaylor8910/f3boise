@@ -1,0 +1,87 @@
+<canvas #dust class="dust" aria-hidden="true"></canvas>
+
+<p class="bb-eyebrow bb-fade head" #head>Your orbit</p>
+
+<!-- the room the system gets, between the words -->
+<div class="space" #space></div>
+
+<!-- the system itself: on a layer the size of the stage, centred on that room -->
+<div class="field">
+  <div class="sys" #sys [style.--sun]="sun">
+    <span class="glow" aria-hidden="true"></span>
+    <span class="fire" aria-hidden="true">
+      <span class="corona"></span>
+      <span class="halo"></span>
+    </span>
+
+    <span class="trace" *ngFor="let ring of rings; trackBy: trackRing" aria-hidden="true"
+        [class.trace--mystery]="ring.mystery" [style.--r]="ring.r"></span>
+
+    <div class="ring" *ngFor="let ring of rings; trackBy: trackRing"
+        [class.ring--back]="ring.back"
+        [class.ring--mystery]="ring.mystery"
+        [style.--r]="ring.r" [style.--s]="ring.size" [style.--dur]="ring.dur"
+        [style.z-index]="pickedRing === ring.key ? 7 : ring.z">
+      <div class="slot" *ngFor="let body of ring.bodies; trackBy: trackBody"
+          [style.--a]="body.angle + 'deg'" [style.--d]="body.delay + 'ms'">
+        <div class="unslot">
+          <div class="upright">
+            <button class="body" type="button"
+                [class.body--new]="body.marked"
+                [class.body--label]="body.label"
+                [class.body--mystery]="body.mystery"
+                [class.body--on]="picked === body.key"
+                [attr.aria-label]="body.aria"
+                (click)="pick(ring, body, $event)">
+              <ng-container *ngIf="!body.mystery">
+                <app-bb-face class="face" [person]="body.mate"></app-bb-face>
+                <svg class="spark" *ngIf="body.marked" viewBox="0 0 12 12" aria-hidden="true">
+                  <path d="M6 0 L7.3 4.7 L12 6 L7.3 7.3 L6 12 L4.7 7.3 L0 6 L4.7 4.7Z"/>
+                </svg>
+                <span class="chip" aria-hidden="true"><span class="chip-name">{{ body.name }}</span><b>{{ body.count }}</b></span>
+              </ng-container>
+
+              <ng-container *ngIf="body.mystery">
+                <span class="who" aria-hidden="true">
+                  <svg viewBox="0 0 40 40">
+                    <circle class="who-man" cx="20" cy="15.5" r="6.8"/>
+                    <path class="who-man" d="M5 41 C5 29 12 24.5 20 24.5 C28 24.5 35 29 35 41Z"/>
+                    <text x="20" y="22" text-anchor="middle" dominant-baseline="middle">?</text>
+                  </svg>
+                </span>
+                <span class="ping" aria-hidden="true"></span>
+                <span class="chip" aria-hidden="true"><span class="chip-name">{{ body.name }}</span></span>
+              </ng-container>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sun" role="img" [attr.aria-label]="data.pax.displayName + ', at the centre'">
+      <app-bb-face class="sun-face" [person]="data.pax" [large]="true"></app-bb-face>
+    </div>
+  </div>
+</div>
+
+<div class="say" #say>
+  <p class="headline bb-rise" style="--bb-delay: 350ms">
+    <span class="bb-num bb-fire met" #met>{{ data.crew.totalMet | number }}</span>
+    <span class="words">men stood in the gloom with you.</span>
+  </p>
+
+  <p class="bb-lede bb-rise" style="--bb-delay: 2300ms" [ngSwitch]="newLine" *ngIf="newLine !== 'none'">
+    <ng-container *ngSwitchCase="'count'"><b class="fresh" #fresh>{{ data.crew.newFaces | number }}</b> of them for the first time.</ng-container>
+    <ng-container *ngSwitchCase="'all'"><b>Every one of them</b> for the first time.</ng-container>
+    <ng-container *ngSwitchCase="'rookie'"><b>Every one of them</b> new to you a year ago.</ng-container>
+  </p>
+
+  <p class="tease" *ngIf="secret" [style.--d]="landed + 500 + 'ms'">
+    One man was closer than all of them&hellip;
+  </p>
+
+  <p class="legend bb-note bb-fade" style="--bb-delay: 3200ms" *ngIf="legendNew || legendSparks">
+    <span *ngIf="legendNew"><i class="key key--new"></i>New this year</span>
+    <span *ngIf="legendSparks"><i class="key key--spark"></i>Every spark, another man</span>
+  </p>
+</div>

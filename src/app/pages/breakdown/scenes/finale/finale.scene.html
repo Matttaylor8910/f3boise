@@ -1,0 +1,114 @@
+<span class="glow" aria-hidden="true"></span>
+
+<header class="head">
+  <p class="bb-eyebrow bb-rise">That's a wrap</p>
+  <h2 class="bb-title head-title bb-rise" style="--i: 1">Your year, in one card</h2>
+</header>
+
+<div class="slot" #slot>
+  <!-- Each wrapper moves the card one way: lean, float, deal, turn over -->
+  <div class="rig" #rig>
+    <div class="tilt" #tilt>
+      <div class="float">
+        <div class="deal">
+          <div class="flip">
+            <div class="back" aria-hidden="true">
+              <span class="back-frame">
+                <span class="back-year">{{ data.year }}</span>
+                <span class="back-mark">F3</span>
+                <span class="back-name">Beatdown Breakdown</span>
+              </span>
+            </div>
+
+            <div class="front">
+              <!-- The card: this element is what the shared picture is of -->
+              <article class="card" #card [attr.aria-label]="summary">
+                <header class="band">
+                  <span class="band-org">F3 Boise</span>
+                  <span class="band-title">{{ data.year }} Beatdown Breakdown</span>
+                </header>
+
+                <div class="body">
+                  <div class="who">
+                    <div class="who-top">
+                      <span class="kicker">The year of</span>
+                      <span class="tag" *ngIf="badge" [class.tag--rookie]="rookie">{{ badge }}</span>
+                    </div>
+                    <h3 class="name" #nameBox><span #nameText>{{ data.pax.displayName }}</span></h3>
+                    <div class="meta" #meta>
+                      <div class="meta-item">
+                        <span class="kicker">Home AO</span>
+                        <span class="meta-value"><i class="dot" [style.background]="data.home.color"></i>{{ data.home.name }}</span>
+                      </div>
+                      <div class="meta-item" *ngIf="bestie">
+                        <span class="kicker">Bestie</span>
+                        <span class="meta-value">{{ bestie }}</span>
+                      </div>
+                      <div class="meta-item meta-item--debut" *ngIf="debut">
+                        <span class="kicker">First post</span>
+                        <span class="meta-value">{{ debut }}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sun">
+                    <canvas #fan aria-hidden="true"></canvas>
+                    <p class="posts" [class.posts--long]="postsDigits > 2">
+                      <b>{{ posts }}</b>
+                      <span>{{ postsLabel }}</span>
+                    </p>
+                    <p class="horizon">
+                      <span>Jan</span>
+                      <span>One ray for every morning he posted</span>
+                      <span>Dec</span>
+                    </p>
+                  </div>
+
+                  <ul class="stats" [attr.data-n]="stats.length" *ngIf="stats.length">
+                    <li *ngFor="let stat of stats">
+                      <b>{{ stat.value }}</b>
+                      <span>{{ stat.label }}</span>
+                    </li>
+                  </ul>
+
+                  <p class="foot">
+                    <span>f3boise.com/{{ data.year }}</span>
+                    <span>Fitness · Fellowship · Faith</span>
+                  </p>
+                </div>
+              </article>
+              <span class="sheen" aria-hidden="true"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="toast" role="status" aria-live="polite">
+    <span class="toast-chip" *ngIf="toast as said" [class.toast-chip--bad]="!said.ok">
+      <ion-icon [name]="said.ok ? 'checkmark-circle' : 'alert-circle'" aria-hidden="true"></ion-icon>
+      {{ said.text }}
+    </span>
+  </p>
+</div>
+
+<footer class="foot-out">
+  <div class="actions bb-rise" style="--bb-delay: 1900ms">
+    <button class="bb-button bb-button--go share" type="button" (click)="share()"
+        [disabled]="busy" [attr.aria-busy]="busy">
+      <ion-spinner name="crescent" *ngIf="busy"></ion-spinner>
+      <ion-icon name="share-outline" *ngIf="!busy" aria-hidden="true"></ion-icon>
+      Share
+    </button>
+    <a class="bb-button full" [routerLink]="['/pax', data.pax.name]">Your full stats</a>
+  </div>
+
+  <p class="sign bb-fade" style="--bb-delay: 2700ms">
+    <!-- the last scene after this one says the goodbye -->
+    <span class="sign-words bb-fire">One more thing.</span>
+    <span class="sign-by">Tap on</span>
+  </p>
+</footer>
+
+<canvas class="confetti" #confetti aria-hidden="true"></canvas>

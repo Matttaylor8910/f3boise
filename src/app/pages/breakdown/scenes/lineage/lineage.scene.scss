@@ -1,0 +1,540 @@
+:host {
+  gap: calc(var(--bb-v) * 1.6);
+}
+
+// A warm patch of gloom for the tree to grow in
+.bg {
+  position: absolute;
+  inset: 0;
+  background:
+      radial-gradient(95% 50% at 50% 46%, rgba(255, 122, 61, 0.1), transparent 72%),
+      linear-gradient(180deg, #0b0f17 0%, var(--bb-bg) 55%, #0c0806 100%);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.head,
+.tree,
+.foot {
+  position: relative;
+}
+
+// ---------------------------------------------------------------------
+// The words
+// ---------------------------------------------------------------------
+
+.lockup {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--bb-u) * 3);
+  margin: 6px 0 0;
+  font: 700 calc(var(--bb-u) * 8.4) / 0.95 var(--bb-display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+}
+
+.lockup-num {
+  padding-top: 0.04em;
+  font-size: calc(var(--bb-u) * 22);
+  line-height: 0.84;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+.bb-title {
+  font-size: calc(var(--bb-u) * 11);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.fresh-chip {
+  margin: 0;
+  border-color: rgba(255, 179, 71, 0.45);
+  background: rgba(255, 179, 71, 0.12);
+  color: var(--bb-ember-hot);
+
+  svg {
+    flex: none;
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+    animation: lin-twinkle 2.6s ease-in-out infinite;
+  }
+}
+
+.foot-note {
+  color: var(--bb-ink-2);
+  font-size: 13px;
+}
+
+// ---------------------------------------------------------------------
+// The tree: laid out in px by the component, drawn here
+// ---------------------------------------------------------------------
+
+.tree {
+  flex: 1;
+  min-height: 0;
+}
+
+.glow {
+  position: absolute;
+  width: calc(var(--d) * 3.4);
+  aspect-ratio: 1;
+  margin: calc(var(--d) * -1.7) 0 0 calc(var(--d) * -1.7);
+  animation: lin-glow-in 1.2s ease both;
+
+  // breathes on its own clock, whenever he arrives
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 122, 61, 0.34), rgba(255, 122, 61, 0.1) 42%, transparent 68%);
+    animation: lin-breathe 4.5s ease-in-out infinite alternate;
+  }
+}
+
+.branches {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.branch {
+  fill: none;
+  stroke-linecap: butt;
+  // the gap is long so that the next dash never shows at the far end
+  stroke-dasharray: 1 3;
+  stroke-dashoffset: 0;
+  animation: lin-draw 0.5s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+
+.branch--ghost {
+  stroke-linecap: round;
+  stroke-dasharray: 1 7;
+  animation-name: lin-fade;
+  animation-timing-function: ease;
+}
+
+// A bead of light that runs each branch in turn, root to tip, for ever
+.pulse {
+  fill: none;
+  stroke: #ffe2b0;
+  stroke-width: 2.6px;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 1.4;
+  stroke-dashoffset: 0.17;
+  opacity: 0;
+  filter: drop-shadow(0 0 3px var(--bb-ember-hot));
+  animation: lin-pulse 5.2s linear infinite both;
+}
+
+.node {
+  position: absolute;
+  z-index: 2;
+  width: 0;
+  height: 0;
+}
+
+.node-in {
+  position: absolute;
+  left: calc(var(--d) / -2);
+  top: calc(var(--d) / -2);
+  width: var(--d);
+  height: var(--d);
+  animation: lin-pop 0.55s var(--bb-ease-spring) both;
+}
+
+app-bb-face {
+  width: 100%;
+  box-shadow: 0 0 0 1.5px rgba(246, 242, 234, 0.26), 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+// A name, and a line under it
+.label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: max-content;
+  max-width: var(--mw);
+
+  b,
+  small {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  b {
+    font: 700 15px / 1.05 var(--bb-display);
+    letter-spacing: 0.035em;
+    text-transform: uppercase;
+  }
+
+  small {
+    color: var(--bb-ink-2);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.15;
+  }
+}
+
+.node--below .label {
+  top: calc(100% + 6px);
+  left: 50%;
+  align-items: center;
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.node--left .label {
+  top: 50%;
+  right: calc(100% + 10px);
+  align-items: flex-end;
+  text-align: right;
+  transform: translateY(-50%);
+}
+
+.node--right .label {
+  top: 50%;
+  left: calc(100% + 10px);
+  align-items: flex-start;
+  transform: translateY(-50%);
+}
+
+// The men above him: quieter the further back they go
+.node--ancestor {
+  .label b {
+    color: var(--bb-ink-2);
+  }
+
+  .label small {
+    color: var(--bb-ink-3);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+}
+
+.node--lead {
+  app-bb-face {
+    box-shadow: 0 0 0 2px var(--bb-ember), 0 0 16px rgba(255, 122, 61, 0.35);
+  }
+
+  .label b {
+    color: var(--bb-ink);
+    font-size: 17px;
+  }
+
+  .label small {
+    color: var(--bb-ember);
+  }
+}
+
+.fold,
+.origin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--bb-line);
+  border-radius: 999px;
+  background: #151a22;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+
+.fold {
+  padding: 3px 10px;
+  color: var(--bb-ink-2);
+  font: 700 13px / 1.2 var(--bb-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.origin {
+  max-width: var(--mw);
+  padding: 6px 13px;
+  border-color: rgba(255, 122, 61, 0.4);
+  color: var(--bb-ink);
+  font-size: 13px;
+  font-weight: 600;
+
+  ion-icon {
+    flex: none;
+    color: var(--bb-ember);
+    font-size: 14px;
+  }
+}
+
+// Him
+.node--me {
+  z-index: 3;
+
+  .node-in {
+    animation: lin-pop-me 0.8s var(--bb-ease-spring) both;
+  }
+
+  app-bb-face {
+    box-shadow:
+        0 0 0 3px var(--bb-ember),
+        0 0 0 8px rgba(255, 122, 61, 0.2),
+        0 0 34px var(--bb-ember-glow);
+  }
+}
+
+.me-name {
+  position: absolute;
+  top: calc(100% - 11px);
+  left: 50%;
+  max-width: var(--mw);
+  padding: 4px 12px 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--bb-ember-hot), var(--bb-ember) 60%, var(--bb-ember-deep));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  color: var(--bb-ember-ink);
+  font: 700 16px / 1.1 var(--bb-display);
+  letter-spacing: 0.05em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.burst {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--bb-ember-hot);
+  border-radius: 50%;
+  opacity: 0;
+  animation: lin-burst 1.1s var(--bb-ease-out) both;
+}
+
+// The men he brought out
+.node--recruit app-bb-face {
+  box-shadow: 0 0 0 2px rgba(255, 122, 61, 0.75), 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.node--fresh {
+  app-bb-face {
+    box-shadow: 0 0 0 2px var(--bb-ember-hot), 0 0 16px rgba(255, 179, 71, 0.65);
+  }
+
+  .label small {
+    color: var(--bb-ember-hot);
+    font-weight: 700;
+  }
+}
+
+.node--dim {
+  app-bb-face {
+    box-shadow: 0 0 0 1.5px rgba(246, 242, 234, 0.2);
+    filter: grayscale(0.85) brightness(0.62);
+  }
+
+  .label b {
+    color: var(--bb-ink-3);
+  }
+
+  .label small {
+    color: var(--bb-ink-3);
+  }
+}
+
+.node--long .label b {
+  font-size: 13px;
+  letter-spacing: 0.01em;
+}
+
+// New this year: a spark on his shoulder
+.spark {
+  position: absolute;
+  top: -12%;
+  right: -12%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44%;
+  min-width: 18px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--bb-bg);
+  box-shadow: 0 0 0 1.5px var(--bb-ember-hot), 0 0 12px rgba(255, 179, 71, 0.7);
+
+  svg {
+    width: 68%;
+    height: 68%;
+    fill: var(--bb-ember-hot);
+    animation: lin-twinkle 2.6s ease-in-out infinite;
+  }
+}
+
+.more {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed rgba(255, 122, 61, 0.6);
+  border-radius: 50%;
+  background: rgba(255, 122, 61, 0.1);
+  color: var(--bb-ember-hot);
+  font: 700 calc(var(--d) * 0.42) / 1 var(--bb-display);
+  letter-spacing: 0.01em;
+}
+
+.node--more .label small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+// The empty place below a man who hasn't brought anyone out yet
+.spot {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 179, 71, 0.3), rgba(255, 122, 61, 0.08) 62%, transparent 72%);
+  box-shadow: 0 0 26px rgba(255, 122, 61, 0.4);
+  animation: lin-wait 2.8s ease-in-out infinite alternate;
+
+  i {
+    position: absolute;
+    inset: 0;
+    border: 2px dashed rgba(255, 179, 71, 0.85);
+    border-radius: 50%;
+    animation: lin-turn 16s linear infinite;
+  }
+
+  b {
+    color: var(--bb-ember-hot);
+    font: 700 calc(var(--d) * 0.5) / 1 var(--bb-display);
+  }
+}
+
+.node--empty .label small {
+  color: var(--bb-ember);
+  font: 700 13px / 1 var(--bb-display);
+  letter-spacing: 0.18em;
+}
+
+@keyframes lin-draw {
+  from {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+
+  2% {
+    opacity: 1;
+  }
+}
+
+@keyframes lin-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes lin-pulse {
+  0% {
+    stroke-dashoffset: 0.17;
+    opacity: 0.95;
+  }
+
+  10% {
+    stroke-dashoffset: -1.02;
+    opacity: 0.95;
+  }
+
+  10.1%,
+  100% {
+    stroke-dashoffset: -1.02;
+    opacity: 0;
+  }
+}
+
+@keyframes lin-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+
+@keyframes lin-pop-me {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+
+@keyframes lin-burst {
+  from {
+    opacity: 0.9;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(2.3);
+  }
+}
+
+@keyframes lin-glow-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes lin-breathe {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.62;
+  }
+}
+
+@keyframes lin-twinkle {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+
+  50% {
+    transform: scale(0.72) rotate(45deg);
+  }
+}
+
+@keyframes lin-wait {
+  from {
+    transform: scale(0.94);
+    opacity: 0.75;
+  }
+
+  to {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+}
+
+@keyframes lin-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

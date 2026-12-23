@@ -1,0 +1,180 @@
+:host {
+  // a deeper, bluer night than the other scenes: this one is a sky
+  background: #05070c;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  background:
+      radial-gradient(90% 34% at 50% 104%, rgba(255, 122, 61, 0.16), transparent 70%),
+      radial-gradient(110% 50% at 60% 46%, rgba(52, 76, 150, 0.26), transparent 72%),
+      linear-gradient(180deg, #05070c 0%, var(--bb-night) 42%, #0a0e1a 74%, var(--bb-bg) 100%);
+  pointer-events: none;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.head,
+.foot {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+
+// "13 of 29 AOs": the number enormous, the rest stacked beside it
+.count {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--bb-u) * 2.6);
+  margin: calc(var(--bb-v) * 0.9) 0 0;
+}
+
+.count-n {
+  display: block;
+  min-width: 0.9ch;
+  font: 700 calc(var(--bb-u) * 27) / 0.8 var(--bb-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  transform-origin: 30% 70%;
+}
+
+.count-of {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0.08em;
+  font: 700 calc(var(--bb-u) * 8.6) / 0.94 var(--bb-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+
+  span:first-child {
+    color: var(--bb-ink-2);
+  }
+}
+
+.bb-title {
+  margin-top: calc(var(--bb-v) * 1.2);
+}
+
+.map {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  // edge to edge: the valley needs all the width there is
+  margin: 0 calc(var(--bb-pad) * -1);
+}
+
+.label {
+  position: absolute;
+  color: var(--bb-ink);
+  font: 600 11px / 1.1 var(--bb-display);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #05070c, 0 0 7px #05070c, 0 1px 2px #05070c;
+  opacity: 0;
+  // --shift hangs it from its left edge, its middle or its right edge
+  transform: translate(var(--shift, 0), 4px);
+  transition: opacity 0.45s ease, transform 0.45s var(--bb-ease-out);
+
+  &.on {
+    opacity: 0.9;
+    transform: translate(var(--shift, 0), 0);
+  }
+}
+
+.label--home {
+  font-size: 14px;
+  font-weight: 700;
+
+  &.on {
+    opacity: 1;
+  }
+}
+
+.label--invite {
+  color: var(--bb-ink-2);
+}
+
+.region {
+  position: absolute;
+  color: var(--bb-ice);
+  font: 700 12px / 1.1 var(--bb-display);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.2;
+  --bb-delay: 500ms;
+}
+
+.region--in {
+  opacity: 0.4;
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.bb-lede {
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.gold {
+  color: var(--bb-gold);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bb-chip {
+  min-width: 0;
+  gap: 5px;
+  padding: 5px 9px;
+  font-size: 12px;
+  background: rgba(10, 14, 26, 0.7);
+
+  b {
+    color: var(--bb-ink-3);
+    font-weight: 600;
+  }
+}
+
+.chip--off {
+  border-style: dashed;
+  color: var(--bb-ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+// in the DOM for a screen reader, not on the stage
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

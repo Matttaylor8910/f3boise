@@ -1,0 +1,37 @@
+<video
+  #video
+  class="clip"
+  [class.clip--over]="ended"
+  [src]="src"
+  playsinline
+  preload="auto"
+  (ended)="onEnded()"
+  (error)="onError()"
+  aria-label="Sheets, at a beatdown in the dark: only 40 more minutes">
+</video>
+<div class="shade" aria-hidden="true"></div>
+
+<div class="top">
+  <p class="bb-eyebrow bb-rise">One more thing, from Sheets</p>
+</div>
+
+<button class="sound bb-pop" type="button" *ngIf="muted && !ended" (click)="unmute()">
+  <ion-icon name="volume-high" aria-hidden="true"></ion-icon>
+  Tap for sound
+</button>
+
+<div class="bottom" *ngIf="!ended">
+  <h2 class="bb-title quote bb-rise" style="--i: 2">&ldquo;Only 40 more minutes.&rdquo;</h2>
+</div>
+
+<div class="bottom bottom--over" *ngIf="ended">
+  <h2 class="bb-title bb-rise">See you in<br><span class="bb-fire">the gloom.</span></h2>
+  <p class="bb-lede bb-rise" style="--i: 1">That's your {{ data.year }}. The next one starts tomorrow morning.</p>
+  <div class="actions bb-rise" style="--i: 2">
+    <button class="bb-button" type="button" *ngIf="!failed" (click)="again()">
+      <ion-icon name="refresh" aria-hidden="true"></ion-icon>
+      Again
+    </button>
+    <a class="bb-button bb-button--go" routerLink="/find">Find a workout</a>
+  </div>
+</div>

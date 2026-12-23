@@ -1,0 +1,569 @@
+// The Elements. Timeline (ms after the scene appears):
+//    450  the thermometer starts to fall
+//  ~1750  it lands on his coldest and freezes
+//   1950  the day and the AO
+//   2500  the year sweeps in, left to right          (to ~4400)
+//   4500  the flags on his coldest and warmest
+//   4900  the facts, then the closer
+
+:host {
+  // the big number: as wide as the stage allows, as tall as a small phone can spare
+  --t: min(calc(var(--bb-u) * 47), calc(var(--bb-v) * 22));
+  justify-content: space-between;
+  gap: calc(var(--bb-v) * 1.6);
+}
+
+// For the lines a short stage (under 650px: a small phone in a browser)
+// has no room for. They fold away to nothing there, measured on the stage
+// itself rather than the window.
+@mixin tall-stage-only($height) {
+  box-sizing: border-box;
+  max-height: clamp(0px, calc((var(--bb-v) - 6.5px) * 9999), #{$height});
+  overflow: hidden;
+}
+
+// ---------------------------------------------------------------------
+// The weather behind it all
+// ---------------------------------------------------------------------
+
+.sky,
+.layer,
+.glaze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sky {
+  background:
+      radial-gradient(130% 52% at 50% -6%, rgba(127, 208, 255, 0.17), transparent 64%),
+      linear-gradient(180deg, var(--bb-night) 0%, var(--bb-bg) 62%);
+}
+
+:host([data-mood='mild']) .sky {
+  background:
+      radial-gradient(130% 52% at 50% -6%, rgba(255, 122, 61, 0.15), transparent 64%),
+      linear-gradient(180deg, #14100f 0%, var(--bb-bg) 62%);
+}
+
+.layer {
+  width: 100%;
+  height: 100%;
+}
+
+// ice on the glass: a cold bloom around the edge of the stage
+.glaze {
+  opacity: 0;
+  box-shadow:
+      inset 0 0 calc(var(--bb-u) * 20) rgba(127, 208, 255, 0.2),
+      inset 0 0 calc(var(--bb-u) * 5) rgba(220, 243, 255, 0.22);
+  transition: opacity 2.4s ease;
+}
+
+:host(.frozen) .glaze {
+  opacity: 1;
+}
+
+:host([data-mood='chilly'].frozen) .glaze {
+  opacity: 0.5;
+}
+
+.top,
+.year,
+.bottom {
+  position: relative;
+  z-index: 1;
+}
+
+// ---------------------------------------------------------------------
+// The thermometer moment
+// ---------------------------------------------------------------------
+
+.head {
+  margin-top: 6px;
+  font-size: calc(var(--bb-u) * 8.6);
+
+  &--alone {
+    font-size: calc(var(--bb-u) * 12);
+    margin-bottom: 12px;
+  }
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  margin-top: calc(var(--bb-v) * 1.4);
+  // room for the thermometer on the right
+  padding-right: 58px;
+}
+
+.temp {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  // the digits sit a little left of their box in this face
+  margin-left: -0.03em;
+  color: var(--bb-ember);
+  font: 700 var(--t) / 0.8 var(--bb-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  transform-origin: 40% 70%;
+  will-change: transform;
+}
+
+.temp-deg {
+  margin-left: 0.02em;
+  font-size: 0.62em;
+  line-height: 1;
+}
+
+:host(.landed) .temp {
+  animation: el-thunk 0.75s var(--bb-ease-spring) both;
+}
+
+// Frozen: rime on the tops of the digits, ice below
+:host(.frozen) .temp {
+  filter: drop-shadow(0 0 calc(var(--bb-u) * 5) rgba(127, 208, 255, 0.42));
+}
+
+:host(.frozen) .temp-num,
+:host(.frozen) .temp-deg {
+  color: transparent;
+  background: linear-gradient(180deg, #fff 14%, #dcf3ff 30%, var(--bb-ice) 58%, #3f9fe6 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+// little glints off the ice
+.glint {
+  position: absolute;
+  width: calc(var(--t) * 0.11);
+  aspect-ratio: 1;
+  background: #fff;
+  clip-path: polygon(50% 0, 55% 45%, 100% 50%, 55% 55%, 50% 100%, 45% 55%, 0 50%, 45% 45%);
+  opacity: 0;
+  pointer-events: none;
+
+  &--a {
+    left: 3%;
+    top: 4%;
+  }
+
+  &--b {
+    left: 52%;
+    top: 34%;
+    width: calc(var(--t) * 0.075);
+  }
+
+  &--c {
+    left: 28%;
+    top: 66%;
+    width: calc(var(--t) * 0.06);
+  }
+}
+
+:host(.frozen) .glint {
+  animation: el-glint 2.8s 0.3s ease-in-out infinite;
+
+  &--b {
+    animation-delay: 1.2s;
+  }
+
+  &--c {
+    animation-delay: 2.1s;
+  }
+}
+
+.temp-cap {
+  // tucked under the degree sign
+  margin: 0 0 calc(var(--t) * 0.09) calc(var(--t) * -0.18);
+  color: var(--bb-ink-3);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.8s 0.3s ease;
+}
+
+:host(.landed) .temp-cap {
+  opacity: 1;
+}
+
+// breath
+.fog {
+  position: absolute;
+  left: 30%;
+  bottom: 8%;
+  width: calc(var(--bb-u) * 34);
+  aspect-ratio: 1.5;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(220, 243, 255, 0.2), rgba(220, 243, 255, 0.07) 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+:host(.frozen) .fog {
+  animation: el-breath 7s 0.5s ease-out infinite;
+
+  &--b {
+    left: 8%;
+    bottom: 24%;
+    animation-delay: 2.9s;
+    animation-duration: 8s;
+  }
+
+  &--c {
+    left: 44%;
+    bottom: 30%;
+    animation-delay: 5.2s;
+    animation-duration: 9s;
+  }
+}
+
+.thermo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 28px;
+  animation: bb-fade 0.6s ease both;
+}
+
+.thermo-tube {
+  position: relative;
+  flex: 1;
+  width: 12px;
+  overflow: hidden;
+  border-radius: 6px 6px 0 0;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.thermo-fill {
+  position: absolute;
+  inset: 3px 3px 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--bb-ember);
+  transform: scaleY(0.9);
+  transform-origin: 50% 100%;
+  will-change: transform;
+}
+
+.thermo-bulb {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--bb-ember);
+  color: var(--bb-ember);
+  box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.16),
+      0 0 18px -2px currentColor,
+      inset 5px -5px 8px rgba(0, 0, 0, 0.22);
+}
+
+// the marks up the side, and where freezing is
+.thermo-scale {
+  position: absolute;
+  top: 0;
+  right: 24px;
+  bottom: 23px;
+  width: 7px;
+  background: repeating-linear-gradient(to top, rgba(246, 242, 234, 0.3) 0 1px, transparent 1px 12.5%);
+}
+
+.thermo-freeze {
+  position: absolute;
+  right: 0;
+  padding-right: 11px;
+  color: var(--bb-ice);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(50%);
+
+  &::after {
+    content: '';
+    position: absolute;
+    right: -3px;
+    top: 50%;
+    width: 11px;
+    height: 1.5px;
+    background: var(--bb-ice);
+  }
+}
+
+.when {
+  margin-top: calc(var(--bb-v) * 1.6);
+  --bb-delay: 1950ms;
+}
+
+.when-day {
+  margin: 0;
+  font: 700 calc(var(--bb-u) * 6) / 1.04 var(--bb-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+// "at Bleach" goes to the next line whole, when it has to go
+.when-where {
+  display: inline-block;
+}
+
+.when-at {
+  color: var(--bb-ink-3);
+}
+
+.when-title {
+  @include tall-stage-only(26px);
+  margin: 0;
+  padding-top: 5px;
+  color: var(--bb-ink-2);
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// ---------------------------------------------------------------------
+// The year in stripes
+// ---------------------------------------------------------------------
+
+.year {
+  // takes whatever height the phone has to spare
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin: 0;
+  --bb-delay: 2500ms;
+
+  &--early {
+    --bb-delay: 500ms;
+  }
+}
+
+.year-chart {
+  position: relative;
+  // 30px of it is the row the flags sit in (PIN_ROW in the scene)
+  flex: 1 1 calc(var(--bb-v) * 10 + 30px);
+  min-height: calc(var(--bb-v) * 8 + 30px);
+  max-height: calc(var(--bb-v) * 17 + 30px);
+  // edge to edge
+  margin: 0 calc(var(--bb-pad) * -1);
+}
+
+.stripes {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.pin {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  --bb-delay: 4500ms;
+}
+
+.year--early .pin {
+  --bb-delay: 2500ms;
+}
+
+.pin-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font: 700 17px / 20px var(--bb-display);
+  letter-spacing: 0.02em;
+
+  ion-icon {
+    font-size: 12px;
+  }
+}
+
+.pin--cold {
+  color: var(--bb-ice);
+}
+
+.pin--warm {
+  color: var(--bb-ember-hot);
+}
+
+.months {
+  display: flex;
+  margin: 5px calc(var(--bb-pad) * -1) 0;
+
+  span {
+    flex: 1 0 0;
+    padding-left: 3px;
+    border-left: 1px solid var(--bb-line);
+    color: var(--bb-ink-3);
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+}
+
+.year figcaption {
+  margin-top: 8px;
+  --i: 3;
+
+  b {
+    display: block;
+    color: var(--bb-ink-2);
+    font-weight: 600;
+  }
+}
+
+.cap-what {
+  @include tall-stage-only(40px);
+  display: block;
+}
+
+// ---------------------------------------------------------------------
+// The facts and the closer
+// ---------------------------------------------------------------------
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--bb-v) * 1.8);
+  --bb-delay: 4900ms;
+
+  &--early {
+    --bb-delay: 2900ms;
+  }
+}
+
+.facts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &--few {
+    grid-auto-columns: minmax(0, 30%);
+    gap: 20px;
+  }
+}
+
+.fact {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--bb-ice);
+}
+
+.fact--ember {
+  color: var(--bb-ember-hot);
+}
+
+.fact-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  ion-icon {
+    flex: none;
+    font-size: calc(var(--bb-u) * 4.6);
+    opacity: 0.9;
+  }
+
+  b {
+    color: var(--bb-ink);
+    font: 700 calc(var(--bb-u) * 9) / 1 var(--bb-display);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.fact-label {
+  margin-top: 3px;
+  color: var(--bb-ink-2);
+  font-size: clamp(9px, calc(var(--bb-u) * 2.7), 11px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.fact-sub {
+  @include tall-stage-only(32px);
+  color: var(--bb-ink-3);
+  font-size: clamp(9px, calc(var(--bb-u) * 2.7), 11px);
+  line-height: 1.35;
+}
+
+.closer {
+  --i: 6;
+  // sized off the stage so it breaks the same way on every phone
+  font-size: clamp(13px, calc(var(--bb-u) * 3.85), 17px);
+}
+
+// the punchline stays in one piece
+.punch {
+  display: inline-block;
+  color: var(--bb-ink);
+  font-weight: 700;
+}
+
+:host([data-mood='frozen']) .punch,
+:host([data-mood='chilly']) .punch {
+  color: var(--bb-ice);
+}
+
+// ---------------------------------------------------------------------
+
+@keyframes el-thunk {
+  0% {
+    transform: scale(1.14);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes el-glint {
+  0%,
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+
+  30% {
+    opacity: 0.95;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes el-breath {
+  0% {
+    opacity: 0;
+    transform: translate(-10%, 10%) scale(0.5);
+  }
+
+  22% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(26%, -70%) scale(1.7);
+  }
+}

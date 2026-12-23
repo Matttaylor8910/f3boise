@@ -1,0 +1,89 @@
+:host {
+  justify-content: space-between;
+  background: #000;
+}
+
+.clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #000;
+  transition: filter 0.8s ease;
+
+  // the goodbye goes over his last frame
+  &--over {
+    filter: brightness(0.38) saturate(0.8);
+  }
+}
+
+// keeps the words readable over whatever the video is doing
+.shade {
+  position: absolute;
+  inset: 0;
+  background:
+      linear-gradient(180deg, rgba(5, 7, 10, 0.7) 0%, transparent 22%),
+      linear-gradient(0deg, rgba(5, 7, 10, 0.88) 0%, transparent 42%);
+  pointer-events: none;
+}
+
+.top,
+.bottom,
+.sound {
+  position: relative;
+  z-index: 1;
+}
+
+.sound {
+  align-self: center;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 1px solid var(--bb-line);
+  border-radius: 999px;
+  background: rgba(5, 7, 10, 0.72);
+  color: var(--bb-ink);
+  font: 700 18px/1 var(--bb-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  ion-icon {
+    color: var(--bb-ember);
+    font-size: 20px;
+  }
+}
+
+.quote {
+  font-size: calc(var(--bb-u) * 13);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.8);
+}
+
+.bottom--over {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+
+  .bb-title {
+    font-size: calc(var(--bb-u) * 17);
+    line-height: 0.88;
+  }
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+
+  .bb-button {
+    flex: 1;
+    min-width: 0;
+    font-size: 19px;
+  }
+
+  button.bb-button {
+    flex: 0 0 auto;
+  }
+}

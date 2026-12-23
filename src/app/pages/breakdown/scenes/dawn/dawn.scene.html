@@ -1,0 +1,57 @@
+<!-- The sky: night, its stars, the daylight above the horizon, and his year -->
+<div class="sky" aria-hidden="true">
+  <div class="night"></div>
+  <div class="starfield">
+    <span class="stars"></span>
+    <span class="stars"></span>
+    <span class="stars"></span>
+  </div>
+  <canvas class="day" #day></canvas>
+  <canvas class="marks" #marks></canvas>
+</div>
+
+<header class="head">
+  <p class="bb-eyebrow bb-rise">Before the sun</p>
+  <h2 class="bb-title title bb-rise" style="--i: 1">{{ title }}</h2>
+</header>
+
+<div class="plot" role="img" [attr.aria-label]="chartSpoken">
+  <div class="hour" *ngFor="let hour of hours" [style.top.%]="hour.top">
+    <span>{{ hour.label }}</span>
+  </div>
+  <div class="plot-data" #plot>
+    <span class="month" *ngFor="let month of months" [style.left.%]="month.left">{{ month.label }}</span>
+    <span class="change" *ngFor="let change of changes" [style.left.%]="change.left">{{ change.label }}</span>
+    <span class="tag tag--day" *ngIf="dayTag as tag" [style.left.%]="tag.left" [style.top.%]="tag.top">daylight</span>
+    <span class="tag tag--gloom" *ngIf="gloomTag as tag" [style.left.%]="tag.left" [style.top.%]="tag.top">the<br>gloom</span>
+    <span class="star-tag" *ngIf="starTag as tag" [class.star-tag--flip]="tag.flip"
+        [style.left.%]="tag.left" [style.top.%]="tag.top">{{ tag.label }}</span>
+  </div>
+</div>
+
+<div class="below">
+  <p class="headline bb-rise">
+    <span class="sr">{{ headlineSpoken }}</span>
+    <span class="headline-num bb-fire" #num aria-hidden="true" [style.min-width.ch]="headlineDigits">{{ headline.value }}</span>
+    <span class="headline-text" aria-hidden="true">
+      <span class="headline-unit">{{ headline.unit }}</span>
+      <span class="headline-caption">{{ headline.caption }}</span>
+    </span>
+  </p>
+
+  <ul class="facts">
+    <li class="bb-rise" *ngFor="let fact of facts" [style.--bb-delay]="fact.delay + 'ms'" [ngSwitch]="fact.icon">
+      <svg class="icon icon--sun" *ngSwitchCase="'sun'" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4.4"/>
+        <path d="M12 1.8v3.4M12 18.8v3.4M1.8 12h3.4M18.8 12h3.4M4.8 4.8l2.4 2.4M16.8 16.8l2.4 2.4M4.8 19.2l2.4-2.4M16.8 7.2l2.4-2.4"/>
+      </svg>
+      <svg class="icon icon--star" *ngSwitchCase="'star'" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 1.5c.9 6.2 4.3 9.6 10.5 10.5-6.2.9-9.6 4.3-10.5 10.5-.9-6.2-4.3-9.6-10.5-10.5 6.2-.9 9.6-4.3 10.5-10.5Z"/>
+      </svg>
+      <ion-icon class="icon icon--clock" *ngSwitchCase="'clock'" name="alarm-outline" aria-hidden="true"></ion-icon>
+      <span>{{ fact.pre }}<b>{{ fact.strong }}</b>{{ fact.post }}</span>
+    </li>
+  </ul>
+
+  <p class="bb-note tease bb-fade" *ngIf="tease">{{ tease }}</p>
+</div>

@@ -1,0 +1,592 @@
+// Home base: his AOs race through the year, and the one he posted at most
+// gets the flag.
+
+:host {
+  // the AO that wins, set from the data
+  --home: var(--bb-ember);
+  // room to the right of the bars for the running count
+  --gutter: 46px;
+  --row-max: 84px;
+  --name-size: clamp(13px, calc(var(--bb-v) * 2.3), 20px);
+  --bar-h: clamp(10px, calc(var(--bb-v) * 3.6 - 8px), 23px);
+  --bar-r: 999px;
+  gap: calc(var(--bb-v) * 1.4);
+}
+
+// The room warms to the winner's colour
+.glow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+      radial-gradient(95% 42% at 28% 30%, var(--home), transparent 72%);
+  opacity: 0.05;
+  transition: opacity 1.6s ease;
+}
+
+.sparks {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.head {
+  position: relative;
+  z-index: 1;
+  flex: none;
+
+  .bb-note {
+    margin-top: 6px;
+  }
+}
+
+// ---------------------------------------------------------------------
+// The race
+// ---------------------------------------------------------------------
+
+.hero {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+}
+
+.race {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-height: calc(var(--n) * var(--row-max));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Every row sits at the top and is moved to its place: a row's own height
+// is one place, so its rank is all it needs to know.
+.ao {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  height: calc(100% / var(--n));
+  opacity: 0;
+  transform: translateY(calc(var(--rank, 0) * 100%));
+  transition: transform 0.5s var(--bb-ease-out), opacity 0.2s ease;
+  will-change: transform;
+
+  &.is-in {
+    opacity: 1;
+  }
+
+  &.is-up {
+    z-index: 2;
+  }
+}
+
+.ao-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--bar-h) * 0.3);
+  height: 100%;
+  transform-origin: 0 50%;
+  transition: opacity 0.9s ease;
+}
+
+.ao-name {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: calc(100% - var(--gutter) - 4px);
+  color: var(--bb-ink-2);
+  font: 700 var(--name-size) / 1.05 var(--bb-display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+
+  > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.race:not(.race--solo) .ao.is-lead .ao-name {
+  color: var(--bb-ink);
+}
+
+.crown {
+  flex: none;
+  width: 1.05em;
+  height: 1.05em;
+  margin-top: -0.12em;
+  fill: var(--bb-gold);
+  opacity: 0;
+  transform-origin: 50% 80%;
+}
+
+.ao-lane {
+  position: relative;
+  height: var(--bar-h);
+  margin-right: var(--gutter);
+}
+
+.ao-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--bar-r);
+  box-shadow: 0 0 22px 2px var(--c);
+  opacity: 0;
+}
+
+.ao-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--bar-r);
+  background: rgba(255, 255, 255, 0.05);
+
+  // the light that runs down the winner's bar
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+    opacity: 0;
+    transform: translateX(-110%);
+  }
+}
+
+// The bar is as long as the whole track and slides in from the left, so
+// it only ever moves and its round end never stretches.
+.ao-bar,
+.ao-tip {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc((var(--f, 0) - 1) * 100%));
+  will-change: transform;
+}
+
+.ao-bar {
+  border-radius: var(--bar-r);
+  background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0) 50%),
+      linear-gradient(90deg, rgba(7, 9, 13, 0.45), rgba(7, 9, 13, 0) 80%),
+      var(--c);
+}
+
+.ao-tip {
+  pointer-events: none;
+}
+
+.ao-count {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  margin-left: 8px;
+  color: var(--bb-ink);
+  font: 700 calc(var(--name-size) * 1.12) / 1 var(--bb-display);
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+// The shovel flag, waiting above the end of the winner's bar
+.flag {
+  position: absolute;
+  z-index: 3;
+  right: calc(10px - var(--name-size) * 1.58);
+  bottom: 18%;
+  height: calc(var(--name-size) * 2.7);
+  aspect-ratio: 36 / 48;
+  overflow: visible;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: 22% 100%;
+}
+
+.flag-cloth {
+  transform-box: fill-box;
+  transform-origin: 0 50%;
+}
+
+.flag-shaft {
+  stroke: #e9dfcd;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+}
+
+.flag-grip {
+  fill: none;
+  stroke: #e9dfcd;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+.flag-blade {
+  fill: var(--bb-silver);
+}
+
+.flag-stripe {
+  fill: none;
+  stroke: rgba(27, 13, 4, 0.4);
+  stroke-width: 1.6;
+}
+
+// A few rows get to be bigger
+.race--few {
+  --row-max: 112px;
+  --gutter: 54px;
+  --name-size: clamp(16px, calc(var(--bb-v) * 3), 26px);
+  --bar-h: clamp(14px, calc(var(--bb-v) * 3.4), 30px);
+}
+
+// One AO: no race, one big bar charging up
+.race--solo {
+  --row-max: 240px;
+  --gutter: calc(var(--bb-u) * 17);
+  --name-size: calc(var(--bb-u) * 12);
+  --bar-h: calc(var(--bb-u) * 14);
+  --bar-r: calc(var(--bb-u) * 2.6);
+
+  .ao-body {
+    gap: calc(var(--bb-u) * 3.5);
+  }
+
+  .ao-name {
+    max-width: calc(100% - var(--bb-u) * 20);
+    color: var(--c);
+    line-height: 0.92;
+    letter-spacing: 0.005em;
+
+    > span {
+      white-space: normal;
+      text-wrap: balance;
+    }
+  }
+
+  .ao-name--long {
+    font-size: calc(var(--bb-u) * 9);
+  }
+
+  // a charging bar keeps its number at the end, not riding the tip
+  .ao-tip {
+    transform: none;
+  }
+
+  .ao-track {
+    background: rgba(255, 255, 255, 0.045);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+  }
+
+  .ao-count {
+    margin-left: calc(var(--bb-u) * 3);
+    font-size: calc(var(--bb-u) * 13);
+  }
+
+  .flag {
+    right: calc(var(--bb-u) * -12.5);
+    bottom: 55%;
+    height: calc(var(--bb-u) * 27);
+  }
+}
+
+// One cell per post, like a battery
+.cells {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% + 4px);
+  background: repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(100% / var(--cells) - 4px),
+      var(--bb-bg) calc(100% / var(--cells) - 4px),
+      var(--bb-bg) calc(100% / var(--cells)));
+}
+
+// ---------------------------------------------------------------------
+// Under the race: the calendar while it runs, then the verdict
+// ---------------------------------------------------------------------
+
+.foot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: calc(var(--bb-u) * 22);
+  margin-top: calc(var(--bb-v) * 1);
+}
+
+.ticker {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  transition: opacity 0.4s ease, transform 0.5s ease;
+}
+
+.ticker-in {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.ticker-year {
+  color: var(--bb-ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  // the tracking leaves a gap after the last figure
+  margin-right: -0.3em;
+}
+
+.ticker-month {
+  display: block;
+  margin-right: -0.02em;
+  color: rgba(246, 242, 234, 0.15);
+  font: 700 calc(var(--bb-u) * 17.5) / 0.86 var(--bb-display);
+  letter-spacing: 0.005em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.payoff {
+  > * {
+    opacity: 0;
+    transform: translateY(22px);
+    transition: opacity 0.7s ease, transform 0.9s var(--bb-ease-out);
+    transition-delay: calc(320ms + var(--i, 0) * 120ms);
+  }
+}
+
+.title {
+  margin: 0;
+
+  &--long {
+    font-size: calc(var(--bb-u) * 10.2);
+  }
+
+  &--xl {
+    font-size: calc(var(--bb-u) * 8.6);
+  }
+}
+
+.home-name {
+  color: var(--home);
+}
+
+.lede {
+  margin-top: calc(var(--bb-v) * 1.2);
+  max-width: 34ch;
+}
+
+.stats {
+  display: flex;
+  gap: calc(var(--bb-u) * 7);
+  margin-top: calc(var(--bb-v) * 1.9);
+
+  // three of them have to sit on one line of a small phone
+  .bb-stat span {
+    font-size: clamp(9px, calc(var(--bb-u) * 3.05), 12px);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: calc(var(--bb-v) * 1.7) 0 0;
+  color: var(--bb-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  ion-icon {
+    color: var(--home);
+    font-size: 14px;
+  }
+}
+
+// ---------------------------------------------------------------------
+// The race is run
+// ---------------------------------------------------------------------
+
+:host(.is-done) {
+  .glow {
+    opacity: 0.17;
+  }
+
+  .ao:not(.ao--home) .ao-body {
+    opacity: 0.6;
+  }
+
+  .ao--home {
+    .ao-name {
+      color: var(--bb-ink);
+    }
+
+    .ao-bar {
+      animation: bb-home-flare 1s ease-out both;
+    }
+
+    .ao-track::after {
+      animation: bb-home-shine 0.9s 0.05s ease-out both;
+    }
+
+    .ao-halo {
+      animation:
+          bb-home-halo 0.9s ease-out both,
+          bb-home-breathe 3.4s 0.9s ease-in-out infinite alternate;
+    }
+  }
+
+  .race--solo .ao-name {
+    color: var(--c);
+  }
+
+  .crown {
+    animation: bb-home-crown 0.6s 0.25s var(--bb-ease-spring) both;
+  }
+
+  .flag {
+    animation: bb-home-plant 0.7s 0.1s both;
+  }
+
+  .flag-cloth {
+    animation: bb-home-wave 2.6s 0.8s ease-in-out infinite alternate;
+  }
+
+  .ticker {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  .payoff > * {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bb-home-flare {
+  0% {
+    filter: brightness(1);
+  }
+
+  25% {
+    filter: brightness(1.9) saturate(1.2);
+  }
+
+  100% {
+    filter: brightness(1.12);
+  }
+}
+
+@keyframes bb-home-shine {
+  0% {
+    opacity: 1;
+    transform: translateX(-110%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateX(270%);
+  }
+}
+
+@keyframes bb-home-halo {
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0.55;
+  }
+}
+
+@keyframes bb-home-breathe {
+  from {
+    opacity: 0.55;
+  }
+
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes bb-home-crown {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// Down out of the sky, into the bar, and a wobble while it settles
+@keyframes bb-home-plant {
+  0% {
+    opacity: 0;
+    transform: translateY(-130%) rotate(-18deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+
+  45% {
+    opacity: 1;
+    transform: translateY(6%) rotate(7deg) scaleY(0.92);
+    animation-timing-function: ease-out;
+  }
+
+  65% {
+    transform: translateY(0) rotate(-5deg);
+  }
+
+  82% {
+    transform: rotate(2.5deg);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bb-home-wave {
+  from {
+    transform: skewY(-3deg) scaleX(1);
+  }
+
+  to {
+    transform: skewY(4deg) scaleX(0.94);
+  }
+}
+
+// A very short stage: the small print makes room for the race
+:host(.is-tight) .head .bb-note,
+:host(.is-tighter) .meta {
+  display: none;
+}

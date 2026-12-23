@@ -1,0 +1,68 @@
+<!-- His months, as the foothills before dawn -->
+<section class="range" #range>
+  <div class="sky" aria-hidden="true"><span class="stars"></span><span class="meteor"></span></div>
+  <div class="glow" #glow aria-hidden="true"></div>
+  <canvas #canvas role="img" [attr.aria-label]="ridgeLabel"></canvas>
+
+  <header class="head" #head>
+    <p class="bb-eyebrow bb-rise">Your rhythm</p>
+    <h2 class="bb-title bb-rise" style="--bb-delay: 2300ms" *ngIf="!sparse">
+      <span class="bb-fire">{{ bestMonth }}</span> was your summit.
+    </h2>
+    <h2 class="bb-title bb-rise" style="--bb-delay: 2300ms" *ngIf="sparse">
+      One peak <span class="bb-fire">on the map.</span>
+    </h2>
+    <p class="bb-lede bb-rise" style="--bb-delay: 2700ms">{{ lede }}</p>
+  </header>
+
+  <!-- The shovel flag, planted where he peaked -->
+  <div class="summit" #summit>
+    <p class="tag" #tag>{{ bestMonth }}: <span>{{ bestMonthPosts }}</span></p>
+    <div class="flag" #flag aria-hidden="true">
+      <svg viewBox="0 0 30 46">
+        <defs>
+          <linearGradient id="rl-cloth" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#ffb347"/>
+            <stop offset="0.55" stop-color="#ff7a3d"/>
+            <stop offset="1" stop-color="#d9481c"/>
+          </linearGradient>
+        </defs>
+        <!-- the shovel's handle, its grip on top -->
+        <path d="M4 5.5V46" stroke="#f6f2ea" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="1.1" y="0.9" width="5.8" height="4.6" rx="1.6" fill="none" stroke="#f6f2ea" stroke-width="1.5"/>
+        <path class="flag-cloth" fill="url(#rl-cloth)"
+            d="M5 8.5c4-2.4 7.4 1.6 11.6 0 4-1.5 7.4-2.6 11.4-.6v12.6c-4-2-7.4-.9-11.4.6-4.2 1.6-7.6-2.4-11.6 0z"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- The ground they stand on, and his week standing in it -->
+<section class="land">
+  <ol class="months" aria-hidden="true">
+    <li *ngFor="let month of months; let i = index" [style.--i]="i"
+        [class.is-best]="month.best" [class.is-flat]="month.flat"
+        [class.is-future]="month.future">{{ month.initial }}</li>
+  </ol>
+
+  <div class="week">
+    <h3 class="week-title bb-rise" style="--bb-delay: 3900ms">{{ weekBefore }}<span class="bb-accent">{{ weekDay }}</span>{{ weekAfter }}</h3>
+    <p class="week-sub bb-rise" style="--bb-delay: 4100ms">{{ weekSub }}</p>
+
+    <ol class="eq">
+      <li *ngFor="let bar of bars; let i = index" [class.is-best]="bar.best"
+          [class.is-zero]="bar.posts === 0" [style.--i]="i" [style.--f]="bar.fill"
+          [style.--a]="bar.jumps[0]" [style.--b]="bar.jumps[1]"
+          [style.--c]="bar.jumps[2]" [style.--d]="bar.jumps[3]">
+        <span class="col" aria-hidden="true">
+          <span class="halo" *ngIf="bar.best"></span>
+          <span class="track" *ngIf="bar.posts > 0"><span class="bar"></span></span>
+          <span class="stub" *ngIf="bar.posts === 0"></span>
+          <span class="count" *ngIf="bar.posts > 0">{{ bar.posts }}</span>
+        </span>
+        <span class="day" aria-hidden="true">{{ bar.label }}</span>
+        <span class="sr">{{ bar.spoken }}</span>
+      </li>
+    </ol>
+  </div>
+</section>

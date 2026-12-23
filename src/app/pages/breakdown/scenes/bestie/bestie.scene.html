@@ -1,0 +1,118 @@
+<div class="bg" [class.is-warm]="open" aria-hidden="true"></div>
+
+<ng-container *ngIf="bestie as man">
+  <!-- The guess: three faces, dealt like cards -->
+  <section class="phase guess" *ngIf="showGuess"
+      [class.is-leaving]="leaving" [class.is-answered]="picked !== null">
+    <p class="bb-eyebrow bb-rise">Pop quiz</p>
+    <h2 class="bb-title bb-rise" style="--i: 1">Who did you post with <span class="bb-fire">most?</span></h2>
+
+    <div class="deal">
+      <button type="button" class="pick" *ngFor="let mate of cards; let i = index"
+          [disabled]="picked !== null"
+          [class.is-right]="lit && i === rightIndex"
+          [class.is-spin]="verdict === 'right' && i === rightIndex"
+          [class.is-wrong]="verdict === 'wrong' && i === picked"
+          [class.is-out]="lit && i !== rightIndex && i !== picked"
+          (click)="pick(i)">
+        <span class="pick-card">
+          <span class="pick-face" #cardFace>
+            <app-bb-face [person]="mate" [large]="true"></app-bb-face>
+          </span>
+          <span class="pick-name" [style.font-size]="cardNameSizes[i]">{{ mate.displayName }}</span>
+        </span>
+        <span class="pick-badge" aria-hidden="true"><ion-icon name="checkmark-sharp"></ion-icon></span>
+      </button>
+    </div>
+
+    <p class="verdict" aria-live="polite">
+      <span class="verdict-hint" *ngIf="!verdict">
+        <ion-icon name="finger-print" aria-hidden="true"></ion-icon>
+        Tap your guess
+      </span>
+      <span class="verdict-line bb-pop" *ngIf="verdict === 'right'">You know <span class="bb-fire">your people.</span></span>
+      <ng-container *ngIf="verdict === 'wrong'">
+        <span class="verdict-line bb-pop" *ngIf="!lit">Close. Not him.</span>
+        <span class="verdict-line bb-pop" *ngIf="lit">It's <span class="bb-fire">{{ man.displayName }}.</span></span>
+      </ng-container>
+    </p>
+  </section>
+
+  <!-- The reveal -->
+  <section class="phase reveal" *ngIf="phase === 'reveal'" [class.is-open]="open" [class.is-fly]="!popIn">
+    <p class="bb-eyebrow bb-fade">{{ open ? 'Your bestie' : 'You posted with him most' }}</p>
+
+    <div class="reveal-body">
+      <div class="who">
+        <div class="hero" [class.is-drum]="drum" [class.is-pop]="popIn && open">
+          <span class="hero-rays late" aria-hidden="true"><i></i></span>
+          <div class="hero-face" #heroFace>
+            <app-bb-face [person]="man" [large]="true"></app-bb-face>
+          </div>
+          <svg class="hero-ring" viewBox="0 0 100 100" aria-hidden="true">
+            <defs>
+              <linearGradient id="bbBestieRing" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffb347"></stop>
+                <stop offset="0.5" stop-color="#ff7a3d"></stop>
+                <stop offset="1" stop-color="#f2c14e"></stop>
+              </linearGradient>
+            </defs>
+            <circle class="hero-ring-track" cx="50" cy="50" r="47" pathLength="100"></circle>
+            <circle class="hero-ring-draw" cx="50" cy="50" r="47" pathLength="100" stroke="url(#bbBestieRing)"></circle>
+          </svg>
+          <span class="hero-coin" *ngIf="drum" aria-hidden="true"><span class="bb-fire">?</span></span>
+          <span class="hero-medal late bb-pop" style="--bb-delay: calc(1500ms + var(--lag))" aria-hidden="true"><small>#</small>1</span>
+        </div>
+        <h2 class="bb-title name late bb-rise" [ngClass]="nameSize" style="--bb-delay: calc(350ms + var(--lag))">{{ man.displayName }}</h2>
+        <p class="bb-lede teaser bb-rise" style="--bb-delay: calc(250ms + var(--lag))" *ngIf="drum">One man stood beside you more than any other.</p>
+      </div>
+
+      <div class="told">
+        <div class="tally late bb-rise" style="--bb-delay: calc(600ms + var(--lag))">
+          <span class="bb-num bb-fire tally-num" #num>{{ man.together }}</span>
+          <span class="tally-label">Beatdowns <span>together</span></span>
+        </div>
+        <p class="bb-lede share late bb-rise" style="--bb-delay: calc(950ms + var(--lag))">
+          <ng-container *ngIf="shareLine">That's <b>{{ shareLine }}</b> of your posts.</ng-container>
+          <ng-container *ngIf="!shareLine">That's <b>every one</b> of your posts.</ng-container>
+        </p>
+      </div>
+
+      <div class="year-block">
+        <div class="year late bb-fade" style="--bb-delay: calc(1250ms + var(--lag))" [class.is-sparse]="ticks.length <= 12"
+            role="img" [attr.aria-label]="stripLabel">
+          <div class="year-track">
+            <div class="year-ticks">
+              <span class="year-tick" *ngFor="let tick of ticks" [class.is-first]="tick.first"
+                  [style.left.%]="tick.left" [style.animation-delay.ms]="tick.delay"></span>
+            </div>
+          </div>
+          <div class="year-months" aria-hidden="true">
+            <span *ngFor="let month of months" [style.width.%]="month.width">{{ month.initial }}</span>
+          </div>
+        </div>
+        <p class="story late bb-rise" style="--bb-delay: calc(2000ms + var(--lag))">
+          <i aria-hidden="true"></i>{{ storyLead }} <b>{{ firstDate }}.</b>
+          <span class="story-tail">{{ storyTail }}</span>
+        </p>
+      </div>
+
+      <div class="corner late bb-rise" style="--bb-delay: calc(2500ms + var(--lag))" *ngIf="runners.length">
+        <p class="corner-label">Also in your corner</p>
+        <ul class="corner-row">
+          <li class="bb-card" *ngFor="let mate of runners; let i = index">
+            <app-bb-face [person]="mate"></app-bb-face>
+            <span class="corner-who">
+              <b [style.font-size]="runnerNameSizes[i]">{{ mate.displayName }}</b>
+              <span>{{ mate.together }} together</span>
+            </span>
+          </li>
+        </ul>
+      </div>
+
+      <p class="closing late bb-fade" style="--bb-delay: calc(3200ms + var(--lag))">Iron sharpens iron.</p>
+    </div>
+  </section>
+</ng-container>
+
+<canvas class="confetti" #confetti aria-hidden="true"></canvas>

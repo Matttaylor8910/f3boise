@@ -1,0 +1,98 @@
+<div class="sky" aria-hidden="true"></div>
+<canvas #sky class="stars" aria-hidden="true"></canvas>
+
+<header class="head">
+  <p class="bb-eyebrow bb-fade">Where you roamed</p>
+  <p class="count bb-rise" *ngIf="showCount">
+    <span class="sr">{{ aosCount }} of {{ totalAos }} AOs</span>
+    <span #count class="count-n bb-fire" aria-hidden="true">{{ aosCount }}</span>
+    <span class="count-of" aria-hidden="true">
+      <span>of {{ totalAos }}</span>
+      <span>AOs</span>
+    </span>
+  </p>
+  <h2 class="bb-title bb-rise" *ngIf="!showCount">{{ title }}</h2>
+</header>
+
+<div #map class="map">
+  <span
+    *ngFor="let mark of regionMarks; trackBy: trackLabel"
+    class="region bb-fade"
+    [class.region--in]="mark.visited"
+    [style.left.px]="mark.x"
+    [style.top.px]="mark.y"
+    aria-hidden="true"
+    >{{ mark.label }}</span
+  >
+  <span
+    *ngFor="let label of labels; trackBy: trackKey"
+    class="label"
+    [class.label--home]="label.home"
+    [class.label--invite]="label.invite"
+    [style.left.px]="label.x"
+    [style.top.px]="label.y"
+    [style.--shift]="label.shift"
+    [style.color]="label.color"
+    [attr.data-key]="label.key"
+    aria-hidden="true"
+    >{{ label.name }}</span
+  >
+</div>
+<p class="sr">{{ inWords }}</p>
+
+<footer class="foot" [style.--bb-delay]="factsDelay">
+  <ng-container *ngIf="!solo">
+    <p class="bb-lede bb-rise">
+      <b [class.gold]="allFour">{{ regionLine }}</b>
+      <ng-container *ngIf="spanMiles">
+        &ngsp;<b>{{ spanMiles }} miles</b> between your two farthest flags.
+      </ng-container>
+      <ng-container *ngIf="leftToFind > 0">
+        &ngsp;Only <b>{{ leftToFind }}</b> left to find.
+      </ng-container>
+      <ng-container *ngIf="leftToFind === 0">
+        &ngsp;That's <b>every AO</b> in the valley.
+      </ng-container>
+    </p>
+    <div class="chips">
+      <span
+        *ngFor="let region of regions; index as i"
+        class="bb-chip bb-pop"
+        [style.--i]="i + 2"
+        >{{ region.label }} <b>&times;{{ region.posts }}</b></span
+      >
+      <span
+        *ngIf="offMap"
+        class="bb-chip bb-pop chip--off"
+        [style.--i]="regions.length + 2"
+        >{{ offMap }}</span
+      >
+    </div>
+  </ng-container>
+
+  <ng-container *ngIf="solo">
+    <p class="bb-lede bb-rise">
+      {{ soloLead }}
+      <ng-container *ngIf="soloHome">
+        &ngsp;<b [style.color]="soloHomeColor">{{ soloHome }}</b
+        >. {{ soloTail }}
+      </ng-container>
+    </p>
+    <div class="chips" *ngIf="near.length || offMap">
+      <span
+        *ngFor="let ao of near; index as i"
+        class="bb-chip bb-pop"
+        [style.--i]="i * 3.5 + 5"
+      >
+        <i class="dot" [style.background]="ao.color"></i>{{ ao.name }}
+        <b>{{ ao.miles }} mi</b>
+      </span>
+      <span
+        *ngIf="offMap"
+        class="bb-chip bb-pop chip--off"
+        [style.--i]="near.length * 3.5 + 5"
+        >{{ offMap }}</span
+      >
+    </div>
+  </ng-container>
+</footer>

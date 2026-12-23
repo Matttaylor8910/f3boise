@@ -1,0 +1,110 @@
+<div class="bg" aria-hidden="true">
+  <!-- the warmth around him: in here so that the stage's edge clips it -->
+  <span class="glow" *ngIf="me"
+      [style.left.px]="glowX" [style.top.px]="glowY" [style.--d]="me.d + 'px'"
+      [style.animation-delay.ms]="me.delay"></span>
+</div>
+
+<header class="head">
+  <p class="bb-eyebrow bb-rise">Your F3 family</p>
+
+  <!-- he brought men out: his branch is the headline -->
+  <h2 class="lockup bb-rise" style="--i: 1" *ngIf="hasRecruits">
+    <span class="lockup-num bb-fire" #count>{{ descendants }}</span>
+    <span class="lockup-text">{{ traceWords }}<br />back to you</span>
+  </h2>
+
+  <!-- nobody below him yet: the man above him is -->
+  <h2 class="bb-title bb-rise" style="--i: 1" *ngIf="!hasRecruits && parent">
+    <span class="bb-fire">{{ parent.displayName }}</span> brought you out
+  </h2>
+  <h2 class="bb-title bb-rise" style="--i: 1" *ngIf="!hasRecruits && !parent">
+    Your tree starts <span class="bb-fire">with you</span>
+  </h2>
+</header>
+
+<div class="tree" #tree>
+  <svg class="branches" aria-hidden="true" *ngIf="width"
+      [attr.width]="width" [attr.height]="height"
+      [attr.viewBox]="'0 0 ' + width + ' ' + height">
+    <ng-container *ngFor="let b of branches; trackBy: trackKey">
+      <path class="branch" [class.branch--ghost]="b.ghost" [attr.d]="b.d"
+          [attr.pathLength]="b.ghost ? null : 1"
+          [style.stroke]="b.stroke" [style.stroke-width.px]="b.width"
+          [style.animation-delay.ms]="b.delay" [style.animation-duration.ms]="b.dur" />
+      <path class="pulse" *ngIf="!b.ghost" [attr.d]="b.d" pathLength="1"
+          [style.animation-delay.ms]="b.pulse" />
+    </ng-container>
+  </svg>
+
+  <div class="node" *ngFor="let n of nodes; trackBy: trackKey"
+      [ngClass]="'node--' + n.kind + ' node--' + n.side"
+      [class.node--lead]="n.lead" [class.node--fresh]="n.fresh" [class.node--dim]="n.dim"
+      [class.node--long]="n.long"
+      [style.left.px]="n.x" [style.top.px]="n.y"
+      [style.--d]="n.d + 'px'" [style.--mw]="n.maxW + 'px'">
+    <div class="node-in" [style.animation-delay.ms]="n.delay" [ngSwitch]="n.kind">
+
+      <!-- him -->
+      <ng-container *ngSwitchCase="'me'">
+        <span class="burst" aria-hidden="true" [style.animation-delay.ms]="n.delay + 120"></span>
+        <app-bb-face [person]="n.person" [large]="true"></app-bb-face>
+        <span class="me-name">{{ n.name }}</span>
+      </ng-container>
+
+      <!-- how he got here, when it wasn't through one of the men -->
+      <span class="origin" *ngSwitchCase="'origin'">
+        <ion-icon name="leaf" aria-hidden="true"></ion-icon>
+        {{ n.name }}
+      </span>
+
+      <!-- the ancestors a long line folds away -->
+      <span class="fold" *ngSwitchCase="'gap'">{{ n.name }}</span>
+
+      <!-- the recruits that didn't fit -->
+      <ng-container *ngSwitchCase="'more'">
+        <span class="more">{{ n.name }}</span>
+        <span class="label"><small>{{ n.sub }}</small></span>
+      </ng-container>
+
+      <!-- the spot his first recruit will take -->
+      <ng-container *ngSwitchCase="'empty'">
+        <span class="spot" aria-hidden="true"><i></i><b>?</b></span>
+        <span class="label" aria-hidden="true"><small>{{ n.name }}</small></span>
+      </ng-container>
+
+      <!-- a man: above him, or one he brought out -->
+      <ng-container *ngSwitchDefault>
+        <app-bb-face [person]="n.person"></app-bb-face>
+        <span class="spark" *ngIf="n.fresh" role="img" [attr.aria-label]="'New in ' + data.year">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0.5l2.6 8.9 8.9 2.6-8.9 2.6-2.6 8.9-2.6-8.9-8.9-2.6 8.9-2.6z" /></svg>
+        </span>
+        <span class="label">
+          <b>{{ n.name }}</b>
+          <small *ngIf="n.sub">{{ n.sub }}</small>
+        </span>
+      </ng-container>
+    </div>
+  </div>
+</div>
+
+<footer class="foot bb-rise" [style.--bb-delay]="footDelay + 'ms'">
+  <ng-container *ngIf="hasRecruits">
+    <p class="bb-lede" *ngIf="branchPosts">
+      Your branch of the tree posted <strong>{{ branchPosts }}</strong> this year.
+    </p>
+    <p class="bb-lede" *ngIf="!branchPosts">
+      <strong>Your branch sat out {{ data.year }}.</strong> One text from you could change that.
+    </p>
+    <p class="bb-chip fresh-chip" *ngIf="newMen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0.5l2.6 8.9 8.9 2.6-8.9 2.6-2.6 8.9-2.6-8.9-8.9-2.6 8.9-2.6z" /></svg>
+      You brought out {{ newMen }} in {{ data.year }}
+    </p>
+  </ng-container>
+
+  <p class="bb-lede" *ngIf="!hasRecruits">
+    <strong>Your branch is waiting.</strong> Who are you bringing in {{ nextYear }}?
+  </p>
+
+  <p class="bb-note foot-note" *ngIf="!(short && hasRecruits)">{{ footnote }}</p>
+</footer>

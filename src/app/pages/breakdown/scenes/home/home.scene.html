@@ -1,0 +1,81 @@
+<div class="glow" aria-hidden="true"></div>
+<canvas class="sparks" #sparks aria-hidden="true"></canvas>
+
+<header class="head">
+  <p class="bb-eyebrow bb-rise">Home base</p>
+  <p class="bb-note bb-rise" style="--i: 1">{{ caption }}</p>
+</header>
+
+<!-- The race: every row is moved to its place by its rank -->
+<div class="hero">
+  <ol class="race" [class.race--few]="few" [class.race--solo]="solo"
+      [style.--n]="rows.length" [attr.aria-label]="chartLabel">
+    <li class="ao" #row *ngFor="let r of rows; let i = index"
+        [class.ao--home]="i === 0" [class.is-in]="solo"
+        [style.--c]="r.color" [style.--rank]="i">
+      <div class="ao-body">
+        <div class="ao-name" [class.ao-name--long]="r.name.length > 12">
+          <span>{{ r.name }}</span>
+          <svg class="crown" *ngIf="i === 0 && crowned" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2.5 19.5 1.5 7.2l5.9 4.6L12 3.5l4.6 8.3 5.9-4.6-1 12.3Z"/>
+          </svg>
+        </div>
+        <div class="ao-lane">
+          <span class="ao-halo" *ngIf="i === 0"></span>
+          <div class="ao-track">
+            <span class="ao-bar"></span>
+            <span class="cells" *ngIf="cells" [style.--cells]="cells"></span>
+          </div>
+          <div class="ao-tip"><span class="ao-count" #count>0</span></div>
+
+          <!-- the shovel flag, for the one that wins -->
+          <svg class="flag" #flag *ngIf="i === 0" viewBox="0 0 36 48" aria-hidden="true">
+            <defs>
+              <linearGradient id="bb-home-cloth" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#ffb347"/>
+                <stop offset="0.55" stop-color="#ff7a3d"/>
+                <stop offset="1" stop-color="#d9481c"/>
+              </linearGradient>
+            </defs>
+            <path class="flag-blade" d="M3.2 37.5h9.6v4.2c0 3.4-2.1 5.6-4.8 6.3-2.7-.7-4.8-2.9-4.8-6.3Z"/>
+            <path class="flag-shaft" d="M8 9v30"/>
+            <path class="flag-grip" d="M4.2 2.2h7.6L10 8.6H6Z"/>
+            <g class="flag-cloth">
+              <path fill="url(#bb-home-cloth)" d="M9.6 11.4c5.2-3.6 9.6 3.4 15 1.2 3-1.2 5.6-2.6 8.6-2.2v15.2c-3-.4-5.6 1-8.6 2.2-5.4 2.2-9.8-4.8-15-1.2Z"/>
+              <path class="flag-stripe" d="M9.6 16.5c5.2-3.6 9.6 3.4 15 1.2 3-1.2 5.6-2.6 8.6-2.2M9.6 21.5c5.2-3.6 9.6 3.4 15 1.2 3-1.2 5.6-2.6 8.6-2.2"/>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </li>
+  </ol>
+</div>
+
+<!-- The calendar while the race runs; then the verdict takes its place -->
+<div class="foot">
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-in bb-fade">
+      <span class="ticker-year">{{ data.year }}</span>
+      <span class="ticker-month" #month>January</span>
+    </div>
+  </div>
+
+  <div class="payoff">
+    <h2 class="bb-title title" [ngClass]="titleClass" [ngSwitch]="kind">
+      <ng-container *ngSwitchCase="'solo'">One AO. <span class="bb-fire">All in.</span></ng-container>
+      <ng-container *ngSwitchCase="'tie'">Too close <span class="bb-fire">to call.</span></ng-container>
+      <ng-container *ngSwitchDefault><span class="home-name">{{ data.home.name }}</span> is home.</ng-container>
+    </h2>
+    <p class="bb-lede lede" style="--i: 1">{{ lede }}</p>
+    <div class="stats" style="--i: 2" *ngIf="stats.length">
+      <div class="bb-stat" *ngFor="let s of stats">
+        <b>{{ s.value }}</b>
+        <span>{{ s.label }}</span>
+      </div>
+    </div>
+    <p class="meta" style="--i: 3" *ngIf="region || first">
+      <span *ngIf="region"><ion-icon name="location-sharp" aria-hidden="true"></ion-icon>{{ region }}</span>
+      <span *ngIf="first"><ion-icon name="flag" aria-hidden="true"></ion-icon>{{ first }}</span>
+    </p>
+  </div>
+</div>

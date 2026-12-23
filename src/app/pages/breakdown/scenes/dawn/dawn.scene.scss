@@ -1,0 +1,305 @@
+// Before the sun: the scene is one sky. Night fills the stage, the plot
+// in the middle carries the horizon, and the words sit in the dark below.
+
+:host {
+  background: #05070c;
+}
+
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.night {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #05070c 0%, #080d1b 26%, var(--bb-night) 58%, #090e1c 82%, #06080f 100%);
+}
+
+.starfield {
+  position: absolute;
+  inset: 0;
+  animation: bb-fade 1.2s ease both;
+}
+
+.stars {
+  position: absolute;
+  inset: 0;
+  background-repeat: no-repeat;
+  animation: dawn-twinkle 3.4s ease-in-out infinite alternate;
+
+  &:nth-child(2) {
+    animation-duration: 4.6s;
+    animation-delay: -1.7s;
+  }
+
+  &:nth-child(3) {
+    animation-duration: 2.7s;
+    animation-delay: -0.9s;
+  }
+}
+
+.day,
+.marks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+
+// The daylight is wiped in from January by the script, which moves --wipe
+.day {
+  --wipe: 0%;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 14%), transparent var(--wipe));
+  mask-image: linear-gradient(90deg, #000 calc(var(--wipe) - 14%), transparent var(--wipe));
+
+  &.is-drawn {
+    -webkit-mask-image: none;
+    mask-image: none;
+    animation: dawn-breathe 5s ease-in-out infinite alternate;
+  }
+}
+
+.head,
+.plot,
+.below {
+  position: relative;
+  z-index: 1;
+}
+
+.title {
+  margin-top: 6px;
+  font-size: calc(var(--bb-u) * 10);
+}
+
+// ---------------------------------------------------------------------
+// The plot: the canvases draw the picture, this lays the quiet labels on it
+// ---------------------------------------------------------------------
+
+.plot {
+  flex: 1 1 0;
+  min-height: 0;
+  margin: calc(var(--bb-v) * 2 + 22px) -10px calc(var(--bb-v) * 1.6 + 20px) -14px;
+  animation: bb-fade 0.9s 0.3s ease both;
+}
+
+.plot-data {
+  position: absolute;
+  inset: 0 0 0 30px;
+}
+
+.hour {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1px dashed rgba(255, 255, 255, 0.07);
+
+  span {
+    position: absolute;
+    left: 0;
+    top: -7px;
+    padding-right: 4px;
+    color: var(--bb-ink-3);
+    font-size: 9.5px;
+    font-weight: 600;
+    line-height: 12px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+}
+
+.month {
+  position: absolute;
+  top: calc(100% + 7px);
+  transform: translateX(-50%);
+  color: var(--bb-ink-3);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.change {
+  position: absolute;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  color: var(--bb-ink-3);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  animation: bb-fade 0.8s 1.7s ease both;
+}
+
+.tag {
+  position: absolute;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.45;
+  letter-spacing: 0.22em;
+  // the tracking leaves a gap after the last letter: take it back
+  text-indent: 0.22em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+  animation: bb-fade 0.9s 1.9s ease both;
+}
+
+.tag--day {
+  color: rgba(255, 236, 214, 0.72);
+}
+
+.tag--gloom {
+  color: rgba(159, 190, 235, 0.55);
+}
+
+// The one star of a man with one post, named
+.star-tag {
+  position: absolute;
+  margin: -6px 0 0 16px;
+  padding: 4px 9px;
+  border: 1px solid rgba(190, 226, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(8, 13, 27, 0.7);
+  color: var(--bb-ink);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  animation: bb-fade 0.8s 3.9s ease both;
+
+  &--flip {
+    margin-left: -16px;
+    transform: translate(-100%, -50%);
+  }
+}
+
+// ---------------------------------------------------------------------
+// The words
+// ---------------------------------------------------------------------
+
+.headline {
+  --bb-delay: 1400ms;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0;
+}
+
+.headline-num {
+  flex: none;
+  font: 700 calc(var(--bb-u) * 24) / 0.8 var(--bb-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  filter: drop-shadow(0 0 18px rgba(255, 122, 61, 0.35));
+}
+
+.headline-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-bottom: 1px;
+}
+
+.headline-unit {
+  font: 700 calc(var(--bb-u) * 8.5) / 0.9 var(--bb-display);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.headline-caption {
+  color: var(--bb-ink-2);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--bb-v) * 0.5 + 4px);
+  margin: calc(var(--bb-v) * 1.2 + 6px) 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--bb-ink-2);
+    font-size: min(14.5px, calc(var(--bb-u) * 3.8));
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  b {
+    color: var(--bb-ink);
+    font-weight: 700;
+  }
+}
+
+.icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.icon--sun {
+  fill: var(--bb-gold);
+  stroke: var(--bb-gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 5px rgba(255, 179, 71, 0.7));
+}
+
+.icon--star {
+  fill: #e6f3ff;
+  filter: drop-shadow(0 0 5px rgba(127, 208, 255, 0.8));
+}
+
+.icon--clock {
+  color: var(--bb-ink-3);
+  font-size: 18px;
+}
+
+.tease {
+  --bb-delay: 5400ms;
+  margin-top: 8px;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes dawn-twinkle {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.35;
+  }
+}
+
+@keyframes dawn-breathe {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.86;
+  }
+}
