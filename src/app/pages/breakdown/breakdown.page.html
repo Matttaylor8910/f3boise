@@ -77,7 +77,7 @@
 
           <!-- not signed in: the same number-and-code as everywhere else -->
           <div class="bb-signin" *ngIf="resolved && !who">
-            <p class="bb-signin-title">Sign in to open yours</p>
+            <p class="bb-signin-title">{{ invited ? invited + ', your number opens yours' : 'Sign in to open yours' }}</p>
             <app-phone-verify mode="signin" (verified)="onVerified()"></app-phone-verify>
           </div>
 

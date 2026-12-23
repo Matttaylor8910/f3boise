@@ -68,6 +68,10 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
 
   readonly year: number;
   state: State = 'checking';
+  /** Who the link he came by was sent to: greeted before he signs in. */
+  invited = '';
+  /** His name, from that link, once his phone number has checked out. */
+  private linkedAs = '';
 
   /**
    * Whose to show in place of his own, from `?pax=`. Only honoured for a
@@ -174,10 +178,14 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
     }
     // Only a man who has signed in: one who just picked his name on this
     // device is asked to sign in like anyone else
+    void this.gate.ownLink().then(link => {
+      if (link?.paxName) this.invited = this.util.normalizeName(link.paxName);
+    });
     this.subscriptions.add(this.currentPax.current$.subscribe(current => {
       this.resolved = true;
       if (current?.source !== 'auth') {
-        this.who = null;
+        // His own link already said who he is, and signing in is under way
+        if (!this.linkedAs) this.who = null;
         return;
       }
       if (this.who?.name === current.pax.name.toLowerCase()) return;
@@ -210,6 +218,14 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
 
   /** The phone number checked out: find out whose it is. */
   async onVerified(): Promise<void> {
+    // He came by the link sent to him: it says who he is, so straight on
+    // while his number goes on his account behind him
+    const name = await this.gate.claimOwnLink();
+    if (name) {
+      this.linkedAs = name;
+      await this.identifyByName(name);
+      return;
+    }
     const linked = await this.gate.afterPhoneSignIn(this.router.url);
     // Nobody's number: the gate is explaining. Leave the form ready for
     // another go underneath it.

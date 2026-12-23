@@ -1,13 +1,14 @@
 import {Injectable} from '@angular/core';
-import {Router} from '@angular/router';
+import {NavigationEnd, Router} from '@angular/router';
 import {BehaviorSubject, firstValueFrom} from 'rxjs';
+import {filter, take, timeout} from 'rxjs/operators';
 import {Pax} from 'types';
 
 import {REGION, REGION_LABELS} from '../../../constants';
 
 import {AuthService} from './auth.service';
 import {CurrentPaxService} from './current-pax.service';
-import {PaxPhonesService} from './pax-phones.service';
+import {OwnLink, PaxPhonesService} from './pax-phones.service';
 import {PaxService} from './pax.service';
 
 /** What the full-screen page over the app is showing, if anything. */
@@ -46,6 +47,8 @@ export type GateState =
 const LINK_POLL_MS = 1000;
 /** How long to wait for it before giving up. */
 const LINK_TIMEOUT_MS = 25_000;
+/** How long the number has to land on his account, from his own link. */
+const OWN_LINK_TIMEOUT_MS = 60_000;
 /** How long "welcome back" stays up: long enough to read, no longer. */
 export const WELCOME_MS = 1700;
 /**
@@ -71,6 +74,14 @@ export function phoneLinkHref(): string|null {
   url.searchParams.delete(OLD_PHONE_LINK_PARAM);
   return url.toString();
 }
+/**
+ * The query parameter carrying a man's own token, on the link he was sent
+ * in Slack: `/2026?k=...`. Good once, for putting the number he signs in
+ * with on his account.
+ */
+const OWN_LINK_PARAM = 'k';
+/** sessionStorage: that token, held while he types his number and code. */
+const OWN_LINK_KEY = 'ownLinkToken';
 /** localStorage: the number and email of the link this browser asked for. */
 const PENDING_LINK_KEY = 'pendingPhoneLink';
 
@@ -97,6 +108,8 @@ export class AccountGateService {
   readonly state$ = new BehaviorSubject<GateState>({kind: 'idle'});
 
   private running = false;
+  /** Whose link the app was opened with, looked up once. */
+  private ownLinkLookup?: Promise<OwnLink|undefined>;
 
   constructor(
       private readonly auth: AuthService,
@@ -105,6 +118,7 @@ export class AccountGateService {
       private readonly currentPax: CurrentPaxService,
       private readonly router: Router,
   ) {
+    this.holdOwnLink();
     const link = phoneLinkHref();
     if (link && this.auth.isSignInWithEmailLink(link)) {
       void this.finishLink(link);
@@ -127,6 +141,43 @@ export class AccountGateService {
     } finally {
       this.running = false;
     }
+  }
+
+  /**
+   * Who the link this visit came by was sent to, when it is still good:
+   * the sign-in form can greet him before he has typed a thing. Read
+   * straight from Firestore, so it is there at once.
+   */
+  ownLink(): Promise<OwnLink|undefined> {
+    const token = readOwnLink();
+    if (!token) return Promise.resolve(undefined);
+    this.ownLinkLookup ??= this.paxPhones.ownLink(token).catch(() => undefined);
+    return this.ownLinkLookup;
+  }
+
+  /**
+   * His phone number just checked out and he came by his own link: ask for
+   * the number to go on his account, and don't wait for it. The page that
+   * calls this carries on with the name it answers; the session becomes
+   * his account a moment later, behind him.
+   * @returns His F3 name, or undefined when there is no good link and the
+   *     ordinary {@link afterPhoneSignIn} should run
+   */
+  async claimOwnLink(): Promise<string|undefined> {
+    const user = this.auth.currentUser;
+    if (!user || user.email || this.auth.member || this.running) {
+      return undefined;
+    }
+    const link = await this.ownLink();
+    if (!link) return undefined;
+    try {
+      await this.paxPhones.claimOwnLink(link);
+    } catch (e) {
+      return undefined;
+    }
+    this.running = true;
+    void this.settleOwnLink(link, true).finally(() => this.running = false);
+    return link.paxName;
   }
 
   /** Put the app back in view. */
@@ -298,8 +349,11 @@ export class AccountGateService {
     // A man invited without a roster email is known by his account's claim
     const member =
         this.auth.currentUser.email ? undefined : await this.auth.loadMember();
+    // Already somebody: his link has nothing left to do
+    if (this.auth.currentUser.email || member) dropOwnLink();
     if (!this.auth.currentUser.email && !member) {
-      const linked = await this.waitForLink(quiet);
+      const linked =
+          await this.useOwnLink(quiet) ?? await this.waitForLink(quiet);
       if (!linked) return false;
       if (!quiet) this.state$.next({kind: 'loading-profile'});
     }
@@ -336,6 +390,102 @@ export class AccountGateService {
     }
     this.close();
     return true;
+  }
+
+  /**
+   * Take the token off the address the app was opened with and keep it for
+   * the sign-in that follows. A man who is already in has no use for it.
+   */
+  private holdOwnLink(): void {
+    const token =
+        new URLSearchParams(window.location.search).get(OWN_LINK_PARAM);
+    if (!token) return;
+    try {
+      sessionStorage.setItem(OWN_LINK_KEY, token);
+    } catch (e) {
+      // no storage: he signs in the ordinary way
+    }
+    // Out of the address bar, and out of anything he shares or bookmarks
+    this.router.events
+        .pipe(filter(event => event instanceof NavigationEnd), take(1))
+        .subscribe(() => {
+          const tree = this.router.parseUrl(this.router.url);
+          if (!(OWN_LINK_PARAM in tree.queryParams)) return;
+          delete tree.queryParams[OWN_LINK_PARAM];
+          void this.router.navigateByUrl(tree, {replaceUrl: true});
+        });
+    void firstValueFrom(this.auth.authState$).then(user => {
+      if (this.auth.isIn(user)) dropOwnLink();
+    });
+  }
+
+  /**
+   * The number that just signed in is nobody's yet. If he came by his own
+   * link, it says whose it is: claim it and wait for the number to land.
+   * This is the sign-in page's way; a page with something to show him in
+   * the meantime uses {@link claimOwnLink} and doesn't wait.
+   * @returns True when this session is now his account; false when what
+   *     happened is on screen and there is nothing more to do; undefined
+   *     when he has no good link, so the ordinary checks go on
+   */
+  private async useOwnLink(quiet: boolean): Promise<boolean|undefined> {
+    const link = await this.ownLink();
+    if (!link) return undefined;
+    if (!quiet) this.state$.next({kind: 'setting-up', paxName: link.paxName});
+    try {
+      await this.paxPhones.claimOwnLink(link);
+    } catch (e) {
+      return undefined;
+    }
+    return this.settleOwnLink(link, false);
+  }
+
+  /**
+   * Hear how the claim went and bring the session up to date.
+   * @param behind He is already looking at something else: say nothing
+   *     unless it failed
+   * @returns Whether this session is now his account
+   */
+  private async settleOwnLink(link: OwnLink, behind: boolean):
+      Promise<boolean> {
+    let claim: {status?: string, moved?: boolean, error?: string} = {};
+    try {
+      claim = await firstValueFrom(this.paxPhones.watchOwnLinkClaim(link).pipe(
+          filter(c => !!c.status), timeout(OWN_LINK_TIMEOUT_MS)));
+    } catch (e) {
+      // Reading it was refused or it never came. The first means this
+      // stand-in account is gone, which is what `moved` looks like.
+      claim = await this.auth.refreshUser() ?
+          {status: 'error', error: ''} :
+          {status: 'linked', moved: true};
+    }
+    dropOwnLink();
+    this.ownLinkLookup = undefined;
+
+    if (claim.status === 'linked') {
+      const stillHere = await this.auth.refreshUser();
+      if (claim.moved || !stillHere) {
+        // He already had an account; the number went onto it and this
+        // stand-in was deleted. A fresh code signs him in to the real one.
+        await this.auth.signOut();
+        if (!behind) {
+          this.state$.next({kind: 'relogin', paxName: link.paxName});
+        }
+        return false;
+      }
+      // Behind him: make the app know him, without a "welcome" in his way
+      if (behind) await this.run(true);
+      return true;
+    }
+    // The stand-in account is nobody's: don't leave him signed in to it
+    if (!this.auth.currentUser?.email) await this.auth.discardAccount();
+    this.state$.next({
+      kind: 'link-failed',
+      message: claim.error ||
+          'We couldn\'t link your number just now. Check your connection ' +
+              'and try again.',
+    });
+    return false;
   }
 
   /**
@@ -399,6 +549,22 @@ function linkError(error: unknown): string {
         'your connection and try again.';
   }
   return e.message;
+}
+
+function readOwnLink(): string|null {
+  try {
+    return sessionStorage.getItem(OWN_LINK_KEY);
+  } catch (e) {
+    return null;
+  }
+}
+
+function dropOwnLink(): void {
+  try {
+    sessionStorage.removeItem(OWN_LINK_KEY);
+  } catch (e) {
+    // nothing to clear
+  }
 }
 
 function readPendingLink(): {phone: string, email: string}|undefined {

@@ -54,6 +54,32 @@ export interface PhoneLinkResult {
   name?: string;
 }
 
+export const PHONE_LINK_TOKENS_COLLECTION = 'phoneLinkTokens';
+
+/** The link a man was sent in Slack, once its token has checked out. */
+export interface OwnLink {
+  /** The token's doc id: its SHA-256. */
+  hash: string;
+  /** Who it was sent to. */
+  paxName: string;
+}
+
+/** What the `claimPhoneToken` function wrote back, once it has. */
+export interface OwnLinkClaim {
+  status?: 'linked'|'error';
+  /** The number went onto an account he already had: sign in once more. */
+  moved?: boolean;
+  error?: string;
+}
+
+async function sha256(text: string): Promise<string> {
+  const digest =
+      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest))
+      .map(byte => byte.toString(16).padStart(2, '0'))
+      .join('');
+}
+
 /** Doc ids are emails the way Firebase Auth stores them. */
 export function paxPhoneId(email: string): string {
   return email.toLowerCase().trim();
@@ -106,6 +132,44 @@ export class PaxPhonesService {
     return await firstValueFrom(
         this.functions.httpsCallable<{phone?: string}, PhoneLinkResult>(
             'completePhoneLink')({phone}));
+  }
+
+  /**
+   * Whose link this is, read straight from Firestore by the token on it.
+   * @returns The man it was sent to, or undefined when the link is spent,
+   *     expired or not one of ours
+   */
+  async ownLink(token: string): Promise<OwnLink|undefined> {
+    const hash = await sha256(token);
+    const snap = await firstValueFrom(
+        this.firestore.doc(`${PHONE_LINK_TOKENS_COLLECTION}/${hash}`).get());
+    const data = snap.data() as Record<string, any>| undefined;
+    if (!snap.exists || !data || data['usedAt']) return undefined;
+    if (Date.now() > (data['expiresAt']?.toMillis?.() ?? 0)) return undefined;
+    return {hash, paxName: String(data['paxName'] ?? '')};
+  }
+
+  /**
+   * The phone that just signed in asks for this link's man to be given its
+   * number. Nothing waits on it: the `claimPhoneToken` function links the
+   * number in its own time and {@link watchOwnLinkClaim} hears how it went.
+   */
+  async claimOwnLink(link: OwnLink): Promise<void> {
+    const uid = this.auth.currentUser?.uid;
+    if (!uid) throw new Error('Sign in with your phone number first.');
+    await this.firestore
+        .doc(`${PHONE_LINK_TOKENS_COLLECTION}/${link.hash}/claims/${uid}`)
+        .set({at: firebase.firestore.FieldValue.serverTimestamp()});
+  }
+
+  /** How the claim this session made is going, live. */
+  watchOwnLinkClaim(link: OwnLink): Observable<OwnLinkClaim> {
+    const uid = this.auth.currentUser?.uid;
+    return this.firestore
+        .doc<OwnLinkClaim>(
+            `${PHONE_LINK_TOKENS_COLLECTION}/${link.hash}/claims/${uid}`)
+        .valueChanges()
+        .pipe(map(claim => claim ?? {}));
   }
 
   /** It isn't his number: drop the request waiting under his email. */

@@ -189,6 +189,7 @@ export const linkPaxPhone = functionsV1.firestore
 export {syncApiSnapshot} from "./api-snapshot";
 export {invitePax} from "./invites";
 export {completePhoneLink, requestPhoneLink} from "./phone-link";
+export {claimPhoneToken} from "./phone-token";
 export {scanEventImage} from "./event-scan";
 export {eventsFeed} from "./events-feed";
 export {postEventsDigest, postNewEvent} from "./events-slack";

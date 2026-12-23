@@ -22,10 +22,21 @@
 // The token is never in this repo. Set SLACK_BOT_TOKEN, or the script looks
 // for ~/dev/slack/constants.js (token).
 //
+// Each man's link is his alone: it ends in a long random token that lets
+// him put his own phone number on his F3 Boise account (the app asks for
+// the number, texts a code, and he is in). The script writes whose it is to
+// Firestore as it sends, at phoneLinkTokens/<sha256 of the token>; the
+// token itself goes in his DM and nowhere else. A new send to the same man
+// replaces his token, so the older link stops working. That write needs
+// Google credentials:
+//   GOOGLE_APPLICATION_CREDENTIALS=~/.config/firebase/<you>_application_default_credentials.json
+// With --no-token every man gets the plain link and signs in the usual way.
+//
 // Every man it sends to is written to a ledger in the home folder, so a
 // second run, or one that picks up after a failure, never messages a man
 // twice. --to ignores the ledger, for testing on yourself.
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -45,6 +56,9 @@ const YEAR = Number(value('--year') || new Date().getFullYear());
 const MIN_POSTS = Number(value('--min') || 1);
 const AS = value('--as');
 const ICON = value('--icon');
+const TOKENS = !flag('--no-token');
+/** How long a man has to use his link. */
+const TOKEN_DAYS = 30;
 
 const STATS = 'https://f3-scraper-rs.fly.dev';
 const LINK = `https://f3boise.com/${YEAR}`;
@@ -53,14 +67,17 @@ const LEDGER =
 /** Slack allows about one message a second to different people. */
 const PAUSE_MS = 1200;
 
-/** What a man is sent. Edit the words here. */
-function message(man) {
+/** What a man is sent. Edit the words here. `link` is his own. */
+function message(man, link = `${LINK}?k=<his own token>`) {
   const posts = `${man.posts} ${man.posts === 1 ? 'post' : 'posts'}`;
   const qs = man.qs ? ` and ${man.qs} ${man.qs === 1 ? 'Q' : 'Qs'}` : '';
   return `${man.shown}, your ${YEAR} Beatdown Breakdown is ready. ` +
       `${posts}${qs} this year, and the story of how you got there:\n` +
-      `${LINK}\n` +
-      'Sign in with your phone number to see yours.';
+      `${link}\n` +
+      (TOKENS ?
+           'That link is yours alone, so keep it to yourself: punch in ' +
+               'your phone number when it asks and you\'re in.' :
+           'Sign in with your phone number to see yours.');
 }
 
 function botToken() {
@@ -92,6 +109,44 @@ async function slack(method, params, post = false) {
     }
     return res.json();
   }
+}
+
+let firestore;
+/** Firestore, reached only when a token has to be written. */
+function tokenStore() {
+  if (!firestore) {
+    const admin = require('../functions/node_modules/firebase-admin');
+    admin.initializeApp({projectId: 'f3-boise'});
+    firestore = admin.firestore();
+  }
+  return firestore.collection('phoneLinkTokens');
+}
+
+/**
+ * Make this man's link: a fresh token for the address, and whose it is on
+ * record under the token's hash for the app to look up.
+ */
+async function ownLink(man) {
+  if (!TOKENS) return LINK;
+  const token = crypto.randomBytes(32).toString('base64url');
+  const admin = require('../functions/node_modules/firebase-admin');
+  const store = tokenStore();
+  const older = await store.where('email', '==', man.email).get();
+  const batch = store.firestore.batch();
+  for (const doc of older.docs) {
+    if (!doc.get('usedAt')) batch.delete(doc.ref);
+  }
+  batch.set(
+      store.doc(crypto.createHash('sha256').update(token).digest('hex')), {
+        email: man.email,
+        paxName: man.name,
+        slackId: man.slackId,
+        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        expiresAt: admin.firestore.Timestamp.fromMillis(
+            Date.now() + TOKEN_DAYS * 24 * 60 * 60 * 1000),
+      });
+  await batch.commit();
+  return `${LINK}?k=${token}`;
 }
 
 async function stats(route) {
@@ -147,13 +202,16 @@ async function liveMembers() {
 
   // a name is only good for a DM when exactly one Slack account carries it
   const ids = new Map();
+  const emails = new Map();
   for (const pax of roster) {
     const name = key(pax.name);
     ids.set(name, [...(ids.get(name) || []), pax.id]);
+    if (pax.email) emails.set(pax.id, String(pax.email).toLowerCase().trim());
   }
 
   const list = [];
-  const skipped = {few: 0, noSlack: [], twoAccounts: [], leftSlack: []};
+  const skipped =
+      {few: 0, noSlack: [], twoAccounts: [], leftSlack: [], noEmail: []};
   for (const man of [...men.values()].sort((a, b) => b.posts - a.posts)) {
     if (man.posts < MIN_POSTS) {
       skipped.few++;
@@ -166,8 +224,10 @@ async function liveMembers() {
       skipped.twoAccounts.push(man.shown);
     } else if (!live.has(found[0])) {
       skipped.leftSlack.push(man.shown);
+    } else if (TOKENS && !emails.get(found[0])) {
+      skipped.noEmail.push(man.shown);
     } else {
-      list.push({...man, slackId: found[0]});
+      list.push({...man, slackId: found[0], email: emails.get(found[0])});
     }
   }
 
@@ -186,6 +246,7 @@ async function liveMembers() {
   tell('No Slack account by that name', skipped.noSlack);
   tell('Two Slack accounts by that name', skipped.twoAccounts);
   tell('No longer in Slack', skipped.leftSlack);
+  tell('No email on the roster, so no link of his own', skipped.noEmail);
   if (!ONLY.length) {
     console.log(`Already sent, per the ledger: ${list.length - targets.length}`);
   }
@@ -208,10 +269,19 @@ async function liveMembers() {
   let warned = false;
   const failed = [];
   for (const man of targets) {
+    let link;
+    try {
+      link = await ownLink(man);
+    } catch (error) {
+      // No link, no message: better he hears nothing than gets a dead one
+      console.error(`Couldn't write ${man.shown}'s token: ${error.message}`);
+      console.error('Stopped. Check GOOGLE_APPLICATION_CREDENTIALS.');
+      break;
+    }
     const result = await slack(
         'chat.postMessage', {
           channel: man.slackId,
-          text: message(man),
+          text: message(man, link),
           unfurl_links: false,
           unfurl_media: false,
           ...(AS ? {username: AS} : {}),

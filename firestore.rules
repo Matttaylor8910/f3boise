@@ -204,6 +204,28 @@ service cloud.firestore {
     }
 
     /**
+     * Whose link a token is: `phoneLinkTokens/{sha256 of the token}`, for
+     * the link a man was sent in Slack. Written by
+     * scripts/slack-breakdown-dm.js. Fetched one at a time by its id, which
+     * only the man holding the link can work out; never listed.
+     *
+     * `claims/{uid}` is a phone that just signed in asking for that link's
+     * number to go on the man's account. The claimPhoneToken Cloud Function
+     * decides, taking the number from the account and not from the doc,
+     * and writes back how it went.
+     */
+    match /phoneLinkTokens/{hash} {
+      allow get: if true;
+
+      match /claims/{uid} {
+        allow get: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid &&
+            request.auth.token.get('phone_number', null) != null &&
+            request.resource.data.keys().hasOnly(['at']);
+      }
+    }
+
+    /**
      * Region events (convergences, CSAUPs, 2nd F, service). Anyone can read
      * them and anyone can post one. A confirmed PAX's event is his to change;
      * admins and Nantans can tidy up anyone's, including the anonymous ones.
