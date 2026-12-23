@@ -372,7 +372,9 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
           this.data = data;
           this.loading = false;
           this.scenes = SCENES.filter(
-              scene => !scene.available || scene.available(data));
+              scene => (!scene.available || scene.available(data)) &&
+                  // next year's goal is his to set, not a visitor's
+                  !(scene.id === 'goal' && this.override));
           // straight in when the address names a scene, or he already asked
           if (this.rolling || this.startAt) this.begin();
         })

@@ -199,6 +199,27 @@ service cloud.firestore {
      * proving the number and opening the link emailed to him. Only the
      * requestPhoneLink and completePhoneLink Cloud Functions touch it.
      */
+    /**
+     * The goal a man sets for the year ahead at the end of his Beatdown
+     * Breakdown: `breakdownGoals/{year it is for}_{his uid}`, one a year,
+     * for next year's Breakdown to bring back up. His to set and to read.
+     */
+    match /breakdownGoals/{id} {
+      allow get: if request.auth != null &&
+          (id.matches('^[0-9]{4}_' + request.auth.uid + '$') ||
+           isBootstrapSuperadmin());
+      allow list: if isBootstrapSuperadmin();
+      allow create, update: if verified() &&
+          request.resource.data.uid == request.auth.uid &&
+          id == string(request.resource.data.forYear) + '_' + request.auth.uid &&
+          request.resource.data.keys().hasOnly(
+              ['uid', 'forYear', 'paxName', 'text', 'kind', 'target', 'setAt']) &&
+          request.resource.data.text is string &&
+          request.resource.data.text.size() > 0 &&
+          request.resource.data.text.size() <= 80 &&
+          request.resource.data.kind in ['posts', 'qs', 'fng', 'own'];
+    }
+
     match /phoneLinkRequests/{email} {
       allow read, write: if false;
     }

@@ -1,0 +1,59 @@
+<span class="glow" aria-hidden="true"></span>
+
+<header class="head">
+  <p class="bb-eyebrow bb-rise">Now, {{ nextYear }}</p>
+  <h2 class="bb-title bb-rise" style="--i: 1">
+    <ng-container *ngIf="!saved">What's next year <span class="bb-fire">for?</span></ng-container>
+    <ng-container *ngIf="saved">Locked <span class="bb-fire">in.</span></ng-container>
+  </h2>
+  <p class="bb-lede lede bb-rise" style="--i: 2" *ngIf="!saved">
+    Set one goal. Next December's Breakdown will bring it back up.
+  </p>
+</header>
+
+<!-- Setting it -->
+<div class="pick" *ngIf="!saved">
+  <ul class="choices">
+    <li *ngFor="let s of suggestions; let i = index" class="bb-rise" [style.--i]="3 + i">
+      <button class="choice" type="button" [class.is-picked]="picked === s"
+          [attr.aria-pressed]="picked === s" (click)="pick(s)">
+        <span class="choice-icon"><ion-icon [name]="s.icon" aria-hidden="true"></ion-icon></span>
+        <span class="choice-text">
+          <strong>{{ s.text }}</strong>
+          <small>{{ s.from }}</small>
+        </span>
+        <ion-icon class="choice-tick" name="checkmark-circle" aria-hidden="true"></ion-icon>
+      </button>
+    </li>
+  </ul>
+
+  <label class="own bb-rise" style="--i: 6">
+    <span class="own-label">Or in your own words</span>
+    <input class="own-field" type="text" [(ngModel)]="own" (ngModelChange)="typed()"
+        [maxlength]="max" autocomplete="off" autocapitalize="sentences" enterkeyhint="done"
+        placeholder="Run the Famous Idaho Potato half" (keydown.enter)="save()" />
+  </label>
+</div>
+
+<!-- Set -->
+<div class="set" *ngIf="saved as goal">
+  <p class="set-kicker bb-rise" style="--i: 2">My {{ nextYear }}</p>
+  <p class="set-goal bb-rise" style="--i: 3">{{ goal.text }}</p>
+  <p class="bb-lede set-note bb-rise" style="--i: 5">
+    We'll hold you to it. See how you did in next year's Breakdown.
+  </p>
+</div>
+
+<footer class="foot">
+  <button class="bb-button bb-button--go bb-rise" style="--i: 7" type="button"
+      *ngIf="!saved" [disabled]="!ready || saving" (click)="save()">
+    <ion-spinner name="crescent" *ngIf="saving"></ion-spinner>
+    <ng-container *ngIf="!saving">Set my goal</ng-container>
+  </button>
+  <button class="bb-button bb-rise" style="--i: 6" type="button" *ngIf="saved" (click)="change()">
+    Change it
+  </button>
+  <p class="skip bb-fade" style="--bb-delay: 1400ms">
+    {{ saved ? 'One more thing. Tap on' : 'No goal? Tap on' }}
+  </p>
+</footer>

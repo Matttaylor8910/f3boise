@@ -1,0 +1,199 @@
+// Next year: one goal, picked or typed, before the goodbye.
+
+:host {
+  gap: clamp(12px, calc(var(--bb-v) * 2.4), 22px);
+  // the hint this room is kept for is only ever on the first scene
+  padding-bottom: calc(var(--safe-area-inset-bottom, 0px) +
+      clamp(18px, calc(var(--bb-v) * 10 - 40px), 44px));
+}
+
+.glow {
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  bottom: -30%;
+  height: 70%;
+  background: radial-gradient(closest-side, rgba(255, 122, 61, 0.22), transparent);
+  pointer-events: none;
+}
+
+.head {
+  position: relative;
+}
+
+.lede {
+  margin-top: 12px;
+  max-width: 30ch;
+}
+
+.pick,
+.set {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, calc(var(--bb-v) * 2), 18px);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, calc(var(--bb-v) * 1.4), 12px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: clamp(58px, calc(var(--bb-v) * 9), 74px);
+  padding: 10px 14px;
+  border: 1px solid var(--bb-line);
+  border-radius: 18px;
+  background: var(--bb-surface);
+  color: var(--bb-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s var(--bb-ease-out), border-color 0.2s, background 0.2s,
+      box-shadow 0.2s;
+
+  &:active {
+    transform: scale(0.98);
+  }
+
+  &.is-picked {
+    border-color: var(--bb-ember);
+    background: rgba(255, 122, 61, 0.14);
+    box-shadow: 0 8px 28px var(--bb-ember-glow);
+  }
+}
+
+.choice-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 122, 61, 0.16);
+  color: var(--bb-ember);
+  font-size: 20px;
+}
+
+.choice-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  strong {
+    font: 700 clamp(22px, calc(var(--bb-u) * 6.4), 28px) / 1 var(--bb-display);
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+
+  small {
+    color: var(--bb-ink-3);
+    font-size: 12.5px;
+  }
+}
+
+.choice-tick {
+  flex: none;
+  font-size: 24px;
+  color: var(--bb-ember);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.2s, transform 0.25s var(--bb-ease-out);
+
+  .is-picked & {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.own {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.own-label {
+  color: var(--bb-ink-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.own-field {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 1px solid var(--bb-line);
+  border-radius: 16px;
+  background: rgba(7, 9, 13, 0.55);
+  color: var(--bb-ink);
+  // 16px keeps iOS from zooming the page when the field is tapped
+  font-size: 16px;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &::placeholder {
+    color: var(--bb-ink-3);
+  }
+
+  &:focus {
+    border-color: var(--bb-ember);
+    box-shadow: 0 0 0 3px rgba(255, 122, 61, 0.2);
+  }
+}
+
+.set {
+  align-items: flex-start;
+}
+
+.set-kicker {
+  margin: 0;
+  color: var(--bb-ember);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.set-goal {
+  margin: 0;
+  padding-left: 16px;
+  border-left: 4px solid var(--bb-ember);
+  font: 700 clamp(34px, calc(var(--bb-u) * 11), 52px) / 0.98 var(--bb-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.set-note {
+  max-width: 28ch;
+}
+
+.foot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skip {
+  margin: 0;
+  color: var(--bb-ink-3);
+  font-size: 13px;
+  text-align: center;
+}

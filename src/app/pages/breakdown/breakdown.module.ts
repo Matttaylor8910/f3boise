@@ -11,6 +11,7 @@ import {CountScene} from './scenes/count/count.scene';
 import {DawnScene} from './scenes/dawn/dawn.scene';
 import {ElementsScene} from './scenes/elements/elements.scene';
 import {EncoreScene} from './scenes/encore/encore.scene';
+import {GoalScene} from './scenes/goal/goal.scene';
 import {FaceComponent} from './scenes/face.component';
 import {FinaleScene} from './scenes/finale/finale.scene';
 import {HomeScene} from './scenes/home/home.scene';
@@ -43,6 +44,7 @@ import {VersusScene} from './scenes/versus/versus.scene';
     DawnScene,
     ElementsScene,
     EncoreScene,
+    GoalScene,
     FaceComponent,
     FinaleScene,
     HomeScene,

@@ -149,6 +149,7 @@
           <app-bb-trophies class="bb-scene" *ngSwitchCase="'trophies'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-trophies>
           <app-bb-versus class="bb-scene" *ngSwitchCase="'versus'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-versus>
           <app-bb-finale class="bb-scene" *ngSwitchCase="'finale'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-finale>
+          <app-bb-goal class="bb-scene" *ngSwitchCase="'goal'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-goal>
           <app-bb-encore class="bb-scene" *ngSwitchCase="'encore'" [data]="data" (advance)="next()" (hold)="held = $event"></app-bb-encore>
         </ng-container>
 

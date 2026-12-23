@@ -2,7 +2,7 @@ import {BreakdownData} from '../data/breakdown-data';
 
 export type SceneId = 'count'|'ring'|'ridgeline'|'dawn'|'elements'|'roam'|
     'home'|'orbit'|'bestie'|'led'|'lineage'|'trophies'|'versus'|'finale'|
-    'encore';
+    'goal'|'encore';
 
 export interface SceneDef {
   id: SceneId;
@@ -37,5 +37,6 @@ export const SCENES: SceneDef[] = [
   {id: 'trophies', label: 'Your trophies'},
   {id: 'versus', label: 'This year and last'},
   {id: 'finale', label: 'Your year, in one card'},
+  {id: 'goal', label: 'Next year'},
   {id: 'encore', label: 'One more thing'},
 ];
