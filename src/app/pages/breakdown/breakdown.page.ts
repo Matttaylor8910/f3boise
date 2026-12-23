@@ -27,6 +27,12 @@ import {SceneDef, SCENES} from './scenes/scenes';
  */
 type State = 'checking'|'early'|'gate'|'story'|'empty';
 
+/**
+ * Men whose Breakdown anyone may open with `?pax=<name>`, without signing
+ * in: theirs to show off. Every other man's stays his own.
+ */
+const PUBLIC_BREAKDOWNS = ['backslash'];
+
 /** Who the Breakdown is for, once that's known. */
 interface Who {
   name: string;
@@ -142,6 +148,13 @@ export class BreakdownPage implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     // A local build is for working on it: open, and anyone's
     if (!environment.production) {
+      this.open(true);
+      return;
+    }
+    // A man who has put his own out for show: anyone with the link sees
+    // it, signed in or not, rolled out or not
+    if (this.askedFor &&
+        PUBLIC_BREAKDOWNS.includes(this.askedFor.trim().toLowerCase())) {
       this.open(true);
       return;
     }
