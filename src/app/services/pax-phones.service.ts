@@ -66,7 +66,8 @@ export interface OwnLink {
 
 /** What the `claimPhoneToken` function wrote back, once it has. */
 export interface OwnLinkClaim {
-  status?: 'linked'|'error';
+  /** `spent`: the link had nothing left to do. Not an error. */
+  status?: 'linked'|'spent'|'error';
   /** The number went onto an account he already had: sign in once more. */
   moved?: boolean;
   error?: string;

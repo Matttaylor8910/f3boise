@@ -444,10 +444,11 @@ export class AccountGateService {
    * Hear how the claim went and bring the session up to date.
    * @param behind He is already looking at something else: say nothing
    *     unless it failed
-   * @returns Whether this session is now his account
+   * @returns Whether this session is now his account; undefined when the
+   *     link turned out to be spent and the ordinary checks should go on
    */
   private async settleOwnLink(link: OwnLink, behind: boolean):
-      Promise<boolean> {
+      Promise<boolean|undefined> {
     let claim: {status?: string, moved?: boolean, error?: string} = {};
     try {
       claim = await firstValueFrom(this.paxPhones.watchOwnLinkClaim(link).pipe(
@@ -476,6 +477,13 @@ export class AccountGateService {
       // Behind him: make the app know him, without a "welcome" in his way
       if (behind) await this.run(true);
       return true;
+    }
+    if (claim.status === 'spent') {
+      // The link had nothing left to give. That is never an error to him:
+      // go on as if he had signed in without one.
+      if (!behind) return undefined;
+      await this.run();
+      return false;
     }
     // The stand-in account is nobody's: don't leave him signed in to it
     if (!this.auth.currentUser?.email) await this.auth.discardAccount();

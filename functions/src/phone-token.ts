@@ -18,8 +18,10 @@ import {attachPhoneToAccount, userOrNull} from "./phone-accounts";
  * and the number goes on his account behind him.
  *
  * The token is good for one thing: putting the phone number he proves on
- * his account. It never signs anyone in by itself, it stops working once
- * used, and it expires.
+ * his account. It never signs anyone in by itself, it has nothing left to
+ * do once his number is linked, and it expires. He can open the link as
+ * often as he likes: a link that is spent or expired is never an error,
+ * the app just signs him in the ordinary way.
  *
  * It will not replace a number: a man whose account already has a phone
  * signs in with that phone, so a link that leaks can't take over an account
@@ -27,8 +29,6 @@ import {attachPhoneToAccount, userOrNull} from "./phone-accounts";
  */
 const TOKENS_COLLECTION = "phoneLinkTokens";
 const PAX_PHONES_COLLECTION = "paxPhones";
-const DEAD_LINK =
-  "That link isn't good any more. Ask for a fresh one in Slack.";
 
 /**
  * Work out whether this claim stands, and link the number if it does.
@@ -39,12 +39,14 @@ const DEAD_LINK =
 async function settle(
   hash: string, uid: string,
 ): Promise<{status: "linked"; moved: boolean} |
-    {status: "error"; error: string}> {
+    {status: "error"; error: string} | {status: "spent"}> {
   const refuse = (error: string) => ({status: "error" as const, error});
+  // Nothing wrong, just nothing to do: the app goes on as if he had no link
+  const spent = {status: "spent" as const};
   const tokenRef = admin.firestore().collection(TOKENS_COLLECTION).doc(hash);
   const held = (await tokenRef.get()).data();
   const email = String(held?.["email"] ?? "").toLowerCase().trim();
-  if (!held || !email) return refuse(DEAD_LINK);
+  if (!held || !email) return spent;
 
   // The number comes from the account itself, never from what was written
   const claimant = await userOrNull(admin.auth().getUser(uid));
@@ -54,10 +56,10 @@ async function settle(
   if (held["usedAt"]) {
     // Opened twice by the same man: nothing left to do
     return held["usedByUid"] === uid ?
-      {status: "linked", moved: false} : refuse(DEAD_LINK);
+      {status: "linked", moved: false} : spent;
   }
   if (Date.now() > (held["expiresAt"]?.toMillis?.() ?? 0)) {
-    return refuse(DEAD_LINK);
+    return spent;
   }
 
   const account = await userOrNull(admin.auth().getUserByEmail(email));
@@ -101,8 +103,9 @@ async function settle(
 
 /**
  * A phone that just signed in claims the token from its link. Writes back
- * `status` (`linked`, with `moved`, or `error` with the reason) for the app
- * to pick up when it gets there.
+ * `status` for the app to pick up when it gets there: `linked` (with
+ * `moved`), `spent` when the link had nothing left to give, or `error`
+ * with the reason.
  */
 export const claimPhoneToken = functionsV1.firestore
   .document(`${TOKENS_COLLECTION}/{hash}/claims/{uid}`)
