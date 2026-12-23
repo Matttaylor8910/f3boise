@@ -151,6 +151,21 @@ export class PaxPhonesService {
   }
 
   /**
+   * Note that a man's link was opened, so a send can be seen landing.
+   * Best effort: it never holds anything up or shows an error.
+   */
+  async markOwnLinkOpened(token: string): Promise<void> {
+    try {
+      const hash = await sha256(token);
+      await this.firestore
+          .collection(`${PHONE_LINK_TOKENS_COLLECTION}/${hash}/opens`)
+          .add({at: firebase.firestore.FieldValue.serverTimestamp()});
+    } catch (e) {
+      // counting only
+    }
+  }
+
+  /**
    * The phone that just signed in asks for this link's man to be given its
    * number. Nothing waits on it: the `claimPhoneToken` function links the
    * number in its own time and {@link watchOwnLinkClaim} hears how it went.

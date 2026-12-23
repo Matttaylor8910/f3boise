@@ -217,6 +217,14 @@ service cloud.firestore {
     match /phoneLinkTokens/{hash} {
       allow get: if true;
 
+      /**
+       * A mark that the link was opened, for counting how a send is going.
+       * Says nothing but when.
+       */
+      match /opens/{id} {
+        allow create: if request.resource.data.keys().hasOnly(['at']);
+      }
+
       match /claims/{uid} {
         allow get: if request.auth != null && request.auth.uid == uid;
         allow create: if request.auth != null && request.auth.uid == uid &&

@@ -426,6 +426,7 @@ export class AccountGateService {
     const token =
         new URLSearchParams(window.location.search).get(OWN_LINK_PARAM);
     if (!token) return;
+    void this.paxPhones.markOwnLinkOpened(token);
     try {
       sessionStorage.setItem(OWN_LINK_KEY, token);
     } catch (e) {
