@@ -95,7 +95,9 @@ export function renderConsentPage(p: ConsentPageParams): string {
     things up the way you can on f3boise.com. Nothing is shared with anyone
     but ${name}.</p>
 
-  <section id="phoneStep">
+  <p class="muted" id="checking">Checking if you're signed in…</p>
+
+  <section id="phoneStep" class="hidden">
     <label class="field">Your phone number
       <input type="tel" id="phone" inputmode="tel" autocomplete="tel"
         placeholder="(208) 555-0123">
@@ -162,7 +164,8 @@ export function renderConsentPage(p: ConsentPageParams): string {
   var verifier = null;
 
   function show(step) {
-    ['phoneStep', 'codeStep', 'notIn', 'consent'].forEach(function (id) {
+    ['checking', 'phoneStep', 'codeStep', 'notIn', 'consent']
+        .forEach(function (id) {
       $(id).classList.toggle('hidden', id !== step);
     });
     $('error').classList.add('hidden');
@@ -194,7 +197,10 @@ export function renderConsentPage(p: ConsentPageParams): string {
       $('scope_write').disabled = !who.isAdmin;
       if (!who.isAdmin) $('scope_write').checked = false;
       show('consent');
-    }).catch(function () { fail('Couldn\\'t check who you are. Try again.'); });
+    }).catch(function () {
+      show('phoneStep');
+      fail('Couldn\\'t check who you are. Try again.');
+    });
   }
 
   auth.onAuthStateChanged(function (user) {
