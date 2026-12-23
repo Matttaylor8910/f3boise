@@ -20,7 +20,15 @@ const SAVED_WEATHER_TIMEOUT_MS = 2500;
 interface SavedWeather extends DailyWeather {
   /** The Boise date it was fetched on. Good for that day only. */
   day: string;
+  /**
+   * Fetched after the morning's beatdowns were over, so the day's own low
+   * is in. A copy from earlier in the day is fetched again once they are.
+   */
+  settled?: boolean;
 }
+
+/** The hour in Boise by which the morning's beatdowns are over. */
+const BEATDOWNS_OVER_HOUR = 7;
 
 /**
  * Gathers what a man's Beatdown Breakdown is worked out from: the
@@ -104,15 +112,19 @@ export class BreakdownDataService {
         new Promise<undefined>(
             done => setTimeout(done, SAVED_WEATHER_TIMEOUT_MS)),
       ]);
-      if (saved?.day === today && Array.isArray(saved.dates)) return saved;
+      if (saved?.day === today && Array.isArray(saved.dates) &&
+          (saved.settled === true || !beatdownsOver())) {
+        return saved;
+      }
     } catch (e) {
       // no saved copy to be had: fetch it as before
     }
     const fetched = await this.fetchWeather(year, today);
     if (fetched) {
       // not awaited, and allowed to fail: a guest can't save, and a man who
-      // lost the race to be first today is refused by the rules
-      const copy: SavedWeather = {...fetched, day: today};
+      // lost the race to be first is refused by the rules
+      const copy: SavedWeather =
+          {...fetched, day: today, settled: beatdownsOver()};
       void doc.set(copy).catch(() => undefined);
     }
     return fetched;
@@ -148,6 +160,16 @@ export class BreakdownDataService {
       clearTimeout(timer);
     }
   }
+}
+
+/** Whether it is past the morning's beatdowns in Boise right now. */
+function beatdownsOver(): boolean {
+  const hour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Boise',
+    hour: 'numeric',
+    hourCycle: 'h23',
+  }).format(new Date()));
+  return hour >= BEATDOWNS_OVER_HOUR;
 }
 
 function localDate(date: Date): string {

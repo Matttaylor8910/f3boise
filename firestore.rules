@@ -203,14 +203,16 @@ service cloud.firestore {
      * The day's shared copy of a year's Boise weather for the Beatdown
      * Breakdown: `breakdownWeather/{year}`. The first signed-in man in on a
      * given day saves what he fetched and the rest read it. Only a newer
-     * day's copy can replace it.
+     * day's copy can replace it, or the same day's once, fetched after the
+     * morning's beatdowns (`settled`).
      */
     match /breakdownWeather/{year} {
       allow get: if true;
       allow create, update: if verified() &&
           year.matches('^[0-9]{4}$') &&
           request.resource.data.keys().hasOnly(
-              ['day', 'dates', 'lows', 'precipitation', 'snowfall']) &&
+              ['day', 'settled', 'dates', 'lows', 'precipitation', 'snowfall']) &&
+          request.resource.data.settled is bool &&
           request.resource.data.day is string &&
           request.resource.data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
           request.resource.data.dates is list &&
@@ -221,7 +223,11 @@ service cloud.firestore {
           request.resource.data.precipitation.size() <= 366 &&
           request.resource.data.snowfall is list &&
           request.resource.data.snowfall.size() <= 366 &&
-          (resource == null || request.resource.data.day > resource.data.day);
+          (resource == null ||
+           request.resource.data.day > resource.data.day ||
+           (request.resource.data.day == resource.data.day &&
+            request.resource.data.settled == true &&
+            resource.data.get('settled', false) != true));
     }
 
     /**
