@@ -103,6 +103,11 @@ export class AccountGateComponent {
   /** Linked and in: on to the app. */
   async enter(): Promise<void> {
     this.gate.close();
+    const after = this.gate.takeAfterLink();
+    if (after) {
+      await this.router.navigateByUrl(after, {replaceUrl: true});
+      return;
+    }
     const url = this.router.url;
     if (url.startsWith('/sign-in') || url.startsWith('/welcome')) {
       await this.router.navigateByUrl('/stats', {replaceUrl: true});

@@ -84,6 +84,8 @@ const OWN_LINK_PARAM = 'k';
 const OWN_LINK_KEY = 'ownLinkToken';
 /** localStorage: the number and email of the link this browser asked for. */
 const PENDING_LINK_KEY = 'pendingPhoneLink';
+/** On the emailed link: the page he was on his way to when he asked. */
+const AFTER_LINK_PARAM = 'n';
 
 /**
  * What happens right after a phone number signs in. The app is invite only,
@@ -108,6 +110,8 @@ export class AccountGateService {
   readonly state$ = new BehaviorSubject<GateState>({kind: 'idle'});
 
   private running = false;
+  /** Where the emailed link should leave him once he is in. */
+  private afterLink?: string;
   /** Whose link the app was opened with, looked up once. */
   private ownLinkLookup?: Promise<OwnLink|undefined>;
 
@@ -180,6 +184,16 @@ export class AccountGateService {
     return link.paxName;
   }
 
+  /**
+   * The page a man was headed for when he asked for his emailed link, to
+   * take him to now that it has let him in. Answers once.
+   */
+  takeAfterLink(): string|undefined {
+    const after = this.afterLink;
+    this.afterLink = undefined;
+    return after;
+  }
+
   /** Put the app back in view. */
   close(): void {
     this.state$.next({kind: 'idle'});
@@ -209,8 +223,16 @@ export class AccountGateService {
     if (!phone) throw new Error('Sign in with your phone number first.');
 
     const paxName = await this.paxPhones.requestLink(email);
+    // Where he was headed (his Breakdown, say), so the link takes him back
+    // there and not just to the front of the app
+    const here = this.router.url.startsWith('/sign-in') ?
+        this.router.parseUrl(this.router.url).queryParams['next'] :
+        this.router.url;
     const url = `${window.location.origin}/sign-in?${PHONE_LINK_PARAM}=phone` +
-        `&e=${encodeURIComponent(email)}`;
+        `&e=${encodeURIComponent(email)}` +
+        (typeof here === 'string' && here ?
+             `&${AFTER_LINK_PARAM}=${encodeURIComponent(here)}` :
+             '');
     await this.auth.sendSignInLink(email, url);
     try {
       localStorage.setItem(PENDING_LINK_KEY, JSON.stringify({phone, email}));
@@ -266,6 +288,10 @@ export class AccountGateService {
       this.running = false;
       return;
     }
+    const after =
+        new URLSearchParams(window.location.search).get(AFTER_LINK_PARAM);
+    // Only ever a page of this app
+    if (after && /^\/(?!\/)/.test(after)) this.afterLink = after;
     try {
       // the link is spent: don't leave it in the address bar
       await this.router.navigateByUrl('/sign-in', {replaceUrl: true});
