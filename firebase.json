@@ -15,6 +15,30 @@
         "function": "eventsFeed"
       },
       {
+        "source": "/api/mcp/**",
+        "function": "mcp"
+      },
+      {
+        "source": "/api/mcp",
+        "function": "mcp"
+      },
+      {
+        "source": "/.well-known/oauth-authorization-server",
+        "function": "mcp"
+      },
+      {
+        "source": "/.well-known/oauth-authorization-server/**",
+        "function": "mcp"
+      },
+      {
+        "source": "/.well-known/oauth-protected-resource",
+        "function": "mcp"
+      },
+      {
+        "source": "/.well-known/oauth-protected-resource/**",
+        "function": "mcp"
+      },
+      {
         "source": "**",
         "destination": "/index.html"
       }

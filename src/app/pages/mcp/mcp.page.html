@@ -1,0 +1,127 @@
+<ion-header class="wide-hide">
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <app-sidebar-toggle></app-sidebar-toggle>
+    </ion-buttons>
+    <ion-title>Connect an AI</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="page mcp">
+    <header class="page-head">
+      <div>
+        <div class="eyebrow accent">For the nerds</div>
+        <h1>Ask F3 Boise anything</h1>
+        <p class="sub">
+          Connect Claude, ChatGPT or Cursor to the same stats you see here, then just
+          <strong>ask</strong>. You sign in with your phone, the way you do in the app.
+          It only works for men who are already in.
+        </p>
+      </div>
+    </header>
+
+    <section class="block" aria-labelledby="url-h">
+      <h2 id="url-h">1 &middot; The address</h2>
+      <div class="copy-row">
+        <code class="url">{{ url }}</code>
+        <button type="button" class="copy" (click)="copy('url', url)">
+          {{ copied === 'url' ? 'Copied' : 'Copy' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="connect-h">
+      <h2 id="connect-h">2 &middot; Connect your AI</h2>
+      <div class="chips" role="tablist" aria-label="Pick your AI">
+        <button
+          *ngFor="let g of guides"
+          type="button"
+          role="tab"
+          class="chip"
+          [class.on]="selected === g.id"
+          [attr.aria-selected]="selected === g.id"
+          (click)="selected = g.id">
+          {{ g.label }}
+        </button>
+      </div>
+
+      <div class="guide" role="tabpanel">
+        <p class="muted">{{ guide.blurb }}</p>
+        <ol>
+          <li *ngFor="let step of guide.steps">{{ step }}</li>
+        </ol>
+        <div class="snippet" *ngIf="guide.code as code">
+          <div class="snippet-head">
+            <span>{{ code.label }}</span>
+            <button type="button" class="copy" (click)="copy(guide.id, code.text)">
+              {{ copied === guide.id ? 'Copied' : 'Copy' }}
+            </button>
+          </div>
+          <pre><code>{{ code.text }}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="signin-h">
+      <h2 id="signin-h">3 &middot; Sign in</h2>
+      <p>
+        A page from f3boise.com asks for your phone number, then the 6-digit code we text you.
+        It has to be the number that is tied to you in the app. If it isn't, you'll be told so:
+        ask a man who is already in to add your number.
+      </p>
+      <p>
+        You choose what the AI may do. Everyone gets <strong>look things up</strong>.
+        Admins also see <strong>make changes</strong>, which is off unless you tick it.
+      </p>
+    </section>
+
+    <section class="block" aria-labelledby="asks-h">
+      <h2 id="asks-h">Try asking</h2>
+      <ul class="asks">
+        <li *ngFor="let a of asks">&ldquo;{{ a }}&rdquo;</li>
+      </ul>
+    </section>
+
+    <section class="block" aria-labelledby="tools-h">
+      <h2 id="tools-h">What it can do</h2>
+      <div class="tools">
+        <div class="tool-group">
+          <div class="eyebrow">Everyone who is in</div>
+          <dl>
+            <ng-container *ngFor="let t of readTools">
+              <dt>{{ t.name }}</dt>
+              <dd>{{ t.what }}</dd>
+            </ng-container>
+          </dl>
+        </div>
+        <div class="tool-group admin">
+          <div class="eyebrow accent">Admins, when allowed</div>
+          <dl>
+            <ng-container *ngFor="let t of writeTools">
+              <dt>{{ t.name }}</dt>
+              <dd>{{ t.what }}</dd>
+            </ng-container>
+          </dl>
+          <p class="muted">
+            These post to the real Slack and the real stats. A good AI will say what it
+            is about to do and wait for your yes. Every change is logged under your name.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block" aria-labelledby="privacy-h">
+      <h2 id="privacy-h">What it can't see</h2>
+      <p>
+        Nobody's email or phone number, ever. It reads the same public stats as the site.
+        Your sign-in lasts a month and you can cut it off any time by removing the
+        connector in your AI. If you lose your place in the app, you lose the connector
+        too.
+      </p>
+      <p class="muted">
+        Something broken? Tell Backslash.
+      </p>
+    </section>
+  </div>
+</ion-content>

@@ -130,6 +130,12 @@ const routes: Routes = [
         import('./pages/map/map.module').then(m => m.MapPageModule),
   },
   {
+    // unlisted: how to connect an AI to F3 Boise, handed to the nerds by hand
+    path: 'mcp',
+    loadChildren: () =>
+        import('./pages/mcp/mcp.module').then(m => m.McpPageModule)
+  },
+  {
     path: 'exicon',
     loadChildren: () =>
         import('./pages/exicon/exicon.module').then(m => m.ExiconPageModule)
