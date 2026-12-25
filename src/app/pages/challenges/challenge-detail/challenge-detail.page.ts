@@ -22,6 +22,12 @@ import {personalPace, PersonalPace} from '../challenge-pace';
 /** Where the page remembers which of its two views the PAX last picked. */
 const VIEW_KEY = 'challengeView';
 
+/**
+ * Prefix of the per-challenge note that this PAX was on the board last time,
+ * so the next visit can hold the place of his progress from the first frame.
+ */
+const MINE_KEY = 'challengeMine:';
+
 /** How many check-ins the feed shows before "Show all". */
 const CHECK_INS_PREVIEW = 25;
 
@@ -63,6 +69,8 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   private board?: Board;
   /** The viewer's own run at the challenge; unset when he isn't on the board. */
   pace?: PersonalPace;
+  /** He was on this board the last time the page was open on this device. */
+  private wasMine = false;
   /** Which view he picked: his own progress, or the whole board. */
   view: 'me'|'all' = localStorage.getItem(VIEW_KEY) === 'all' ? 'all' : 'me';
   /** What PAX have logged against the challenge's custom metrics. */
@@ -94,6 +102,8 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   boardReady = false;
   /** Firebase has said who (if anyone) is signed in. */
   authKnown = false;
+  /** We've heard whether a PAX was picked on this device. */
+  private paxKnown = false;
   private participantsLoaded = false;
   private logsLoaded = false;
   isJoining = false;
@@ -118,6 +128,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
       private readonly currentPaxService: CurrentPaxService,
   ) {
     this.challengeId = this.route.snapshot.params['id'];
+    this.wasMine = localStorage.getItem(MINE_KEY + this.challengeId) === '1';
   }
 
   /** Whether the signed-in user counted as a PAX when last heard from. */
@@ -144,6 +155,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     // A PAX picked from the roster can spot-check his own too
     this.subscriptions.push(this.currentPaxService.pax$.subscribe(pax => {
       this.myPax = pax;
+      this.paxKnown = true;
       this.rememberMyIds();
     }));
 
@@ -252,8 +264,8 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
       this.leaderboard = [];
       this.ranks = [];
       this.board = undefined;
-      this.summarize();
       this.boardReady = true;
+      this.summarize();
       return;
     }
 
@@ -290,6 +302,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     } finally {
       this.isLoading = false;
       this.boardReady = true;
+      this.rememberMine();
     }
   }
 
@@ -355,7 +368,23 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     this.pace = mine >= 0 && this.board && this.boardInput ?
         personalPace(this.boardInput, this.board, mine) :
         undefined;
+    this.rememberMine();
     this.applyCheckInFilter();
+  }
+
+  /**
+   * Note for the next visit whether he's on this board. Only a finished
+   * board with the viewer known can say he isn't.
+   */
+  private rememberMine() {
+    const key = MINE_KEY + this.challengeId;
+    if (this.pace) {
+      this.wasMine = true;
+      localStorage.setItem(key, '1');
+    } else if (this.boardReady && this.authKnown && !this.isLoading) {
+      this.wasMine = false;
+      localStorage.removeItem(key);
+    }
   }
 
   /** His own progress is on screen, not the whole board. */
@@ -364,12 +393,35 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   }
 
   /**
-   * The board is still loading for a PAX who is in the challenge and will
-   * land on his own progress: hold its place rather than flash the board.
+   * His own progress is on its way: hold its place rather than flash the
+   * board. True while the board loads for a PAX who is in the challenge, or
+   * was last time, and for one who was last time until we know who's here.
    */
   get minePending(): boolean {
-    return this.boardPending && this.view === 'me' &&
-        this.timeline?.state !== 'upcoming' && this.skeletonKpis.length > 2;
+    if (this.view !== 'me' || this.pace) return false;
+    if (this.timeline?.state === 'upcoming') return false;
+    if (this.boardPending) {
+      return this.wasMine || this.skeletonKpis.length > 2;
+    }
+    return this.wasMine && !this.authKnown;
+  }
+
+  /**
+   * Too early to say whether the viewer is in the challenge, so too early
+   * to pick which placeholder to show: his progress, or the board. It's a
+   * moment, and nothing for that moment beats one placeholder swapped for
+   * the other.
+   */
+  get undecided(): boolean {
+    if (this.view !== 'me' || !this.boardPending || this.wasMine) return false;
+    if (this.timeline?.state === 'upcoming') return false;
+    const viewerKnown = this.authKnown && (!!this.user || this.paxKnown);
+    return !viewerKnown || !this.participantsLoaded;
+  }
+
+  /** The board and its numbers are on screen (or their placeholders are). */
+  get showBoard(): boolean {
+    return !this.showMine && !this.undecided;
   }
 
   setView(view: 'me'|'all') {

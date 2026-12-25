@@ -92,7 +92,7 @@
     </ng-container>
 
     <!-- Where it stands -->
-    <section class="kpis" *ngIf="!showMine" [class.odd]="kpiCount % 2 === 1" aria-label="Challenge summary">
+    <section class="kpis" *ngIf="showBoard" [class.odd]="kpiCount % 2 === 1" aria-label="Challenge summary">
       <div class="kpi featured" *ngIf="timeline as t">
         <span class="eyebrow accent">{{ t.state === 'active' ? 'Timeline' : t.label }}</span>
         <span class="n">{{ t.big }} <small *ngIf="t.small">{{ t.small }}</small></span>
@@ -132,11 +132,11 @@
       </div>
     </section>
 
-    <ng-container *ngIf="!showMine">
+    <ng-container *ngIf="showBoard">
       <ng-container *ngTemplateOutlet="about"></ng-container>
     </ng-container>
 
-    <div class="board-grid" *ngIf="!showMine" [class.with-feed]="hasCheckIns">
+    <div class="board-grid" *ngIf="showBoard" [class.with-feed]="hasCheckIns">
       <!-- Leaderboard -->
       <section class="panel board">
         <div class="panel-head">
