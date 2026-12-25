@@ -27,6 +27,8 @@ export interface Board {
   entries: ChallengeLeaderboardEntry[];
   /** Each entry's rank; level PAX share one. */
   ranks: number[];
+  /** Lowercased PAX name to the user id his backblasts were scored under. */
+  names: Map<string, string>;
 }
 
 /** Where today falls in a challenge's run. */
@@ -226,7 +228,7 @@ export function buildBoard(input: BoardInput): Board {
 
   // If requireJoining is true, need at least one participant
   if (challenge.requireJoining !== false && !participants.length) {
-    return {entries: [], ranks: []};
+    return {entries: [], ranks: [], names: new Map()};
   }
 
   const startDate = moment(challenge.startDate);
@@ -340,5 +342,5 @@ export function buildBoard(input: BoardInput): Board {
         compareEntries(challenge, columns, entries[i - 1], entry) === 0;
     ranks.push(level ? ranks[i - 1] : i + 1);
   });
-  return {entries, ranks};
+  return {entries, ranks, names: paxNameToUserIdMap};
 }

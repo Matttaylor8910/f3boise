@@ -1,0 +1,126 @@
+<section class="panel mine" [ngClass]="pace.status" aria-label="Your progress">
+  <div class="mine-head">
+    <div class="mine-top">
+      <span class="eyebrow accent">Your progress</span>
+      <span class="badge status">{{ pace.statusLabel }}</span>
+      <span class="rank" *ngIf="pace.rank > 0">
+        <strong>#{{ pace.rank }}</strong> of {{ pace.outOf }}
+      </span>
+    </div>
+
+    <div class="mine-score">
+      <div class="score">
+        <span class="n">{{ pace.value }}</span>
+        <span class="of">
+          <span *ngIf="pace.of">{{ pace.of }}</span>
+          <span class="unit">{{ pace.unit }}</span>
+        </span>
+      </div>
+      <div class="ring" *ngIf="pace.hasGoal" aria-hidden="true">
+        <svg viewBox="0 0 60 60">
+          <circle class="track" cx="30" cy="30" r="26" />
+          <circle
+            class="fill"
+            cx="30"
+            cy="30"
+            r="26"
+            transform="rotate(-90 30 30)"
+            [attr.stroke-dasharray]="ring"
+            [attr.stroke-dashoffset]="ringGap" />
+        </svg>
+        <span>{{ pace.percent }}<small>%</small></span>
+      </div>
+    </div>
+
+    <p class="coach" *ngIf="pace.coach">{{ pace.coach }}</p>
+  </div>
+
+  <div class="mine-chart" *ngIf="pace.chart as c">
+    <div class="chart" role="img" [attr.aria-label]="c.summary">
+      <div class="plot">
+        <span
+          class="grid"
+          *ngFor="let tick of c.ticks; trackBy: trackByIndex"
+          [class.goal]="tick.goal"
+          [style.top.%]="tick.y"></span>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="mine-area" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" class="area-top" />
+              <stop offset="1" class="area-bottom" />
+            </linearGradient>
+          </defs>
+          <path class="pace" *ngIf="c.pace" [attr.d]="c.pace" />
+          <g class="drawn">
+            <path class="area" [attr.d]="c.area" fill="url(#mine-area)" />
+            <path class="line" [attr.d]="c.line" />
+          </g>
+          <path class="catch-up" *ngIf="c.catchUp" [attr.d]="c.catchUp" />
+        </svg>
+        <span class="today" [style.left.%]="c.todayX"></span>
+        <ng-container *ngIf="c.mark as mark">
+          <span class="dot mark" [style.left.%]="mark.x" [style.top.%]="mark.y"></span>
+          <span
+            class="tag mark"
+            [class.left]="c.labelsLeft"
+            [class.above]="mark.y < c.you.y"
+            [style.left.%]="mark.x"
+            [style.top.%]="mark.y">{{ c.markLabel }}</span>
+        </ng-container>
+        <span class="dot you" [style.left.%]="c.you.x" [style.top.%]="c.you.y"></span>
+        <span
+          class="tag you"
+          [class.left]="c.labelsLeft"
+          [class.low]="c.you.y > 80"
+          [style.left.%]="c.you.x"
+          [style.top.%]="c.you.y">You <strong>{{ c.youLabel }}</strong></span>
+      </div>
+      <div class="y-axis" aria-hidden="true">
+        <span
+          *ngFor="let tick of c.ticks; trackBy: trackByIndex"
+          [class.goal]="tick.goal"
+          [style.top.%]="tick.y">{{ tick.label }}</span>
+        <span class="zero">0</span>
+      </div>
+      <div class="x-axis" aria-hidden="true">
+        <span class="start" [class.hide]="c.todayX < 22">{{ c.startLabel }}</span>
+        <span class="now" [style.left.%]="c.todayX" [class.edge]="c.todayX > 92">{{ c.todayLabel }}</span>
+        <span class="end" [class.hide]="c.todayX > 78">{{ c.endLabel }}</span>
+      </div>
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span class="key you">You</span>
+      <span class="key pace" *ngIf="c.pace">Even pace</span>
+      <span class="key catch-up" *ngIf="c.catchUp">What it takes</span>
+    </div>
+  </div>
+
+  <div class="mine-stats" *ngIf="pace.stats.length > 0" [class.two]="pace.stats.length === 2">
+    <div class="stat" *ngFor="let stat of pace.stats; let i = index; trackBy: trackByIndex" [class.lead]="i === 0">
+      <span class="eyebrow">{{ stat.label }}</span>
+      <span class="n">{{ stat.n }} <small *ngIf="stat.small">{{ stat.small }}</small></span>
+      <span class="s">{{ stat.s }}</span>
+    </div>
+  </div>
+
+  <ul class="mine-goals" *ngIf="pace.goals.length > 0">
+    <li *ngFor="let goal of pace.goals; trackBy: trackByIndex" [class.done]="goal.done">
+      <div class="goal-top">
+        <span class="goal-name">{{ goal.label }}</span>
+        <span class="goal-n"><strong>{{ goal.value }}</strong><ng-container *ngIf="goal.goal"> of {{ goal.goal }}</ng-container></span>
+      </div>
+      <div class="goal-bar">
+        <span class="fill" [style.width.%]="goal.percent"></span>
+        <span class="mark" *ngIf="goal.paceMark !== undefined && !goal.done" [style.left.%]="goal.paceMark"></span>
+      </div>
+      <div class="goal-need">
+        <ion-icon *ngIf="goal.done" name="checkmark-circle" aria-hidden="true"></ion-icon>{{ goal.need }}
+      </div>
+    </li>
+  </ul>
+
+  <div class="mine-rival" *ngIf="pace.rival as rival">
+    <app-pax-avatar [name]="rival.name" [size]="28"></app-pax-avatar>
+    <span><strong class="cap">{{ rival.name }}</strong> {{ rival.text }}</span>
+  </div>
+</section>

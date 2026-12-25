@@ -764,6 +764,14 @@
   }
 }
 
+// In his own view the check-ins come before the write-up until there's room
+// to set them side by side
+@media (max-width: 1359px) {
+  .mine-grid .feed {
+    order: -1;
+  }
+}
+
 // Wide enough for both: the feed takes the board's height and scrolls inside
 // it, so the two surfaces end on the same line however many check-ins exist.
 @media (min-width: 1360px) {
@@ -798,7 +806,89 @@
   }
 }
 
+// My progress / All PAX
+.view-switch .seg {
+  button {
+    height: 38px;
+    padding: 0 16px;
+    font-size: 14px;
+  }
+
+  ion-icon {
+    font-size: 16px;
+  }
+}
+
+// Holds the shape of his progress panel while the board loads
+.mine-skeleton {
+  gap: 14px;
+  padding: 22px 20px;
+
+  .sk-eyebrow {
+    width: 120px;
+    height: 12px;
+  }
+
+  .sk-score {
+    width: 200px;
+    height: 58px;
+  }
+
+  .sk-line {
+    width: min(100%, 420px);
+    height: 14px;
+  }
+
+  .sk-chart {
+    height: 230px;
+    margin-top: 8px;
+    border-radius: 12px;
+  }
+}
+
+// The check-in is a header button on a wide screen and a FAB on a phone
+.check-in-fab {
+  display: none;
+  margin: 0 6px calc(6px + env(safe-area-inset-bottom, 0px)) 0;
+
+  ion-fab-button {
+    --background: var(--accent);
+    --background-hover: var(--accent-hover);
+    --background-activated: var(--accent-hover);
+    --background-focused: var(--accent-hover);
+    --color: var(--accent-ink);
+    --box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+
+  ion-icon {
+    font-size: 28px;
+  }
+}
+
 @media (max-width: 767px) {
+  .check-in-fab {
+    display: block;
+  }
+
+  .head-check-in,
+  .page-head .actions.fab-only {
+    display: none;
+  }
+
+  .view-switch .seg {
+    display: flex;
+
+    button {
+      flex: 1;
+      justify-content: center;
+    }
+  }
+
+  // Room to scroll the last row's buttons out from under the FAB
+  .page.has-fab {
+    padding-bottom: 96px;
+  }
+
   .board-grid {
     gap: 16px;
   }

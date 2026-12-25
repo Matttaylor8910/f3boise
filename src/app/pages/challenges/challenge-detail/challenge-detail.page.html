@@ -9,7 +9,7 @@
 </ion-header>
 
 <ion-content>
-  <div class="page" *ngIf="challenge">
+  <div class="page" *ngIf="challenge" [class.has-fab]="canLogProgress()">
     <header class="page-head">
       <div class="head-main">
         <a class="crumb" routerLink="/challenges">
@@ -29,7 +29,7 @@
           </span>
         </p>
       </div>
-      <div class="actions">
+      <div class="actions" [class.fab-only]="canLogProgress() && !isOwner()">
         <!-- Join the challenge -->
         <button
           type="button"
@@ -42,8 +42,8 @@
           <span *ngIf="!isJoining">{{ !user ? 'Sign in to join' : unverified ? 'Confirm email to join' : 'Join challenge' }}</span>
           <span *ngIf="isJoining">Joining...</span>
         </button>
-        <!-- Post a check-in for the custom metrics -->
-        <button type="button" class="btn primary" *ngIf="canLogProgress()" (click)="openLogModal()">
+        <!-- Post a check-in for the custom metrics; on a phone this is the FAB below -->
+        <button type="button" class="btn primary head-check-in" *ngIf="canLogProgress()" (click)="openLogModal()">
           <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
         </button>
         <ng-container *ngIf="isOwner()">
@@ -64,8 +64,35 @@
       </div>
     </header>
 
+    <!-- His own run at it, or the whole board -->
+    <div class="view-switch" *ngIf="pace || minePending">
+      <div class="seg" role="group" aria-label="What to show">
+        <button type="button" [class.on]="view === 'me'" [attr.aria-pressed]="view === 'me'" (click)="setView('me')">
+          <ion-icon name="person-outline" aria-hidden="true"></ion-icon>My progress
+        </button>
+        <button type="button" [class.on]="view === 'all'" [attr.aria-pressed]="view === 'all'" (click)="setView('all')">
+          <ion-icon name="people-outline" aria-hidden="true"></ion-icon>All PAX
+          <span class="n" *ngIf="leaderboard.length > 0">{{ leaderboard.length }}</span>
+        </button>
+      </div>
+    </div>
+
+    <ng-container *ngIf="showMine">
+      <app-my-progress *ngIf="pace" [pace]="pace"></app-my-progress>
+      <div class="panel mine-skeleton" *ngIf="!pace" role="status" aria-label="Loading your progress">
+        <span class="sk sk-eyebrow" aria-hidden="true"></span>
+        <span class="sk sk-score" aria-hidden="true"></span>
+        <span class="sk sk-line" aria-hidden="true"></span>
+        <span class="sk sk-chart" aria-hidden="true"></span>
+      </div>
+      <div class="board-grid mine-grid" [class.with-feed]="hasCheckIns">
+        <ng-container *ngTemplateOutlet="about"></ng-container>
+        <ng-container *ngTemplateOutlet="feed"></ng-container>
+      </div>
+    </ng-container>
+
     <!-- Where it stands -->
-    <section class="kpis" [class.odd]="kpiCount % 2 === 1" aria-label="Challenge summary">
+    <section class="kpis" *ngIf="!showMine" [class.odd]="kpiCount % 2 === 1" aria-label="Challenge summary">
       <div class="kpi featured" *ngIf="timeline as t">
         <span class="eyebrow accent">{{ t.state === 'active' ? 'Timeline' : t.label }}</span>
         <span class="n">{{ t.big }} <small *ngIf="t.small">{{ t.small }}</small></span>
@@ -105,35 +132,11 @@
       </div>
     </section>
 
-    <!-- What it is and how it's scored -->
-    <section class="panel about" [class.no-text]="!challenge.description">
-      <div class="about-text" *ngIf="challenge.description">
-        <div class="eyebrow">The challenge</div>
-        <p class="description">{{ challenge.description }}</p>
-      </div>
-      <dl class="facts">
-        <div class="fact">
-          <dt>Tracking</dt>
-          <dd class="metric-chips">
-            <span class="metric-chip" *ngFor="let col of columns; trackBy: trackByColumn">
-              {{ col.label }}
-              <span class="metric-goal" *ngIf="hasGoal(col.key) && !isDoneMetric(col.key)">Goal {{ getGoal(col.key) }}</span>
-            </span>
-          </dd>
-        </div>
-        <div class="fact" *ngIf="columns.length > 1">
-          <dt>Ranked by</dt>
-          <dd>{{ getSortByLabel() }}</dd>
-        </div>
-        <div class="fact">
-          <dt>Who's in</dt>
-          <dd *ngIf="joinRequired">PAX who join the challenge</dd>
-          <dd *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</dd>
-        </div>
-      </dl>
-    </section>
+    <ng-container *ngIf="!showMine">
+      <ng-container *ngTemplateOutlet="about"></ng-container>
+    </ng-container>
 
-    <div class="board-grid" [class.with-feed]="hasCheckIns">
+    <div class="board-grid" *ngIf="!showMine" [class.with-feed]="hasCheckIns">
       <!-- Leaderboard -->
       <section class="panel board">
         <div class="panel-head">
@@ -259,15 +262,50 @@
         </div>
       </section>
 
+      <ng-container *ngTemplateOutlet="feed"></ng-container>
+    </div>
+  </div>
+
+  <ng-template #about>
+    <!-- What it is and how it's scored -->
+    <section class="panel about" [class.no-text]="!challenge?.description">
+      <div class="about-text" *ngIf="challenge?.description">
+        <div class="eyebrow">The challenge</div>
+        <p class="description">{{ challenge?.description }}</p>
+      </div>
+      <dl class="facts">
+        <div class="fact">
+          <dt>Tracking</dt>
+          <dd class="metric-chips">
+            <span class="metric-chip" *ngFor="let col of columns; trackBy: trackByColumn">
+              {{ col.label }}
+              <span class="metric-goal" *ngIf="hasGoal(col.key) && !isDoneMetric(col.key)">Goal {{ getGoal(col.key) }}</span>
+            </span>
+          </dd>
+        </div>
+        <div class="fact" *ngIf="columns.length > 1">
+          <dt>Ranked by</dt>
+          <dd>{{ getSortByLabel() }}</dd>
+        </div>
+        <div class="fact">
+          <dt>Who's in</dt>
+          <dd *ngIf="joinRequired">PAX who join the challenge</dd>
+          <dd *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</dd>
+        </div>
+      </dl>
+    </section>
+  </ng-template>
+
+  <ng-template #feed>
       <!-- Recent check-ins -->
       <section class="panel feed" *ngIf="hasCheckIns">
         <div class="feed-inner">
           <div class="panel-head">
             <div>
-              <h2>{{ checkInsMine ? 'Your check-ins' : 'Recent check-ins' }}</h2>
+              <h2>{{ feedMine ? 'Your check-ins' : 'Recent check-ins' }}</h2>
               <p>{{ checkInsMatching }} logged</p>
             </div>
-            <div class="seg" role="group" aria-label="Whose check-ins" *ngIf="canFilterMine">
+            <div class="seg" role="group" aria-label="Whose check-ins" *ngIf="canFilterMine && !showMine">
               <button type="button" [class.on]="!checkInsMine" [attr.aria-pressed]="!checkInsMine" (click)="setCheckInsMine(false)">Everyone</button>
               <button type="button" [class.on]="checkInsMine" [attr.aria-pressed]="checkInsMine" (click)="setCheckInsMine(true)">Just me</button>
             </div>
@@ -307,8 +345,14 @@
           </div>
         </div>
       </section>
-    </div>
-  </div>
+  </ng-template>
+
+  <!-- On a phone the check-in stays in reach however far down the board he is -->
+  <ion-fab class="check-in-fab" slot="fixed" vertical="bottom" horizontal="end" *ngIf="challenge && canLogProgress()">
+    <ion-fab-button (click)="openLogModal()" aria-label="Check in" title="Check in">
+      <ion-icon name="add" aria-hidden="true"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
 
   <div class="page" *ngIf="challengeLoading">
     <div class="spinner-container">

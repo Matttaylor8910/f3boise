@@ -1,0 +1,667 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// How he's doing sets the colour of everything that says so
+.mine {
+  --tone: var(--accent-soft-text);
+  --tone-soft: var(--accent-soft);
+
+  &.done,
+  &.ahead {
+    --tone: var(--green);
+    --tone-soft: var(--green-soft);
+  }
+
+  &.behind {
+    --tone: var(--gold);
+    --tone-soft: var(--gold-soft);
+  }
+
+  &.short,
+  &.open {
+    --tone: var(--text-2);
+    --tone-soft: var(--surface-3);
+  }
+}
+
+.mine-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 20px 4px;
+}
+
+.mine-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  .status {
+    background: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  .rank {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
+
+    strong {
+      font: 700 20px/1 var(--font-cond);
+      color: var(--text);
+    }
+  }
+}
+
+.mine-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 4px 12px;
+  min-width: 0;
+
+  .n {
+    font: 700 76px/0.86 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.005em;
+    color: var(--text);
+  }
+
+  .of {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 3px;
+    font: 600 22px/1 var(--font-cond);
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+
+  .unit {
+    font: 600 12px/1.2 var(--ion-font-family);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+.ring {
+  position: relative;
+  flex: none;
+  width: 76px;
+  height: 76px;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 6;
+  }
+
+  .track {
+    stroke: var(--surface-3);
+  }
+
+  .fill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.6s ease;
+  }
+
+  span {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font: 700 24px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+
+    small {
+      margin: 0 0 4px 1px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+  }
+}
+
+.done .ring .fill {
+  stroke: var(--green);
+}
+
+.coach {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-2);
+  text-wrap: pretty;
+}
+
+// The chart: his running total against the even pace to the goal
+.mine-chart {
+  padding: 8px 20px 4px;
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  padding-top: 26px;
+}
+
+.plot {
+  position: relative;
+  height: 210px;
+  border-bottom: 1px solid var(--line-2);
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .area {
+    stroke: none;
+  }
+
+  .area-top {
+    stop-color: var(--accent);
+    stop-opacity: 0.3;
+  }
+
+  .area-bottom {
+    stop-color: var(--accent);
+    stop-opacity: 0.02;
+  }
+
+  .line {
+    stroke: var(--accent);
+    stroke-width: 3;
+  }
+
+  .pace {
+    stroke: var(--line-hover);
+    stroke-width: 1.5;
+    stroke-dasharray: 5 5;
+  }
+
+  .catch-up {
+    stroke: var(--accent);
+    stroke-width: 2;
+    stroke-dasharray: 1.5 6;
+  }
+
+  // drawn left to right as the panel comes up
+  .drawn {
+    animation: draw 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}
+
+@keyframes draw {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+
+  to {
+    clip-path: inset(-10% -2% -10% 0);
+  }
+}
+
+.grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--line-soft);
+
+  &.goal {
+    border-top-color: var(--accent-line);
+  }
+}
+
+.today {
+  position: absolute;
+  top: -10px;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--line-3);
+}
+
+.dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  box-sizing: border-box;
+
+  &.you {
+    border: 3px solid var(--surface);
+    background: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 0 0 6px rgba(255, 122, 61, 0.2);
+  }
+
+  &.mark {
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border: 2px solid var(--line-hover);
+    background: var(--surface);
+  }
+}
+
+.tag {
+  position: absolute;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: nowrap;
+  pointer-events: none;
+  // off to the right and below, clear of the lines running up to the goal
+  transform: translate(10px, 8px);
+
+  strong {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  &.you {
+    border-color: var(--accent-line);
+    background: var(--surface-featured);
+  }
+
+  &.you.low,
+  &.mark.above {
+    transform: translate(10px, calc(-100% - 8px));
+  }
+
+  // later in the run there's more room behind today than ahead of it
+  &.you.left,
+  &.mark.left.above {
+    transform: translate(calc(-100% - 10px), calc(-100% - 8px));
+  }
+}
+
+.y-axis {
+  position: relative;
+  min-width: 40px;
+  padding-left: 14px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dim);
+
+  // each label hangs on its gridline
+  span {
+    position: absolute;
+    left: 14px;
+    line-height: 1;
+    transform: translateY(-50%);
+  }
+
+  .zero {
+    top: 100%;
+  }
+
+  .goal {
+    font-weight: 700;
+    color: var(--accent-text);
+  }
+
+  // keeps the gutter as wide as the longest number
+  &::after {
+    content: '0,000';
+    display: block;
+    height: 0;
+    visibility: hidden;
+  }
+}
+
+.x-axis {
+  position: relative;
+  grid-column: 1;
+  display: flex;
+  justify-content: space-between;
+  padding-top: 8px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--dim);
+
+  .hide {
+    visibility: hidden;
+  }
+
+  .now {
+    position: absolute;
+    top: 8px;
+    font-weight: 700;
+    color: var(--text-2);
+    transform: translateX(-50%);
+    white-space: nowrap;
+
+    &.edge {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 12px 0 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  &::before {
+    content: '';
+    width: 18px;
+    border-top: 3px solid var(--accent);
+    border-radius: 2px;
+  }
+
+  &.pace::before {
+    border-top: 2px dashed var(--line-hover);
+    border-radius: 0;
+  }
+
+  &.catch-up::before {
+    border-top: 2px dotted var(--accent);
+    border-radius: 0;
+  }
+}
+
+// The numbers that tell him what to do
+.mine-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 8px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+
+  &.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 14px 16px;
+
+  & + .stat {
+    border-left: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    font-size: 11px;
+  }
+
+  .n {
+    font: 700 34px/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+
+    small {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  }
+
+  .s {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+  }
+
+  &.lead .n {
+    color: var(--accent-text);
+  }
+}
+
+// Several goals: one bar each, with a tick where pace would have it
+.mine-goals {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 8px 0 0;
+  padding: 18px 20px 20px;
+  border-top: 1px solid var(--line-soft);
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+.goal-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.goal-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.goal-n {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+
+  strong {
+    color: var(--text);
+  }
+}
+
+.goal-bar {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+
+  .fill {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+
+  .mark {
+    position: absolute;
+    top: -4px;
+    bottom: -4px;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--text-2);
+  }
+}
+
+.goal-need {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+li.done {
+  .goal-bar .fill {
+    background: var(--green);
+  }
+
+  .goal-need {
+    font-weight: 600;
+    color: var(--green);
+  }
+}
+
+.mine-rival {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--muted);
+
+  strong {
+    color: var(--text);
+  }
+
+  .cap {
+    text-transform: capitalize;
+  }
+}
+
+// Room to put the story beside the chart
+@media (min-width: 1024px) {
+  .mine {
+    display: grid;
+    grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+  }
+
+  .mine-head {
+    grid-column: 1;
+    grid-row: 1;
+    padding: 24px 8px 8px 24px;
+  }
+
+  .mine-stats {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 12px 8px 24px 24px;
+
+    &.two {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .stat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 2px 12px;
+
+    .n {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+      align-self: center;
+    }
+
+    & + .stat {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  .mine-chart {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 24px 12px 24px;
+  }
+
+  .chart {
+    flex: 1;
+    grid-template-rows: minmax(260px, 1fr) auto;
+  }
+
+  .plot {
+    height: auto;
+  }
+
+  .mine-goals,
+  .mine-rival {
+    grid-column: 1 / -1;
+  }
+
+  .mine-goals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px 32px;
+    padding: 20px 24px 24px;
+  }
+
+  .mine-rival {
+    padding: 14px 24px;
+  }
+}
+
+@media (max-width: 420px) {
+  .score .n {
+    font-size: 64px;
+  }
+
+  .stat {
+    padding: 12px 10px;
+
+    .n {
+      font-size: 28px;
+
+      small {
+        display: block;
+        margin-top: 3px;
+        font-size: 14px;
+      }
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plot .drawn {
+    animation: none;
+  }
+
+  .ring .fill {
+    transition: none;
+  }
+}

@@ -16,7 +16,11 @@ import {BackblastService} from '../../../services/backblast.service';
 import {ChallengesService} from '../../../services/challenges.service';
 import {CurrentPaxService} from '../../../services/current-pax.service';
 import {PaxService} from '../../../services/pax.service';
-import {boardValue, buildBoard, challengeTimeline, ChallengeTimeline, columnGoal, formatScore, goalCompletionPercent, paxNameForUser, rankedByLabel, rankedByPhrase, totalGoal} from '../challenge-board';
+import {Board, BoardInput, boardValue, buildBoard, challengeTimeline, ChallengeTimeline, columnGoal, formatScore, goalCompletionPercent, paxNameForUser, rankedByLabel, rankedByPhrase, totalGoal} from '../challenge-board';
+import {personalPace, PersonalPace} from '../challenge-pace';
+
+/** Where the page remembers which of its two views the PAX last picked. */
+const VIEW_KEY = 'challengeView';
 
 /** How many check-ins the feed shows before "Show all". */
 const CHECK_INS_PREVIEW = 25;
@@ -54,6 +58,13 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   myRank = 0;
   myPercent = 0;
   myScore = '';
+  /** What the board was last worked out from, kept to chart the viewer's run. */
+  private boardInput?: BoardInput;
+  private board?: Board;
+  /** The viewer's own run at the challenge; unset when he isn't on the board. */
+  pace?: PersonalPace;
+  /** Which view he picked: his own progress, or the whole board. */
+  view: 'me'|'all' = localStorage.getItem(VIEW_KEY) === 'all' ? 'all' : 'me';
   /** What PAX have logged against the challenge's custom metrics. */
   logs: ChallengeLog[] = [];
   /** One leaderboard column per tracked metric, built-in then custom. */
@@ -71,6 +82,8 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   checkInsMatching = 0;
   /** Ids the viewer's check-ins may be filed under: email, uid, PAX name. */
   private myIds = new Set<string>();
+  /** The id his row on the board is under, which his check-ins share. */
+  private myBoardId = '';
   deletingCheckIn: string|null = null;
   isLoading = false;
   /**
@@ -225,6 +238,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     if (!this.challenge) {
       this.leaderboard = [];
       this.ranks = [];
+      this.board = undefined;
       this.summarize();
       return;
     }
@@ -237,6 +251,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     if (this.challenge.requireJoining !== false && !this.participants.length) {
       this.leaderboard = [];
       this.ranks = [];
+      this.board = undefined;
       this.summarize();
       this.boardReady = true;
       return;
@@ -252,7 +267,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
           [];
       const allPax = await this.paxService.loadPaxData();
 
-      const board = buildBoard({
+      const input: BoardInput = {
         challenge,
         columns: this.columns,
         participants: this.participants,
@@ -262,7 +277,10 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
         backblasts,
         doubleDowns,
         allPax,
-      });
+      };
+      const board = buildBoard(input);
+      this.boardInput = input;
+      this.board = board;
       this.leaderboard = board.entries;
       this.ranks = board.ranks;
       this.summarize();
@@ -332,6 +350,37 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     this.myScore = mine >= 0 && this.challenge ?
         this.formatValue(this.leaderboard[mine], this.challenge.sortBy) :
         '';
+    this.myBoardId =
+        mine >= 0 ? this.leaderboard[mine].userId.toLowerCase() : '';
+    this.pace = mine >= 0 && this.board && this.boardInput ?
+        personalPace(this.boardInput, this.board, mine) :
+        undefined;
+    this.applyCheckInFilter();
+  }
+
+  /** His own progress is on screen, not the whole board. */
+  get showMine(): boolean {
+    return this.view === 'me' && (!!this.pace || this.minePending);
+  }
+
+  /**
+   * The board is still loading for a PAX who is in the challenge and will
+   * land on his own progress: hold its place rather than flash the board.
+   */
+  get minePending(): boolean {
+    return this.boardPending && this.view === 'me' &&
+        this.timeline?.state !== 'upcoming' && this.skeletonKpis.length > 2;
+  }
+
+  setView(view: 'me'|'all') {
+    this.view = view;
+    localStorage.setItem(VIEW_KEY, view);
+    this.applyCheckInFilter();
+  }
+
+  /** The feed is down to the viewer's own: he asked, or it's his view. */
+  get feedMine(): boolean {
+    return this.checkInsMine || (this.view === 'me' && !!this.pace);
   }
 
   isCurrentUser(entry: ChallengeLeaderboardEntry): boolean {
@@ -733,9 +782,11 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   }
 
   private applyCheckInFilter() {
-    const matching = this.checkInsMine ?
-        this.allCheckIns.filter(
-            checkIn => this.myIds.has(checkIn.userId.toLowerCase())) :
+    const matching = this.feedMine ?
+        this.allCheckIns.filter(checkIn => {
+          const id = checkIn.userId.toLowerCase();
+          return this.myIds.has(id) || id === this.myBoardId;
+        }) :
         this.allCheckIns;
     this.checkInsMatching = matching.length;
     this.checkIns = this.showAllCheckIns ?
