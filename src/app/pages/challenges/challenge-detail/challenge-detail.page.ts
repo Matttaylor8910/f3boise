@@ -19,9 +19,6 @@ import {PaxService} from '../../../services/pax.service';
 import {Board, BoardInput, boardValue, buildBoard, challengeTimeline, ChallengeTimeline, columnGoal, formatScore, goalCompletionPercent, paxNameForUser, rankedByLabel, rankedByPhrase, totalGoal} from '../challenge-board';
 import {personalPace, PersonalPace} from '../challenge-pace';
 
-/** Where the page remembers which of its two views the PAX last picked. */
-const VIEW_KEY = 'challengeView';
-
 /**
  * Prefix of the per-challenge note that this PAX was on the board last time,
  * so the next visit can hold the place of his progress from the first frame.
@@ -60,10 +57,6 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   finished = 0;
   /** The top row's score on the ranking metric. */
   leaderScore = '';
-  /** The viewer's place on the board; 0 when he isn't on it. */
-  myRank = 0;
-  myPercent = 0;
-  myScore = '';
   /** What the board was last worked out from, kept to chart the viewer's run. */
   private boardInput?: BoardInput;
   private board?: Board;
@@ -71,8 +64,6 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   pace?: PersonalPace;
   /** He was on this board the last time the page was open on this device. */
   private wasMine = false;
-  /** Which view he picked: his own progress, or the whole board. */
-  view: 'me'|'all' = localStorage.getItem(VIEW_KEY) === 'all' ? 'all' : 'me';
   /** What PAX have logged against the challenge's custom metrics. */
   logs: ChallengeLog[] = [];
   /** One leaderboard column per tracked metric, built-in then custom. */
@@ -102,8 +93,6 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   boardReady = false;
   /** Firebase has said who (if anyone) is signed in. */
   authKnown = false;
-  /** We've heard whether a PAX was picked on this device. */
-  private paxKnown = false;
   private participantsLoaded = false;
   private logsLoaded = false;
   isJoining = false;
@@ -155,7 +144,6 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     // A PAX picked from the roster can spot-check his own too
     this.subscriptions.push(this.currentPaxService.pax$.subscribe(pax => {
       this.myPax = pax;
-      this.paxKnown = true;
       this.rememberMyIds();
     }));
 
@@ -320,15 +308,14 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     return Array.from({length: Math.max(1, Math.min(known, 8))}, (_, i) => i);
   }
 
-  /**
-   * Placeholder tiles beside the timeline, as many as the board will bring:
-   * on the board, goals met / out front, and the viewer's spot if he's in.
-   */
-  get skeletonKpis(): number[] {
-    const mine = this.participants.some(
+  /** Placeholder tiles beside the timeline: on the board, goals met / out front. */
+  readonly skeletonKpis = [0, 1];
+
+  /** The viewer has joined, going by the participants loaded so far. */
+  private get joined(): boolean {
+    return this.participants.some(
         p => this.myIds.has(p.userId.toLowerCase()) ||
             (!!p.paxName && this.myIds.has(p.paxName.toLowerCase())));
-    return mine ? [0, 1, 2] : [0, 1];
   }
 
   /** False when everyone with a score is on the board automatically. */
@@ -358,11 +345,6 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
         this.formatValue(leader, this.challenge.sortBy) :
         '';
     const mine = this.leaderboard.findIndex(entry => this.isMe(entry));
-    this.myRank = mine >= 0 ? this.ranks[mine] : 0;
-    this.myPercent = mine >= 0 ? this.percents[mine] : 0;
-    this.myScore = mine >= 0 && this.challenge ?
-        this.formatValue(this.leaderboard[mine], this.challenge.sortBy) :
-        '';
     this.myBoardId =
         mine >= 0 ? this.leaderboard[mine].userId.toLowerCase() : '';
     this.pace = mine >= 0 && this.board && this.boardInput ?
@@ -387,52 +369,21 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     }
   }
 
-  /** His own progress is on screen, not the whole board. */
+  /** His own progress leads the page, or its placeholder does. */
   get showMine(): boolean {
-    return this.view === 'me' && (!!this.pace || this.minePending);
+    return !!this.pace || this.minePending;
   }
 
   /**
-   * His own progress is on its way: hold its place rather than flash the
-   * board. True while the board loads for a PAX who is in the challenge, or
-   * was last time, and for one who was last time until we know who's here.
+   * His own progress is on its way: hold its place above the board. True
+   * while the board loads for a PAX who is in the challenge, or was last
+   * time, and for one who was last time until we know who's here.
    */
   get minePending(): boolean {
-    if (this.view !== 'me' || this.pace) return false;
+    if (this.pace) return false;
     if (this.timeline?.state === 'upcoming') return false;
-    if (this.boardPending) {
-      return this.wasMine || this.skeletonKpis.length > 2;
-    }
+    if (this.boardPending) return this.wasMine || this.joined;
     return this.wasMine && !this.authKnown;
-  }
-
-  /**
-   * Too early to say whether the viewer is in the challenge, so too early
-   * to pick which placeholder to show: his progress, or the board. It's a
-   * moment, and nothing for that moment beats one placeholder swapped for
-   * the other.
-   */
-  get undecided(): boolean {
-    if (this.view !== 'me' || !this.boardPending || this.wasMine) return false;
-    if (this.timeline?.state === 'upcoming') return false;
-    const viewerKnown = this.authKnown && (!!this.user || this.paxKnown);
-    return !viewerKnown || !this.participantsLoaded;
-  }
-
-  /** The board and its numbers are on screen (or their placeholders are). */
-  get showBoard(): boolean {
-    return !this.showMine && !this.undecided;
-  }
-
-  setView(view: 'me'|'all') {
-    this.view = view;
-    localStorage.setItem(VIEW_KEY, view);
-    this.applyCheckInFilter();
-  }
-
-  /** The feed is down to the viewer's own: he asked, or it's his view. */
-  get feedMine(): boolean {
-    return this.checkInsMine || (this.view === 'me' && !!this.pace);
   }
 
   isCurrentUser(entry: ChallengeLeaderboardEntry): boolean {
@@ -763,7 +714,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   /** How many headline tiles are showing, so an odd one can run full width. */
   get kpiCount(): number {
     if (this.boardPending) return 1 + this.skeletonKpis.length;
-    return 2 + (this.leaderboard.length > 0 ? 1 : 0) + (this.myRank > 0 ? 1 : 0);
+    return 2 + (this.leaderboard.length > 0 ? 1 : 0);
   }
 
   /** Word the newest check-ins for the feed under the leaderboard. */
@@ -834,7 +785,7 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
   }
 
   private applyCheckInFilter() {
-    const matching = this.feedMine ?
+    const matching = this.checkInsMine ?
         this.allCheckIns.filter(checkIn => {
           const id = checkIn.userId.toLowerCase();
           return this.myIds.has(id) || id === this.myBoardId;

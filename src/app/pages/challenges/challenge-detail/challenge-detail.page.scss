@@ -131,10 +131,6 @@
       text-transform: capitalize;
     }
   }
-
-  &.mine {
-    border-color: var(--accent-line);
-  }
 }
 
 // The scoring facts in one line, then the description flowing across the full width
@@ -769,14 +765,6 @@
   }
 }
 
-// In his own view the check-ins come before the write-up until there's room
-// to set them side by side
-@media (max-width: 1359px) {
-  .mine-grid .feed {
-    order: -1;
-  }
-}
-
 // Wide enough for both: the feed takes the board's height and scrolls inside
 // it, so the two surfaces end on the same line however many check-ins exist.
 @media (min-width: 1360px) {
@@ -808,19 +796,6 @@
     &.odd .kpi.featured {
       grid-column: 1 / -1;
     }
-  }
-}
-
-// My progress / All PAX
-.view-switch .seg {
-  button {
-    height: 38px;
-    padding: 0 16px;
-    font-size: 14px;
-  }
-
-  ion-icon {
-    font-size: 16px;
   }
 }
 
@@ -878,15 +853,6 @@
   .head-check-in,
   .page-head .actions.fab-only {
     display: none;
-  }
-
-  .view-switch .seg {
-    display: flex;
-
-    button {
-      flex: 1;
-      justify-content: center;
-    }
   }
 
   // Room to scroll the last row's buttons out from under the FAB
