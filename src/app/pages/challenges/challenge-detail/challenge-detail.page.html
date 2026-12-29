@@ -214,21 +214,21 @@
                 <td *ngFor="let col of columns; trackBy: trackByColumn" class="metric">
                   <!-- A ring only means something when there's a goal to fill it -->
                   <div class="progress-cell" *ngIf="hasGoal(col.key); else plainValue">
-                    <svg class="circular-progress" width="40" height="40" viewBox="0 0 48 48" [class.goal-met]="hasMetGoal(entry, col.key)" aria-hidden="true">
-                      <circle class="progress-ring-background" cx="24" cy="24" r="20" fill="none" stroke-width="4"/>
+                    <svg class="circular-progress" width="48" height="48" viewBox="0 0 48 48" [class.goal-met]="hasMetGoal(entry, col.key)" aria-hidden="true">
+                      <circle class="progress-ring-background" cx="24" cy="24" r="21" fill="none" stroke-width="3"/>
                       <circle
                         class="progress-ring"
                         [class.goal-met-stroke]="hasMetGoal(entry, col.key)"
                         cx="24"
                         cy="24"
-                        r="20"
+                        r="21"
                         fill="none"
-                        stroke-width="4"
-                        [attr.stroke-dasharray]="getStrokeDashArray(20)"
-                        [attr.stroke-dashoffset]="getStrokeDashOffset(entry, col.key, 20)"
+                        stroke-width="3"
+                        [attr.stroke-dasharray]="getStrokeDashArray(21)"
+                        [attr.stroke-dashoffset]="getStrokeDashOffset(entry, col.key, 21)"
                         transform="rotate(-90 24 24)"/>
                     </svg>
-                    <span class="progress-value" [class.long-value]="formatValue(entry, col.key).length > 4" [class.goal-met-text]="hasMetGoal(entry, col.key)">{{ formatValue(entry, col.key) }}</span>
+                    <span class="progress-value" [class.four-value]="formatValue(entry, col.key).length === 4" [class.long-value]="formatValue(entry, col.key).length > 4" [class.goal-met-text]="hasMetGoal(entry, col.key)">{{ formatValue(entry, col.key) }}</span>
                   </div>
                   <ng-template #plainValue>
                     <span class="plain-value" [class.zero]="getValue(entry, col.key) === 0">{{ formatValue(entry, col.key) }}</span>
