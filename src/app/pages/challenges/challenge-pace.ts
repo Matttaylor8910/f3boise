@@ -9,6 +9,10 @@ export interface PaceStat {
   n: string;
   small?: string;
   s: string;
+  /** 0-100: how far along today's share is, drawn as a bar under it. */
+  percent?: number;
+  /** Today's share is covered. */
+  done?: boolean;
 }
 
 /** One goal of several, with how far along it is and what's left. */
@@ -260,8 +264,14 @@ export function personalPace(
   }[status];
 
   const rate = value / day;
-  const each = perDay(remaining, daysLeft);
-  const through = daysLeft === 1 ? 'today' : `a day through ${endLabel}`;
+  // Today's share: what was left this morning, split over the days that
+  // were left. What he's put up today counts against it rather than
+  // quietly shrinking it.
+  const before = series[Math.max(0, day - 1)];
+  const today$ = Math.round((value - before) * 100) / 100;
+  const share = hasGoal ? perDay(Math.max(0, goal - before), daysLeft) : 0;
+  const daysAfter = daysLeft - 1;
+  const gains = series.map((v, d) => d === 0 ? 0 : v - series[d - 1]);
   const stats: PaceStat[] = [];
   let coach = '';
 
@@ -302,31 +312,72 @@ export function personalPace(
     stats.push(
         {label: 'Finished at', n: `${percent}%`, s: `${fmt(value)} of ${fmt(goal)}`},
         {label: 'Short by', n: fmt(remaining), s: `of the ${fmt(goal)} goal`});
-  } else if (hasGoal) {
-    const target = `${fmt(each)} ${through}`;
-    const span = daysLeft === 1 ? 'today' : `in the ${daysLeft} days left`;
-    // less than one a day: say how many, not a fraction of one
-    coach = each < 1 ? `${fmt(remaining)} to go ${span}.` : {
-      ahead: `You're ${near(value - paceNow)} ahead of pace. ${target} ` +
-          'finishes it.',
-      'on-pace': `Right on pace. ${target} gets you to ${fmt(goal)}.`,
-      behind: `You're ${near(paceNow - value)} off the pace, and it's still ` +
-          `there to be had: ${target} gets you to ${fmt(goal)}.`,
+  } else if (hasGoal && share >= 1) {
+    // Enough to do every day that today has a number of its own
+    const covered = today$ >= share;
+    const lead = {
+      ahead: `You're ${near(value - paceNow)} ahead of pace.`,
+      'on-pace': 'Right on pace.',
+      behind: `You're ${near(paceNow - value)} off the pace, and it's ` +
+          'still there to be had.',
     }[status as 'ahead' | 'on-pace' | 'behind'];
+    const later = perDay(remaining, daysAfter);
+    const rest = daysAfter === 1 ?
+        `${fmt(remaining)} tomorrow` :
+        `${fmt(later)} a day over the last ${daysAfter} days`;
+    coach = daysLeft === 1 ?
+        `Last day: ${fmt(remaining)} to go gets you to ${fmt(goal)}.` :
+        covered ?
+        `Today's covered with ${fmt(today$)} in. ${rest} gets you to ${
+            fmt(goal)}.` :
+        today$ > 0 ?
+        `${lead} ${fmt(share - today$)} more today keeps you on track for ${
+            fmt(goal)}.` :
+        `${lead} ${fmt(share)} a day through ${endLabel} gets you to ${
+            fmt(goal)}.`;
     stats.push(
-        each >= 1 ? {
-          label: 'To finish',
-          n: fmt(each),
-          small: daysLeft === 1 ? 'today' : 'a day',
-          s: daysLeft === 1 ? 'Last day' :
-                              `${fmt(remaining)} to go over ${daysLeft} days`,
+        {
+          label: covered ? 'Today: covered' : 'Today',
+          n: fmt(today$),
+          small: `of ${fmt(share)}`,
+          s: covered ?
+              (today$ > share ? `${fmt(today$ - share)} past today's share` :
+                                'Right on today\'s share') :
+              daysLeft === 1 ? `${fmt(share - today$)} to go, on the last day` :
+              today$ > 0 ? `${fmt(share - today$)} more to stay on track` :
+                           `${fmt(share)} today keeps you on track`,
+          percent: Math.min(today$ / share, 1) * 100,
+          done: covered,
+        },
+        daysLeft === 1 ? {
+          label: 'Left to go',
+          n: fmt(remaining),
+          s: 'It all comes down to today',
         } :
-                    {
-                      label: 'To finish',
-                      n: fmt(remaining),
-                      small: 'to go',
-                      s: daysLeft === 1 ? 'Last day' : `in ${daysLeft} days`,
-                    },
+        covered ? {
+          label: daysAfter === 1 ? 'Tomorrow' : 'From tomorrow',
+          n: fmt(daysAfter === 1 ? remaining : later),
+          small: daysAfter === 1 ? 'to finish' : 'a day',
+          s: daysAfter === 1 ?
+              'One day left after today' :
+              `${fmt(remaining)} to go over ${daysAfter} days`,
+        } :
+                  {
+                    label: 'Left to go',
+                    n: fmt(remaining),
+                    s: `${daysLeft} days left, counting today`,
+                  });
+  } else if (hasGoal) {
+    // Less than one a day (beatdowns, Qs): count what's left, not a share
+    const span = daysLeft === 1 ? 'today' : `in the ${daysLeft} days left`;
+    coach = `${fmt(remaining)} to go ${span}.`;
+    stats.push(
+        {
+          label: 'To finish',
+          n: fmt(remaining),
+          small: 'to go',
+          s: daysLeft === 1 ? 'Last day' : `in ${daysLeft} days`,
+        },
         status === 'ahead' ? {
           label: 'Ahead of pace',
           n: near(value - paceNow),
@@ -355,10 +406,11 @@ export function personalPace(
   }
 
   if (!several) {
-    const gains = series.map((v, d) => d === 0 ? 0 : v - series[d - 1]);
+    const best = Math.max(...gains);
+    const bestDay = gains.indexOf(best);
+    const dateOf = (d: number) =>
+        start.clone().add(d - 1, 'days').format('ddd, MMM D');
     if (!hasGoal) {
-      const best = Math.max(...gains);
-      const bestDay = gains.indexOf(best);
       const active = gains.filter(gain => gain > 0).length;
       stats.push(
           {
@@ -370,21 +422,43 @@ export function personalPace(
           {
             label: 'Best day',
             n: fmt(best),
-            s: best > 0 ?
-                start.clone().add(bestDay - 1, 'days').format('ddd, MMM D') :
-                'Still to come',
+            s: best > 0 ? dateOf(bestDay) : 'Still to come',
           });
     }
-    const projected = rate * days;
-    stats.push({
-      label: 'Your rate',
-      n: near(Math.round(rate * 10) / 10),
-      small: 'a day',
-      s: ended || status === 'done' ?
-          `over ${ended ? days : day} days` :
-          value <= 0 ? 'Nothing on the board yet' :
-          `On track for ${fmt(Math.round(projected))} by ${endLabel}`,
-    });
+    if (ended || status === 'done' || !hasGoal) {
+      const projected = rate * days;
+      stats.push({
+        label: 'Your rate',
+        n: near(Math.round(rate * 10) / 10),
+        small: 'a day',
+        s: ended || status === 'done' ?
+            `over ${ended ? days : day} days` :
+            value <= 0 ? 'Nothing on the board yet' :
+            `On track for ${fmt(Math.round(projected))} by ${endLabel}`,
+      });
+    } else if (share >= 1) {
+      // Something to keep going or to beat, in place of an average: days
+      // in a row with something up (today doesn't break it until it's over)
+      let streak = 0;
+      for (let d = gains[day] > 0 ? day : day - 1; d >= 1 && gains[d] > 0; d--) {
+        streak++;
+      }
+      stats.push(
+          streak >= 2 ? {
+            label: 'Streak',
+            n: String(streak),
+            small: 'days',
+            s: gains[day] > 0 ? 'in a row with something up' :
+                                `in a row. Check in today for ${streak + 1}`,
+          } :
+                        {
+                          label: 'Best day',
+                          n: fmt(best),
+                          s: best <= 0 ? 'Still to come' :
+                              bestDay === day ? 'Today, your biggest yet' :
+                                                dateOf(bestDay),
+                        });
+    }
   }
 
   const goals: PaceGoal[] = !several ? [] : goalCols.map(col => {

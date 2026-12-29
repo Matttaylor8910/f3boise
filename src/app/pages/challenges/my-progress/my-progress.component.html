@@ -96,9 +96,18 @@
   </div>
 
   <div class="mine-stats" *ngIf="pace.stats.length > 0" [class.two]="pace.stats.length === 2">
-    <div class="stat" *ngFor="let stat of pace.stats; let i = index; trackBy: trackByIndex" [class.lead]="i === 0">
-      <span class="eyebrow">{{ stat.label }}</span>
+    <div
+      class="stat"
+      *ngFor="let stat of pace.stats; let i = index; trackBy: trackByIndex"
+      [class.lead]="i === 0"
+      [class.done]="stat.done">
+      <span class="eyebrow">
+        <ion-icon *ngIf="stat.done" name="checkmark-circle" aria-hidden="true"></ion-icon>{{ stat.label }}
+      </span>
       <span class="n">{{ stat.n }} <small *ngIf="stat.small">{{ stat.small }}</small></span>
+      <span class="stat-bar" *ngIf="stat.percent !== undefined" aria-hidden="true">
+        <span [style.width.%]="stat.percent"></span>
+      </span>
       <span class="s">{{ stat.s }}</span>
     </div>
   </div>

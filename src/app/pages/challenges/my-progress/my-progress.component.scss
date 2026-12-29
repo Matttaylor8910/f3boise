@@ -453,6 +453,42 @@
   &.lead .n {
     color: var(--accent-text);
   }
+
+  // today's share, filling as he checks in
+  .stat-bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-3);
+    overflow: hidden;
+
+    span {
+      display: block;
+      height: 100%;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+  }
+
+  &.done {
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      color: var(--green);
+
+      ion-icon {
+        font-size: 14px;
+      }
+    }
+
+    .n {
+      color: var(--green);
+    }
+
+    .stat-bar span {
+      background: var(--green);
+    }
+  }
 }
 
 // Several goals: one bar each, with a tick where pace would have it
@@ -594,6 +630,17 @@ li.done {
       grid-row: 1 / span 2;
       grid-column: 2;
       align-self: center;
+    }
+
+    .s {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .stat-bar {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin-top: 4px;
     }
 
     & + .stat {
