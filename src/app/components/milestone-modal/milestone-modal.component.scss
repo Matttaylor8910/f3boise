@@ -102,6 +102,14 @@
   animation: ms-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
+// Not there yet: the gold is a ring filled as far as he's come
+.ms-medal.pending {
+  background:
+      radial-gradient(closest-side, #17130c calc(100% - 11px), transparent calc(100% - 10px)),
+      conic-gradient(var(--ms-gold) calc(var(--ms-pct, 0) * 1%), rgba(227, 187, 98, 0.16) 0);
+  color: var(--ms-gold);
+}
+
 .ms-num {
   font: 700 92px/0.9 var(--font-cond);
   font-variant-numeric: tabular-nums;

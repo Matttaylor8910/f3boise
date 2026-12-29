@@ -122,6 +122,123 @@ ion-content.over-care-bears {
   text-decoration: none;
 }
 
+// Closing in on a century: one line under the hero that opens the sheet
+.watch {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 20px;
+  border-color: var(--accent-line);
+  background: var(--surface-featured);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--accent);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.watch-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-soft-text);
+  font-size: 20px;
+}
+
+.watch-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.watch-t {
+  font-size: 17px;
+  font-weight: 600;
+
+  strong {
+    font-weight: 700;
+  }
+}
+
+.watch-d {
+  font-size: 14px;
+  color: var(--muted);
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+
+  &.landing {
+    font-weight: 600;
+    color: var(--accent-text, var(--accent));
+  }
+}
+
+.watch-meter {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 168px;
+
+  .progress-track {
+    display: block;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--surface-sunken);
+    box-shadow: inset 0 0 0 1px var(--line-soft);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+}
+
+.watch-n {
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.watch-go {
+  flex: none;
+  font-size: 18px;
+  color: var(--dim);
+}
+
+@media (max-width: 767px) {
+  .watch {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 16px;
+  }
+
+  .watch-meter {
+    order: 3;
+    width: 100%;
+  }
+}
+
 // Three panels that share one height. Opening the full AO list gives it the
 // whole row, so the other two never stretch to match a long list.
 .trio {

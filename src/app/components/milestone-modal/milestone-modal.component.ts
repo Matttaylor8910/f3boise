@@ -5,6 +5,7 @@ import * as moment from 'moment';
 import {firstValueFrom} from 'rxjs';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {CurrentPaxService} from 'src/app/services/current-pax.service';
+import {MilestoneOutlook} from 'src/app/services/milestone-watch.service';
 import {UtilService} from 'src/app/services/util.service';
 import {Backblast} from 'types';
 
@@ -20,7 +21,9 @@ interface Fact {
 
 /**
  * The celebration for a PAX crossing a century of beatdowns: the number,
- * who was in the circle that morning, and how he got there.
+ * who was in the circle that morning, and how he got there. Given an
+ * `outlook` it's the sheet for a century still on deck instead: how far off
+ * it is, and where it should land if he's committed to a beatdown.
  */
 @Component({
   selector: 'app-milestone-modal',
@@ -34,8 +37,18 @@ export class MilestoneModalComponent implements OnInit {
   /** YYYY-MM-DD */
   @Input() date!: string;
   @Input() backblastId!: string;
-  /** Opened from that backblast's own page, so there is nowhere to go. */
+  /**
+   * Opened from the page its button leads to (that backblast, or his
+   * profile for a century on deck), so there is nowhere to go.
+   */
   @Input() here = false;
+  /** The century hasn't happened yet: this is how close he is. */
+  @Input() outlook?: MilestoneOutlook;
+
+  eyebrow = '';
+  circleLabel = 'In the circle';
+  /** "you were there", or "you're in" for a beatdown still to come. */
+  viewerNote = 'you were there';
 
   displayName = '';
   dateLabel = '';
@@ -61,7 +74,12 @@ export class MilestoneModalComponent implements OnInit {
 
   async ngOnInit() {
     this.displayName = this.utilService.normalizeName(this.paxName);
+    if (this.outlook) {
+      await this.showOutlook(this.outlook);
+      return;
+    }
     this.dateLabel = moment(this.date).format('MMM D, YYYY');
+    this.eyebrow = `Milestone · ${this.dateLabel}`;
     this.headline = `Posted his ${this.ordinal(this.milestone)}.`;
 
     let bds: Backblast[];
@@ -91,6 +109,43 @@ export class MilestoneModalComponent implements OnInit {
           bd.pax.some(name => name.toLowerCase() === viewer);
     }
     this.facts = this.buildFacts(bds, lower);
+  }
+
+  /** A century on deck: how far, how fast, and where it should land. */
+  private async showOutlook(outlook: MilestoneOutlook) {
+    const lower = this.paxName.toLowerCase();
+    const nth = this.ordinal(outlook.next);
+    const landing = outlook.landing;
+    this.milestone = outlook.next;
+    this.eyebrow = `Milestone watch · ${outlook.needed} to go`;
+    this.facts = [
+      {value: String(outlook.bds), label: 'beatdowns so far'},
+      {value: String(outlook.needed), label: `to ${outlook.next}`},
+      {value: outlook.perWeek.toFixed(1), label: 'a week lately'},
+    ];
+    if (!landing) {
+      this.headline = `${outlook.needed} away from his ${nth}.`;
+      this.title = outlook.paceLabel.charAt(0).toUpperCase() +
+          outlook.paceLabel.slice(1);
+      return;
+    }
+
+    this.headline = landing.qing ?
+        `Qing his own ${nth} at ${landing.ao} ${landing.when}.` :
+        `HC'd for ${landing.ao} ${landing.when}. Should hit his ${nth} there.`;
+    this.title = landing.label;
+    // the man of the hour first, then everyone who's said they're coming
+    const everyone =
+        [this.paxName, ...landing.pax.filter(name => name !== lower)];
+    this.circleLabel = 'Committed so far';
+    this.viewerNote = 'you\'re in';
+    this.circleCount = everyone.length;
+    this.circle = everyone.slice(0, CIRCLE_FACES);
+    this.circleMore = everyone.length - this.circle.length;
+    const viewer = (await firstValueFrom(this.currentPaxService.pax$))
+                       ?.name?.toLowerCase();
+    this.viewerWasThere =
+        !!viewer && viewer !== lower && landing.pax.includes(viewer);
   }
 
   /**
@@ -157,6 +212,7 @@ export class MilestoneModalComponent implements OnInit {
 
   async openPax() {
     await this.modalController.dismiss();
+    if (this.here && this.outlook) return;
     this.router.navigateByUrl(`/pax/${this.paxName.toLowerCase()}`);
   }
 

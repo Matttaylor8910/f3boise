@@ -287,7 +287,7 @@
             </div>
           </div>
           <ng-container *ngIf="milestoneWatch.length > 0; else noMilestones">
-            <a class="row person" *ngFor="let m of milestoneWatch" routerLink="/pax/{{ m.name.toLowerCase() }}">
+            <button type="button" class="row person" *ngFor="let m of milestoneWatch" (click)="openWatch(m)">
               <app-pax-avatar [name]="m.name" [size]="36"></app-pax-avatar>
               <div class="row-main">
                 <div class="t">{{ utilService.normalizeName(m.name) }}</div>
@@ -323,7 +323,7 @@
                   <div class="progress-fill" [style.width.%]="m.pct"></div>
                 </div>
               </div>
-            </a>
+            </button>
           </ng-container>
           <ng-template #noMilestones>
             <div class="empty-note">Nobody's on the doorstep of a century right now.</div>

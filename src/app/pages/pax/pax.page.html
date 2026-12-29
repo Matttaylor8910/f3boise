@@ -73,6 +73,23 @@
         </div>
       </header>
 
+      <!-- closing in on a century: say so, and where it should land -->
+      <button type="button" class="panel watch" *ngIf="outlook && !isDoubleDowns" (click)="openOutlook()">
+        <span class="watch-icon" aria-hidden="true">
+          <ion-icon [name]="outlook.landing?.qing ? 'star' : outlook.landing ? 'flame' : 'trophy-outline'"></ion-icon>
+        </span>
+        <span class="watch-main">
+          <span class="eyebrow accent">Milestone watch</span>
+          <span class="watch-t"><strong>{{ outlook.needed }}</strong> away from {{ outlook.next }} beatdowns</span>
+          <span class="watch-d" [class.landing]="outlook.landing">{{ outlook.note }}</span>
+        </span>
+        <span class="watch-meter" aria-hidden="true">
+          <span class="progress-track"><span class="progress-fill" [style.width.%]="outlook.pct"></span></span>
+          <span class="watch-n">{{ outlook.bds }} of {{ outlook.next }}</span>
+        </span>
+        <ion-icon class="watch-go" name="chevron-forward" aria-hidden="true"></ion-icon>
+      </button>
+
       <!-- headline numbers -->
       <section class="kpis" aria-label="Headline numbers">
         <div class="kpi featured">
