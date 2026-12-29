@@ -86,6 +86,16 @@
             <a class="btn" [class.primary]="!canLogProgress(card)" [routerLink]="['/challenges', card.challenge.id]">
               Open challenge<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
             </a>
+            <button
+              type="button"
+              class="btn"
+              *ngIf="canJoin(card)"
+              (click)="joinChallenge(card)"
+              [disabled]="joining === card.challenge.id">
+              <ion-spinner *ngIf="joining === card.challenge.id" name="crescent"></ion-spinner>
+              <ion-icon *ngIf="joining !== card.challenge.id" name="person-add-outline" aria-hidden="true"></ion-icon>
+              Join challenge
+            </button>
           </div>
         </div>
 
