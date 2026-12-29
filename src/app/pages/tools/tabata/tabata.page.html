@@ -102,12 +102,6 @@
       </div>
     </section>
 
-    <!-- Start stays in reach however far the setup scrolls -->
-    <div class="start-bar">
-      <button type="button" class="btn primary start" (click)="start()">
-        <ion-icon name="play" aria-hidden="true"></ion-icon>Start {{ rounds }} {{ rounds === 1 ? 'round' : 'rounds' }}
-      </button>
-    </div>
     <p class="fine">
       Starts after a 10 second get-ready, and keeps the screen awake while it runs.
       The high beep is work, the low one is rest.
@@ -211,3 +205,12 @@
     </div>
   </div>
 </ion-content>
+
+<!-- Start is pinned under the setup, in reach however far it scrolls -->
+<ion-footer class="ion-no-border" *ngIf="phase === 'setup'">
+  <div class="start-bar">
+    <button type="button" class="btn primary start" (click)="start()">
+      <ion-icon name="play" aria-hidden="true"></ion-icon>Start {{ rounds }} {{ rounds === 1 ? 'round' : 'rounds' }}
+    </button>
+  </div>
+</ion-footer>
