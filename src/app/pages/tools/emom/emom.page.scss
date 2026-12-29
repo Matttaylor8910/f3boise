@@ -237,15 +237,21 @@
   height: 44px;
 }
 
+ion-footer {
+  border-top: 1px solid var(--line-soft);
+  background: var(--bg);
+}
+
 .start-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: -8px -14px;
-  padding: 8px 14px 12px;
-  background: linear-gradient(to bottom, transparent, var(--bg) 30%);
-  // nothing peeks out between the bar and the bottom of the screen
-  box-shadow: 0 32px 0 var(--bg);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 10px 14px;
+}
+
+// With the tabs off in the side rail nothing else clears the home bar
+:host-context(html.rail-right) .start-bar,
+:host-context(html.rail-left) .start-bar {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
 .start {

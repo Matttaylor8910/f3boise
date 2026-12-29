@@ -79,12 +79,6 @@
       </div>
     </section>
 
-    <!-- Start stays in reach however far the setup scrolls -->
-    <div class="start-bar">
-      <button type="button" class="btn primary start" (click)="start()">
-        <ion-icon name="play" aria-hidden="true"></ion-icon>Start {{ minutes }} min
-      </button>
-    </div>
     <p class="fine">
       Starts after a 10 second get-ready, and keeps the screen awake while it runs.
       Can't hear the test? Turn the volume up and take the phone off silent.
@@ -188,3 +182,12 @@
     </div>
   </div>
 </ion-content>
+
+<!-- Start is pinned under the setup, in reach however far it scrolls -->
+<ion-footer class="ion-no-border" *ngIf="phase === 'setup'">
+  <div class="start-bar">
+    <button type="button" class="btn primary start" (click)="start()">
+      <ion-icon name="play" aria-hidden="true"></ion-icon>Start {{ minutes }} min
+    </button>
+  </div>
+</ion-footer>
