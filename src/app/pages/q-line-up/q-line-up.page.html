@@ -14,8 +14,6 @@
 
     <header class="page-head">
       <div>
-        <div class="eyebrow accent" *ngIf="!mineMode">{{ weekLabel }} &middot; {{ rangeLabel }}</div>
-        <div class="eyebrow accent" *ngIf="mineMode">From today on</div>
         <h1>{{ mineMode ? 'My Qs' : 'Who\'s got the Q' }}</h1>
         <p class="sub" *ngIf="mineMode && mineLoading">Finding your Qs&hellip;</p>
         <p class="sub" *ngIf="mineMode && !mineLoading && !mineFailed">
@@ -116,7 +114,7 @@
           <thead>
             <tr>
               <th class="ao-col" scope="col">
-                <span class="eyebrow">AO</span>
+                <span class="small-label">AO</span>
               </th>
               <th
                 scope="col"

@@ -228,7 +228,7 @@ a:focus-visible {
 .ao-title {
   display: block;
   max-width: 100%;
-  margin: 6px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -978,7 +978,7 @@ ion-modal {
     align-items: center;
   }
 
-  .ao-head-text .eyebrow {
+  .ao-head-text .ao-region {
     display: none;
   }
 
@@ -1040,6 +1040,13 @@ ion-modal {
 }
 
 // From an AO on the map to its own page.
+// Which region the AO is in, under its name
+.ao-region {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
 .ao-page-link {
   display: inline-flex;
   align-items: center;

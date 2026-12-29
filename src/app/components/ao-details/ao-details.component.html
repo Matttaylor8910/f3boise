@@ -22,7 +22,7 @@
       <!-- the next one: when, who is leading, how to get there -->
       <section class="panel next" aria-label="The next workout here">
         <ng-container *ngIf="next as n; else everyWeek">
-          <div class="eyebrow accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</div>
+          <div class="small-label accent"><span class="dot" aria-hidden="true"></span>Next up &middot; {{ n.dateLabel }}</div>
           <div class="next-time">{{ nextSpan }}</div>
 
           <!-- who is leading -->
@@ -72,7 +72,7 @@
           </ul>
         </ng-container>
         <ng-template #everyWeek>
-          <div class="eyebrow accent">Every week</div>
+          <div class="small-label accent">Every week</div>
           <div class="next-time small" *ngIf="schedule[0] as first">{{ first.day }}s &middot; {{ first.time }}</div>
         </ng-template>
         <app-bd-commit class="next-commit" *ngIf="known && next" [bd]="next.bd" [big]="true"></app-bd-commit>

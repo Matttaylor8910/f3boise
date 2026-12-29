@@ -18,7 +18,6 @@
   <div class="page">
     <header class="page-head">
       <div class="head-text">
-        <div class="eyebrow accent">Events</div>
         <h1 aria-live="polite">{{ monthLabel || 'Events' }}</h1>
         <p class="sub" *ngIf="loaded && !loadFailed">
           <ng-container *ngIf="scope !== 'month'">
@@ -90,7 +89,7 @@
         <!-- the next thing happening -->
         <section class="panel next" *ngIf="nextUp as next" aria-label="Next up">
           <div class="next-top">
-            <span class="eyebrow accent">Next up</span>
+            <span class="small-label accent">Next up</span>
             <span class="badge accent" *ngIf="next.soon">{{ next.soon }}</span>
             <span class="kind" *ngIf="next.category"><span class="swatch" [ngClass]="'k-' + next.kind" aria-hidden="true"></span>{{ next.category }}</span>
           </div>
@@ -191,7 +190,7 @@
           </div>
 
           <ng-container *ngFor="let group of groups">
-            <div class="group-label eyebrow" *ngIf="group.label">{{ group.label }}</div>
+            <div class="group-label small-label" *ngIf="group.label">{{ group.label }}</div>
             <button
               type="button"
               class="row event-row"

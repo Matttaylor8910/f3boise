@@ -84,12 +84,17 @@
   }
 }
 
-.gate-body .gate-eyebrow {
+// "Welcome back", said plainly over his name
+.gate-body .gate-hello {
   margin-top: 28px;
-  font: 600 13px var(--ion-font-family);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--accent-text);
+  font: 500 17px var(--ion-font-family);
+  color: var(--muted);
+}
+
+// with no greeting over it, the name keeps the same distance from his face
+.gate-welcome .gate-face + h1,
+.gate-welcome > h1:first-child {
+  margin-top: 28px;
 }
 
 .gate-body .gate-region {

@@ -44,9 +44,7 @@
 .section-title {
   margin: 22px 0 4px;
   color: var(--dim);
-  font: 700 12px var(--ion-font-family);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 13px var(--ion-font-family);
 }
 
 .rows {
@@ -167,4 +165,10 @@
   &.w80 {
     width: 80%;
   }
+}
+
+// Still being tried out: said beside the title
+.page-head h1 .badge {
+  margin-left: 8px;
+  vertical-align: middle;
 }

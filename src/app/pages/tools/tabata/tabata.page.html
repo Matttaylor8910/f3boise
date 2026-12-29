@@ -24,7 +24,7 @@
 
     <section class="panel card" aria-label="Timer setup">
       <div class="field">
-        <span class="eyebrow" id="tabata-split-label">Work / rest, in seconds</span>
+        <span class="small-label" id="tabata-split-label">Work / rest, in seconds</span>
         <div class="presets splits" role="group" aria-labelledby="tabata-split-label">
           <button
             type="button"
@@ -166,11 +166,11 @@
 
       <div class="tiles">
         <div class="tile">
-          <span class="eyebrow">Work / rest</span>
+          <span class="small-label">Work / rest</span>
           <span class="n">{{ work }}<small>/{{ rest }} sec</small></span>
         </div>
         <div class="tile featured">
-          <span class="eyebrow accent">Remaining</span>
+          <span class="small-label accent">Remaining</span>
           <span class="n">{{ phase === 'done' ? '0:00' : left }}</span>
         </div>
       </div>

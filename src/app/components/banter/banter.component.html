@@ -1,7 +1,7 @@
 <section class="banter panel" *ngIf="message as m" aria-labelledby="banter-title">
   <!-- before the workout: what the Q said is coming -->
   <div class="pre" *ngIf="kind === 'preblast' && m.blast as blast">
-    <div class="eyebrow accent">Preblast</div>
+    <div class="small-label accent">Preblast</div>
     <h2 class="pre-title">{{ blast.title }}</h2>
     <p class="pre-line" *ngFor="let field of blast.fields">
       <strong>{{ field.label }}</strong> {{ field.value }}

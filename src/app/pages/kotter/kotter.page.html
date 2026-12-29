@@ -16,7 +16,6 @@
           <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>
           {{ scopeLabel }} stats
         </a>
-        <div class="eyebrow accent">{{ scopeLabel }}</div>
         <h1>Kotter report</h1>
         <p class="sub">{{ explanation }} A text from a HIM he knows goes a long way.</p>
       </div>
@@ -42,7 +41,7 @@
           [class.featured]="bucket === b.key"
           [attr.aria-pressed]="bucket === b.key"
           (click)="setBucket(b.key)">
-          <span class="eyebrow" [class.accent]="bucket === b.key">{{ b.label }}</span>
+          <span class="small-label" [class.accent]="bucket === b.key">{{ b.label }}</span>
           <span class="n">{{ b.count | number }}</span>
           <span class="s">{{ b.hint }}</span>
         </button>

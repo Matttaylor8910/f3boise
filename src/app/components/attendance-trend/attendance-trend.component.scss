@@ -75,12 +75,12 @@
     background: var(--surface-featured);
     box-shadow: inset 0 0 0 1px var(--accent-line);
 
-    .eyebrow {
+    .small-label {
       color: var(--accent-text);
     }
   }
 
-  .eyebrow {
+  .small-label {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

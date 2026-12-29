@@ -16,7 +16,7 @@
         [class.on]="metric === tile.key"
         [attr.aria-pressed]="metric === tile.key"
         (click)="setMetric(tile.key)">
-        <span class="eyebrow">{{ tile.label }}</span>
+        <span class="small-label">{{ tile.label }}</span>
         <span class="n">{{ tile.value }}</span>
         <span class="delta">
           <span class="arrow" [ngClass]="tile.dir" aria-hidden="true"></span>

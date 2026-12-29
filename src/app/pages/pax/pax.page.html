@@ -27,7 +27,6 @@
     <ng-container *ngIf="allBds.length === 0">
       <header class="page-head">
         <div>
-          <div class="eyebrow">PAX profile</div>
           <h1>{{ displayName }}</h1>
         </div>
       </header>
@@ -42,12 +41,10 @@
       <header class="panel hero">
         <app-pax-avatar class="hero-avatar" [name]="name" [size]="112"></app-pax-avatar>
         <div class="hero-main">
-          <div class="eyebrow accent">
-            {{ isDoubleDowns ? 'Double downs since' : 'In the gloom since' }} {{ stats.firstBdDate }}
-          </div>
           <h1>{{ displayName }}</h1>
           <p class="sub">
-            First post at <a routerLink="/ao/{{ stats.firstAo }}/stats">{{ stats.firstAo }}</a>
+            {{ isDoubleDowns ? 'Double downs' : 'In the gloom' }} since {{ stats.firstBdDate }}
+            &middot; first post at <a routerLink="/ao/{{ stats.firstAo }}/stats">{{ stats.firstAo }}</a>
             &middot; last seen {{ stats.lastBdDate }} at
             <a routerLink="/ao/{{ stats.lastAo }}/stats">{{ stats.lastAo }}</a>
           </p>
@@ -79,7 +76,6 @@
           <ion-icon [name]="outlook.landing?.qing ? 'star' : outlook.landing ? 'flame' : 'trophy-outline'"></ion-icon>
         </span>
         <span class="watch-main">
-          <span class="eyebrow accent">Milestone watch</span>
           <span class="watch-t"><strong>{{ outlook.needed }}</strong> away from {{ outlook.next }} beatdowns</span>
           <span class="watch-d" [class.landing]="outlook.landing">{{ outlook.note }}</span>
         </span>
@@ -93,29 +89,29 @@
       <!-- headline numbers -->
       <section class="kpis" aria-label="Headline numbers">
         <div class="kpi featured">
-          <div class="eyebrow accent">{{ isDoubleDowns ? 'Double downs' : 'Posts' }}</div>
+          <div class="small-label accent">{{ isDoubleDowns ? 'Double downs' : 'Posts' }}</div>
           <div class="n">{{ stats.posts | number }}</div>
           <div class="s" *ngIf="perWeek > 0">{{ perWeek | number:'1.1-1' }} a week since {{ since }}</div>
           <div class="s" *ngIf="perWeek === 0">since {{ since }}</div>
         </div>
         <div class="kpi">
-          <div class="eyebrow">Qs</div>
+          <div class="small-label">Qs</div>
           <div class="n">{{ stats.qs | number }}</div>
           <div class="s" *ngIf="stats.qs > 0">Q rate: led {{ stats.qRate | percent }} of his {{ postNoun }}</div>
           <div class="s" *ngIf="stats.qs === 0">Has not been the Q yet</div>
         </div>
         <div class="kpi" *ngIf="stats.qs > 0">
-          <div class="eyebrow">Avg PAX as Q</div>
+          <div class="small-label">Avg PAX as Q</div>
           <div class="n">{{ stats.avgPaxAsQ | number:'1.0-2' }}</div>
           <div class="s">PAX at a beatdown he leads</div>
         </div>
         <div class="kpi" *ngIf="stats.paxTally">
-          <div class="eyebrow">PAX tally</div>
+          <div class="small-label">PAX tally</div>
           <div class="n">{{ stats.paxTally | number }}</div>
           <div class="s">unique PAX posted with</div>
         </div>
         <div class="kpi" *ngIf="favoriteAos">
-          <div class="eyebrow">AOs</div>
+          <div class="small-label">AOs</div>
           <div class="n">{{ favoriteAos.length }}</div>
           <div class="s">most at <a routerLink="/ao/{{ stats.favoriteAo }}/stats">{{ stats.favoriteAo }}</a></div>
         </div>

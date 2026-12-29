@@ -428,8 +428,8 @@
     border-left: 1px solid var(--line);
   }
 
-  .eyebrow {
-    font-size: 11px;
+  .small-label {
+    font-size: 12px;
   }
 
   .n {
@@ -470,7 +470,7 @@
   }
 
   &.done {
-    .eyebrow {
+    .small-label {
       display: inline-flex;
       align-items: center;
       gap: 4px;

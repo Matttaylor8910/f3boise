@@ -30,11 +30,11 @@
     counter-increment: step;
   }
 
+  // when in the morning it happens, said under the step's name
   .when {
     color: var(--accent-text);
-    font: 700 13px var(--font-cond);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-size: 14px;
+    font-weight: 600;
   }
 
   strong {

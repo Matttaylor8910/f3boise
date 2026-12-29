@@ -15,7 +15,7 @@
 <ion-content>
   <!-- the day it happened, for one filed under the wrong date -->
   <label class="ep-date">
-    <span class="eyebrow">Date</span>
+    <span class="small-label">Date</span>
     <span class="ep-date-field" [class.bad]="!dateOk">
       <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
       <input type="date" name="date" [(ngModel)]="date" [max]="today" [disabled]="saving" (input)="error = ''" />
@@ -55,7 +55,7 @@
     </p>
   </div>
 
-  <h2 class="eyebrow ep-label">PAX ({{ count }})</h2>
+  <h2 class="small-label ep-label">PAX ({{ count }})</h2>
   <ul class="ep-list">
     <li
       *ngFor="let entry of entries; trackBy: trackByName"

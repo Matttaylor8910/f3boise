@@ -38,7 +38,6 @@
       <header class="panel-top" *ngIf="!selectedAo">
         <app-workouts-nav class="in-page"></app-workouts-nav>
         <div class="panel-title">
-          <div class="eyebrow accent">Find a workout</div>
           <h1>AO map</h1>
           <p class="sub" *ngIf="initialLoading">Loading workouts&hellip;</p>
           <p class="sub" *ngIf="!initialLoading && activeRegionsBundle.length">
@@ -104,7 +103,6 @@
         </button>
         <div class="ao-head">
           <div class="ao-head-text">
-            <div class="eyebrow accent">{{ selectedAo.region }}</div>
             <button
               *ngIf="detailEditAoTitle"
               type="button"
@@ -115,6 +113,7 @@
               <ion-icon name="pencil-outline" aria-hidden="true"></ion-icon>
             </button>
             <h1 *ngIf="!detailEditAoTitle" class="ao-title">{{ detailPanelAoTitle(selectedAo) }}</h1>
+            <p class="ao-region" *ngIf="selectedAo.region">{{ selectedAo.region }}</p>
             <!-- the map shows where; its own page has who is leading and the talk -->
             <a class="ao-page-link" *ngIf="aoPageRoute(selectedAo) as aoRoute" [routerLink]="['/ao', aoRoute]">
               Next workout and Q

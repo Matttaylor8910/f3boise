@@ -45,7 +45,6 @@ export class MilestoneModalComponent implements OnInit {
   /** The century hasn't happened yet: this is how close he is. */
   @Input() outlook?: MilestoneOutlook;
 
-  eyebrow = '';
   circleLabel = 'In the circle';
   /** "you were there", or "you're in" for a beatdown still to come. */
   viewerNote = 'you were there';
@@ -79,7 +78,6 @@ export class MilestoneModalComponent implements OnInit {
       return;
     }
     this.dateLabel = moment(this.date).format('MMM D, YYYY');
-    this.eyebrow = `Milestone · ${this.dateLabel}`;
     this.headline = `Posted his ${this.ordinal(this.milestone)}.`;
 
     let bds: Backblast[];
@@ -117,7 +115,6 @@ export class MilestoneModalComponent implements OnInit {
     const nth = this.ordinal(outlook.next);
     const landing = outlook.landing;
     this.milestone = outlook.next;
-    this.eyebrow = `Milestone watch · ${outlook.needed} to go`;
     this.facts = [
       {value: String(outlook.bds), label: 'beatdowns so far'},
       {value: String(outlook.needed), label: `to ${outlook.next}`},

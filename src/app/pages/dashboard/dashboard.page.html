@@ -12,10 +12,10 @@
   <div class="page">
     <header class="page-head">
       <div class="head-text">
-        <div class="eyebrow accent">{{ todayLabel }}</div>
         <h1 *ngIf="pax">{{ greeting }}, {{ utilService.normalizeName(pax.name) }}.</h1>
         <h1 *ngIf="!pax">Today in F3 Boise</h1>
         <p class="sub" *ngIf="loaded && upcomingGroups.length > 0">
+          {{ todayLabel }} &middot;
           <ng-container *ngFor="let g of upcomingGroups; let last = last">
             <strong>{{ g.count }}</strong>
             {{ g.day === 'today' ? 'still to come today' : (g.count === 1 ? 'beatdown tomorrow' : 'beatdowns tomorrow') }}
@@ -25,7 +25,7 @@
             <ng-container *ngIf="!last"> &middot; </ng-container>
           </ng-container>
         </p>
-        <p class="sub" *ngIf="loaded && upcomingGroups.length === 0">Nothing on the calendar today or tomorrow.</p>
+        <p class="sub" *ngIf="loaded && upcomingGroups.length === 0">{{ todayLabel }} &middot; nothing on the calendar today or tomorrow.</p>
       </div>
       <div class="actions">
         <a class="head-link" *ngIf="pax" routerLink="/pax/{{ pax.name.toLowerCase() }}">
@@ -46,22 +46,22 @@
         <!-- their year at a glance -->
         <section class="kpis" [attr.aria-label]="'Your ' + year">
           <div class="kpi">
-            <span class="eyebrow">Posts in {{ year }}</span>
+            <span class="small-label">Posts in {{ year }}</span>
             <span class="n">{{ myWeek.postsThisYear }}</span>
             <span class="s">beatdowns you made it to</span>
           </div>
           <div class="kpi">
-            <span class="eyebrow">Qs led</span>
+            <span class="small-label">Qs led</span>
             <span class="n">{{ myWeek.qsThisYear }}</span>
             <span class="s">in {{ year }}</span>
           </div>
           <div class="kpi featured">
-            <span class="eyebrow accent">Week streak</span>
+            <span class="small-label accent">Week streak</span>
             <span class="n">{{ myWeek.streakWeeks }}</span>
             <span class="s">{{ myWeek.streakWeeks === 1 ? 'week' : 'weeks' }} in a row with a post</span>
           </div>
           <div class="kpi">
-            <span class="eyebrow">Last post</span>
+            <span class="small-label">Last post</span>
             <span class="n word">{{ myWeek.lastSeen }}</span>
             <span class="s">
               <ng-container *ngIf="myWeek.lastAo; else noPost">
@@ -73,7 +73,7 @@
         </section>
 
         <div class="my-aos" *ngIf="myAos.length > 0">
-          <span class="eyebrow">Your AOs</span>
+          <span class="small-label">Your AOs</span>
           <button type="button" class="ao-pill" *ngFor="let ao of myAos" (click)="goToAo(ao.name)">
             {{ ao.normalizedName }}
           </button>
@@ -216,12 +216,12 @@
       <section class="kpis" aria-label="The region lately">
         <ng-container *ngFor="let stat of pulse">
           <a class="kpi" *ngIf="stat.route" [routerLink]="stat.route">
-            <span class="eyebrow">{{ stat.label }}</span>
+            <span class="small-label">{{ stat.label }}</span>
             <span class="n">{{ stat.value }}</span>
             <span class="s">{{ stat.sub }} <ion-icon name="arrow-forward" aria-hidden="true"></ion-icon></span>
           </a>
           <div class="kpi" *ngIf="!stat.route">
-            <span class="eyebrow">{{ stat.label }}</span>
+            <span class="small-label">{{ stat.label }}</span>
             <span class="n">{{ stat.value }}</span>
             <span class="s">{{ stat.sub }}</span>
           </div>
@@ -437,7 +437,7 @@
 <ng-template #bands let-groups let-markMine="markMine">
   <ng-container *ngFor="let g of groups">
     <div class="day-bar">
-      <span class="eyebrow">{{ g.label }}</span>
+      <span class="small-label">{{ g.label }}</span>
       <span class="day-count">
         {{ g.count }} {{ g.count === 1 ? 'beatdown' : 'beatdowns' }}
         <ng-container *ngIf="g.open > 0"> &middot; <span class="open">{{ g.open }} open Q</span></ng-container>

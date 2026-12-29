@@ -21,9 +21,9 @@
 
     <header class="page-head">
       <div class="head-main">
-        <div class="eyebrow accent">{{ dateLabel }}</div>
         <h1>{{ title }}</h1>
         <p class="sub">
+          {{ dateLabel }} &middot;
           <a class="ao-link" routerLink="/ao/{{ ao }}">{{ ao }}</a>
           <ng-container *ngIf="backblast.qs.length">
             &middot; {{ backblast.qs.length === 1 ? 'Q' : 'Qs' }}
@@ -44,7 +44,7 @@
     <!-- One sheet: the write-up on the left, who was there on the right -->
     <div class="sheet" [class.no-story]="!backblast.moleskine && !storyPending">
       <article class="story" *ngIf="backblast.moleskine || storyPending" [attr.aria-busy]="!backblast.moleskine">
-        <div class="eyebrow">Moleskine</div>
+        <div class="small-label">Moleskine</div>
         <div class="prose" *ngIf="backblast.moleskine" [innerHTML]="moleskine"></div>
         <div class="story-wait" *ngIf="!backblast.moleskine" aria-label="Loading the moleskine">
           <span></span><span></span><span></span><span></span>
@@ -56,15 +56,15 @@
         <div class="numbers">
           <div class="number">
             <span class="n">{{ backblast.pax.length }}</span>
-            <span class="eyebrow">PAX</span>
+            <span class="small-label">PAX</span>
           </div>
           <div class="number">
             <span class="n">{{ backblast.qs.length }}</span>
-            <span class="eyebrow">{{ backblast.qs.length === 1 ? 'Q' : 'Qs' }}</span>
+            <span class="small-label">{{ backblast.qs.length === 1 ? 'Q' : 'Qs' }}</span>
           </div>
           <div class="number" [class.has-fngs]="backblast.fngs.length > 0">
             <span class="n">{{ backblast.fngs.length }}</span>
-            <span class="eyebrow">{{ backblast.fngs.length === 1 ? 'FNG' : 'FNGs' }}</span>
+            <span class="small-label">{{ backblast.fngs.length === 1 ? 'FNG' : 'FNGs' }}</span>
           </div>
         </div>
 
@@ -85,7 +85,7 @@
         </div>
 
         <div class="list-head">
-          <h2 class="eyebrow list-label">PAX ({{ backblast.pax.length }})</h2>
+          <h2 class="small-label list-label">PAX ({{ backblast.pax.length }})</h2>
           <button type="button" class="edit-pax" *ngIf="canEdit" (click)="openEdit()">
             <ion-icon name="create-outline" aria-hidden="true"></ion-icon>
             Edit
@@ -104,7 +104,7 @@
         <p class="none" *ngIf="people.length === 0">Nobody was tagged on this one.</p>
 
         <ng-container *ngIf="backblast.fngs.length > 0">
-          <h2 class="eyebrow list-label">FNGs ({{ backblast.fngs.length }})</h2>
+          <h2 class="small-label list-label">FNGs ({{ backblast.fngs.length }})</h2>
           <ul class="people">
             <li *ngFor="let fng of backblast.fngs">
               <a class="person fng" routerLink="/pax/{{ fng }}">
@@ -127,20 +127,20 @@
       <a class="neighbor" *ngIf="older" routerLink="/backblasts/{{ older.id }}">
         <ion-icon name="chevron-back" aria-hidden="true"></ion-icon>
         <span class="neighbor-text">
-          <span class="eyebrow">Previous at {{ ao }}</span>
+          <span class="small-label">Previous at {{ ao }}</span>
           <span class="neighbor-title">{{ older.title }}</span>
           <span class="neighbor-date">{{ older.date }}</span>
         </span>
       </a>
       <span class="neighbor blank" *ngIf="!older">
         <span class="neighbor-text">
-          <span class="eyebrow">Previous at {{ ao }}</span>
+          <span class="small-label">Previous at {{ ao }}</span>
           <span class="neighbor-date">This is the first one on record.</span>
         </span>
       </span>
       <a class="neighbor next" *ngIf="newer" routerLink="/backblasts/{{ newer.id }}">
         <span class="neighbor-text">
-          <span class="eyebrow">Next at {{ ao }}</span>
+          <span class="small-label">Next at {{ ao }}</span>
           <span class="neighbor-title">{{ newer.title }}</span>
           <span class="neighbor-date">{{ newer.date }}</span>
         </span>
@@ -148,7 +148,7 @@
       </a>
       <span class="neighbor next blank" *ngIf="!newer">
         <span class="neighbor-text">
-          <span class="eyebrow">Next at {{ ao }}</span>
+          <span class="small-label">Next at {{ ao }}</span>
           <span class="neighbor-date">This is the latest one.</span>
         </span>
       </span>

@@ -12,8 +12,6 @@
   <div class="page">
     <header class="page-head">
       <div>
-        <div class="eyebrow accent" *ngIf="!isLoading && liveCount > 0">{{ liveCount }} live now</div>
-        <div class="eyebrow" *ngIf="isLoading || liveCount === 0">F3 Boise</div>
         <h1>Challenges</h1>
         <p class="sub" *ngIf="!isLoading">
           <ng-container *ngIf="current.length > 0">
@@ -72,7 +70,7 @@
           </div>
 
           <div class="tracking">
-            <span class="eyebrow">Tracking</span>
+            <span class="small-label">Tracking</span>
             <span class="metric-chip" *ngFor="let col of card.columns; trackBy: trackByColumn">
               {{ col.label }}
               <span class="metric-goal" *ngIf="showGoal(card, col)">Goal {{ col.goal }}</span>
@@ -101,7 +99,7 @@
 
         <div class="ch-board">
           <div class="ch-board-head">
-            <span class="eyebrow">{{ card.timeline.state === 'upcoming' ? 'Signed up' : 'Top of the board' }}</span>
+            <span class="small-label">{{ card.timeline.state === 'upcoming' ? 'Signed up' : 'Top of the board' }}</span>
             <span class="ch-board-sub" *ngIf="card.count > 0">
               {{ card.count }} PAX<ng-container *ngIf="card.timeline.state !== 'upcoming'"> &middot; by {{ card.rankedBy }}</ng-container>
             </span>

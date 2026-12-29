@@ -43,10 +43,8 @@
 }
 
 .k {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--dim);
 }
 
@@ -287,7 +285,7 @@
   text-decoration: none;
 }
 
-.kpi .eyebrow {
+.kpi .small-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

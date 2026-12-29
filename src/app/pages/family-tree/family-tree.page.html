@@ -12,7 +12,6 @@
   <div class="page" *ngIf="loaded; else loading">
     <header class="page-head">
       <div>
-        <div class="eyebrow accent">Who brought who</div>
         <h1>Family tree</h1>
         <p class="sub">Every PAX under the HIM who headlocked him. Open a branch to follow the family down.</p>
       </div>
@@ -46,22 +45,22 @@
     <!-- tree stats -->
     <section class="kpis" aria-label="Tree summary">
       <div class="kpi">
-        <span class="eyebrow">In the tree</span>
+        <span class="small-label">In the tree</span>
         <span class="n">{{ paxCount }} <small>PAX</small></span>
         <span class="s">with an invite story on record</span>
       </div>
       <div class="kpi">
-        <span class="eyebrow">Generations</span>
+        <span class="small-label">Generations</span>
         <span class="n">{{ generations }} <small>deep</small></span>
         <span class="s">from the first HIM to the newest FNG</span>
       </div>
       <button type="button" class="kpi featured" *ngIf="topFamily as top" (click)="reveal(top.key)">
-        <span class="eyebrow accent">Biggest family</span>
+        <span class="small-label accent">Biggest family</span>
         <span class="n name">{{ top.name }}</span>
         <span class="s">{{ top.descendants }} PAX trace back to him &middot; show in the tree</span>
       </button>
       <button type="button" class="kpi" *ngIf="parentless.length > 0" (click)="openParentless()">
-        <span class="eyebrow">Missing lineage</span>
+        <span class="small-label">Missing lineage</span>
         <span class="n">{{ parentless.length }} <small>PAX</small></span>
         <span class="s">we don't have an invite story for yet</span>
       </button>

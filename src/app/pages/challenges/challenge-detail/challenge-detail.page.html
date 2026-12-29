@@ -74,7 +74,7 @@
     <!-- His own run at it, ahead of the whole board -->
     <app-my-progress *ngIf="pace" [pace]="pace"></app-my-progress>
     <div class="panel mine-skeleton" *ngIf="minePending" role="status" aria-label="Loading your progress">
-      <span class="sk sk-eyebrow" aria-hidden="true"></span>
+      <span class="sk sk-label" aria-hidden="true"></span>
       <span class="sk sk-score" aria-hidden="true"></span>
       <span class="sk sk-line" aria-hidden="true"></span>
       <span class="sk sk-chart" aria-hidden="true"></span>
@@ -83,7 +83,7 @@
     <!-- Where it stands -->
     <section class="kpis" [class.odd]="kpiCount % 2 === 1" aria-label="Challenge summary">
       <div class="kpi featured" *ngIf="timeline as t">
-        <span class="eyebrow accent">{{ t.state === 'active' ? 'Timeline' : t.label }}</span>
+        <span class="small-label accent">{{ t.state === 'active' ? 'Timeline' : t.label }}</span>
         <span class="n">{{ t.big }} <small *ngIf="t.small">{{ t.small }}</small></span>
         <span class="bar" [ngClass]="t.state" role="img" [attr.aria-label]="t.percent + '% of the way through'">
           <span [style.width.%]="t.percent"></span>
@@ -92,24 +92,24 @@
       </div>
       <ng-container *ngIf="boardPending">
         <div class="kpi skeleton-kpi" *ngFor="let i of skeletonKpis" aria-hidden="true">
-          <span class="sk sk-eyebrow"></span>
+          <span class="sk sk-label"></span>
           <span class="sk sk-n"></span>
           <span class="sk sk-s"></span>
         </div>
       </ng-container>
       <div class="kpi" *ngIf="!boardPending">
-        <span class="eyebrow">On the board</span>
+        <span class="small-label">On the board</span>
         <span class="n">{{ leaderboard.length }} <small>PAX</small></span>
         <span class="s" *ngIf="joinRequired">PAX who joined the challenge</span>
         <span class="s" *ngIf="!joinRequired">Everyone who posts &ndash; no need to join</span>
       </div>
       <div class="kpi" *ngIf="!boardPending && hasGoals && leaderboard.length > 0">
-        <span class="eyebrow">Goals met</span>
+        <span class="small-label">Goals met</span>
         <span class="n">{{ finished }} <small>of {{ leaderboard.length }}</small></span>
         <span class="s">PAX who have hit every goal</span>
       </div>
       <div class="kpi" *ngIf="!boardPending && !hasGoals && leaderboard.length > 0">
-        <span class="eyebrow">Out front</span>
+        <span class="small-label">Out front</span>
         <span class="n">{{ leaderScore }}</span>
         <span class="s lead"><span class="cap">{{ leaderboard[0].paxName || leaderboard[0].userId }}</span> &middot; {{ getSortByLabel() }}</span>
       </div>
@@ -258,7 +258,6 @@
     <!-- What it is and how it's scored -->
     <section class="panel about" [class.no-text]="!challenge?.description">
       <div class="about-text" *ngIf="challenge?.description">
-        <div class="eyebrow">The challenge</div>
         <p class="description">{{ challenge?.description }}</p>
       </div>
       <dl class="facts">

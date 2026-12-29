@@ -27,10 +27,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   text-decoration: none;
   color: var(--muted);
 
@@ -261,7 +259,7 @@
 }
 
 .skeleton-kpi {
-  .sk-eyebrow {
+  .sk-label {
     width: 92px;
     height: 11px;
   }
@@ -804,7 +802,7 @@
   gap: 14px;
   padding: 22px 20px;
 
-  .sk-eyebrow {
+  .sk-label {
     width: 120px;
     height: 12px;
   }

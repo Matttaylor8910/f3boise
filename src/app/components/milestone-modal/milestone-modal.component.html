@@ -8,8 +8,6 @@
   </button>
 
   <div class="ms-top">
-    <div class="ms-eyebrow">{{ eyebrow }}</div>
-
     <div class="ms-medal" [class.pending]="outlook" [style.--ms-pct]="outlook?.pct" aria-hidden="true">
       <span class="ms-num">{{ milestone }}</span>
       <span class="ms-unit">Beatdowns</span>
@@ -21,6 +19,7 @@
     <p class="ms-headline">
       <span class="sr-only" *ngIf="!outlook">Hit {{ milestone }} beatdowns. </span>{{ headline }}
       <span class="ms-title" *ngIf="title">{{ title }}</span>
+      <span class="ms-date" *ngIf="dateLabel">{{ dateLabel }}</span>
     </p>
   </div>
 
