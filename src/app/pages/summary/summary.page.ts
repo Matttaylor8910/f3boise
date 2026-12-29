@@ -1,5 +1,5 @@
 import {Component, OnInit} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import * as moment from 'moment';
 import {ModalController} from '@ionic/angular';
 import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
@@ -7,7 +7,7 @@ import {BackblastService} from 'src/app/services/backblast.service';
 import {MilestoneService} from 'src/app/services/milestone.service';
 import {UtilService} from 'src/app/services/util.service';
 
-import {REGION} from '../../../../constants';
+import {REGION, REGION_LABELS} from '../../../../constants';
 
 /** Months shown on first paint, and added per "show more". */
 const INITIAL_MONTHS = 3;
@@ -90,7 +90,11 @@ interface DateRangeStats {
 })
 export class SummaryPage implements OnInit {
   ao: string;
-  region: REGION;
+  region?: REGION;
+  /** The regions to narrow to; "All of Boise" is the absence of one. */
+  readonly regions = Object.values(REGION)
+                         .map(value => ({value, label: REGION_LABELS[value]}))
+                         .sort((a, b) => a.label.localeCompare(b.label));
   monthlyStats?: MonthlyStats[];
   /**
    * The months rendered so far. Every month since 2021 with every PAX's
@@ -110,10 +114,12 @@ export class SummaryPage implements OnInit {
       public readonly utilService: UtilService,
       private readonly backblastService: BackblastService,
       private readonly route: ActivatedRoute,
+      private readonly router: Router,
       private readonly milestoneService: MilestoneService,
       private readonly modalController: ModalController,
   ) {
-    this.region = this.route.snapshot.queryParamMap.get('region') as REGION;
+    const region = this.route.snapshot.queryParamMap.get('region') as REGION;
+    this.region = Object.values(REGION).includes(region) ? region : undefined;
     this.ao = this.route.snapshot.queryParamMap.get('ao') as string;
     this.startDate =
         this.route.snapshot.queryParamMap.get('startDate') ?? undefined;
@@ -151,6 +157,32 @@ export class SummaryPage implements OnInit {
     await modal.present();
   }
 
+  /**
+   * Narrow every number on the page to one region, or back to all of
+   * Boise. The address keeps the choice, so a narrowed summary can be shared.
+   */
+  async setRegion(region?: REGION, event?: Event) {
+    // on a phone the row slides: bring the one just picked fully into view
+    (event?.currentTarget as HTMLElement | undefined)
+        ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    if (region === this.region && !this.ao) return;
+    this.region = region;
+    this.ao = '';
+    this.monthlyStats = undefined;
+    this.visibleMonths = [];
+    this.dateRangeStats = undefined;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {region: region ?? null, ao: null},
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    await this.calculateMonthlyStats();
+    if (this.showDateRange() && this.isValidDateRange()) {
+      await this.calculateDateRangeStats();
+    }
+  }
+
   async ngOnInit() {
     await this.calculateMonthlyStats();
     if (this.showDateRange() && this.isValidDateRange()) {
@@ -182,7 +214,10 @@ export class SummaryPage implements OnInit {
   }
 
   async calculateMonthlyStats() {
+    const region = this.region;
     const allData = await this.getAllData();
+    // the region was changed again while this one was loading
+    if (region !== this.region) return;
     const monthlyStats = new Map<string, MonthlyStats>();
     const uniquePax = new Set<string>();
     const paxTotalBeatdowns = new Map<string, number>();
@@ -315,7 +350,9 @@ export class SummaryPage implements OnInit {
   }
 
   async calculateDateRangeStats() {
+    const region = this.region;
     const allData = await this.getAllData();
+    if (region !== this.region) return;
     const startMoment = moment(this.startDate);
     const endMoment = moment(this.endDate);
 
@@ -520,7 +557,7 @@ export class SummaryPage implements OnInit {
   }
 
   private async getAllData() {
-    return Object.values(REGION).includes(this.region) ?
+    return this.region ?
         await this.backblastService.getBackblastsForAo(this.region) :
         this.ao ? await this.backblastService.getBackblastsForAo(this.ao) :
                   await this.backblastService.getAllData();
@@ -528,7 +565,7 @@ export class SummaryPage implements OnInit {
 
   /** Whose numbers these are, for the page heading. */
   get scope(): string {
-    if (this.region) return `${this.utilService.normalizeName(this.region)} region`;
+    if (this.region) return `${REGION_LABELS[this.region]} region`;
     if (this.ao) return this.utilService.normalizeName(this.ao);
     return 'All of Boise';
   }
@@ -536,7 +573,7 @@ export class SummaryPage implements OnInit {
   get title(): string {
     let scope = 'Region';
     if (this.ao) scope = this.utilService.normalizeName(this.ao);
-    if (this.region) scope = this.utilService.normalizeName(this.region);
+    if (this.region) scope = REGION_LABELS[this.region];
     let dateRange = '';
     if (this.startDate && this.endDate) {
       dateRange = ` (${moment(this.startDate).format('MM/DD')} - ${

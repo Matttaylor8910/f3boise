@@ -2,6 +2,24 @@
   display: none !important;
 }
 
+// All of Boise or one region. On a phone the row slides rather than
+// stacking into a second line.
+.seg.scope {
+  align-self: flex-start;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  button {
+    flex: 0 0 auto;
+  }
+}
+
 .months {
   display: flex;
   flex-direction: column;

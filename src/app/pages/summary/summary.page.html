@@ -35,6 +35,24 @@
       </div>
     </header>
 
+    <div class="seg scope" role="group" aria-label="Region">
+      <button
+        type="button"
+        [class.on]="!region && !ao"
+        [attr.aria-pressed]="!region && !ao"
+        (click)="setRegion(undefined, $event)">
+        All of Boise
+      </button>
+      <button
+        type="button"
+        *ngFor="let r of regions"
+        [class.on]="region === r.value"
+        [attr.aria-pressed]="region === r.value"
+        (click)="setRegion(r.value, $event)">
+        {{ r.label }}
+      </button>
+    </div>
+
     <!-- Custom range -->
     <ng-container *ngIf="selectedTab === 'range'">
       <div class="panel range-bar">
@@ -85,6 +103,8 @@
 
     <!-- Month by month; kept in the DOM so its avatars don't reload on a tab switch -->
     <div class="months" [class.hidden]="selectedTab !== 'monthly'">
+      <app-summary-chart [months]="monthlyStats"></app-summary-chart>
+
       <div class="panel loading" *ngIf="!monthlyStats">
         <ion-spinner></ion-spinner>
         <span>Reading every backblast...</span>
