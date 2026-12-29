@@ -80,12 +80,12 @@
           </div>
 
           <div class="ch-actions">
-            <button type="button" class="btn primary" *ngIf="canLogProgress(card)" (click)="openLogModal(card)">
-              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
-            </button>
-            <a class="btn" [class.primary]="!canLogProgress(card)" [routerLink]="['/challenges', card.challenge.id]">
+            <a class="btn primary" [routerLink]="['/challenges', card.challenge.id]">
               Open challenge<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
             </a>
+            <button type="button" class="btn" *ngIf="canLogProgress(card)" (click)="openLogModal(card)">
+              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
+            </button>
             <button
               type="button"
               class="btn"
