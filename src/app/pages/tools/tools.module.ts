@@ -4,6 +4,7 @@ import {IonicModule} from '@ionic/angular';
 import {ComponentsModule} from 'src/app/components/components.module';
 
 import {EmomPage} from './emom/emom.page';
+import {TabataPage} from './tabata/tabata.page';
 import {ToolsPageRoutingModule} from './tools-routing.module';
 import {ToolsPage} from './tools.page';
 
@@ -14,7 +15,7 @@ import {ToolsPage} from './tools.page';
     ToolsPageRoutingModule,
     ComponentsModule,
   ],
-  declarations: [ToolsPage, EmomPage]
+  declarations: [ToolsPage, EmomPage, TabataPage]
 })
 export class ToolsPageModule {
 }

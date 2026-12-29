@@ -215,20 +215,6 @@ ion-content {
   }
 }
 
-.si-eyebrow {
-  position: relative;
-  margin: 36px 0 0;
-  color: var(--accent-text);
-  font: 700 15px var(--font-cond);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-// the eyebrow takes the space the title would otherwise leave above it
-.si-title.si-title--welcome {
-  margin-top: 8px;
-}
-
 .si-foot {
   display: flex;
   flex-direction: column;

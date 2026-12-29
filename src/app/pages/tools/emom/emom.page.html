@@ -24,7 +24,7 @@
 
     <section class="panel card" aria-label="Timer setup">
       <div class="field">
-        <span class="eyebrow" id="emom-minutes-label">Total minutes</span>
+        <span class="small-label" id="emom-minutes-label">Total minutes</span>
         <div class="stepper" role="group" aria-labelledby="emom-minutes-label">
           <button type="button" class="step" (click)="step(-1)" [disabled]="!canShorten" aria-label="Fewer minutes">
             <ion-icon name="remove" aria-hidden="true"></ion-icon>
@@ -49,7 +49,7 @@
       </div>
 
       <div class="field">
-        <span class="eyebrow" id="emom-every-label">A new round every</span>
+        <span class="small-label" id="emom-every-label">A new round every</span>
         <div class="every" role="group" aria-labelledby="emom-every-label">
           <button
             type="button"
@@ -134,11 +134,11 @@
 
       <div class="tiles">
         <div class="tile">
-          <span class="eyebrow">Total</span>
+          <span class="small-label">Total</span>
           <span class="n">{{ minutes }} <small>min</small></span>
         </div>
         <div class="tile featured">
-          <span class="eyebrow accent">Remaining</span>
+          <span class="small-label accent">Remaining</span>
           <span class="n">{{ phase === 'done' ? '0:00' : left }}</span>
         </div>
       </div>

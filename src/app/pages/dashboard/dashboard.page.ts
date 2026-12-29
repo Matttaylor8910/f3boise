@@ -4,6 +4,8 @@ import {IonInfiniteScroll, ModalController} from '@ionic/angular';
 import * as moment from 'moment';
 import {firstValueFrom, Subscription} from 'rxjs';
 import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
+import {MILESTONE_STEP, MilestoneService} from 'src/app/services/milestone.service';
+import {ACTIVE_DAYS, MilestoneWatchService, PACE_DAYS, WATCH_WINDOW} from 'src/app/services/milestone-watch.service';
 import {AuthService} from 'src/app/services/auth.service';
 import {goToSignIn} from 'src/app/util/sign-in';
 import {BackblastService} from 'src/app/services/backblast.service';
@@ -21,14 +23,6 @@ import {Backblast, BBType, Challenge, ChallengeMetric, Pax, PaxOrigin} from 'typ
 
 const PAGE_SIZE = 30;
 
-/** Century milestones: 100, 200, 300, ... */
-const MILESTONE_STEP = 100;
-/** Show PAX within this many BDs of their next milestone. */
-const WATCH_WINDOW = 25;
-/** Trailing window used to compute a PAX's current pace. */
-const PACE_DAYS = 42;
-/** A PAX must have posted this recently to count as "on track". */
-const ACTIVE_DAYS = 21;
 /** Window for "accelerating families" (new PAX brought out). */
 const FAMILY_DAYS = 90;
 /** How far ahead to look for open Q slots at the viewer's AOs. */
@@ -259,6 +253,8 @@ export class DashboardPage implements OnInit, OnDestroy {
       private readonly challengesService: ChallengesService,
       private readonly challengeStandingsService: ChallengeStandingsService,
       private readonly preblastHcService: PreblastHcService,
+      private readonly milestoneService: MilestoneService,
+      private readonly milestoneWatchService: MilestoneWatchService,
       private readonly modalController: ModalController,
       private readonly eventsService: EventsService,
   ) {}
@@ -413,6 +409,45 @@ export class DashboardPage implements OnInit, OnDestroy {
   /** The phone sign-in page, and back here afterwards. */
   async signIn() {
     await goToSignIn(this.router);
+  }
+
+  /**
+   * A tap on the milestone watch: the celebration sheet for a century just
+   * crossed, or the on-deck sheet saying how close he is and where it should
+   * land. His profile is the fallback when there's nothing to put on one.
+   */
+  async openWatch(item: MilestoneWatchItem) {
+    const profile = `/pax/${item.name.toLowerCase()}`;
+    let props: Record<string, unknown>|undefined;
+    try {
+      if (item.hit) {
+        const bb = this.milestoneService.findHit(
+            item.name, item.hit.milestone,
+            await this.backblastService.getAllData());
+        if (bb) {
+          props = {
+            paxName: item.name,
+            milestone: item.hit.milestone,
+            date: bb.date,
+            backblastId: bb.id,
+          };
+        }
+      } else {
+        const outlook = await this.milestoneWatchService.outlook(item.name);
+        if (outlook) props = {paxName: item.name, outlook};
+      }
+    } catch (e) {
+    }
+    if (!props) {
+      this.router.navigateByUrl(profile);
+      return;
+    }
+    const modal = await this.modalController.create({
+      component: MilestoneModalComponent,
+      cssClass: 'milestone-modal',
+      componentProps: props,
+    });
+    await modal.present();
   }
 
   /** The celebration sheet for a PAX crossing a century of beatdowns. */
@@ -827,11 +862,8 @@ export class DashboardPage implements OnInit, OnDestroy {
   private findUpcomingQ(lower: string):
       {ao: string; when: 'today'|'tomorrow'}|undefined {
     for (const bd of this.upcomingBds) {
-      const qs = (bd.q ?? '')
-                     .split(/[,&\/]|\band\b/)
-                     .map(name => name.trim().toLowerCase())
-                     .filter(name => name.length > 0);
-      if (qs.includes(lower) || bd.hcs.includes(lower)) {
+      // the Q or a co-Q; a plain HC gets the HC note instead
+      if (this.milestoneWatchService.qNames(bd).includes(lower)) {
         return {ao: bd.ao, when: bd.day === 'today' ? 'today' : 'tomorrow'};
       }
     }

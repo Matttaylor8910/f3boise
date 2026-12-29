@@ -12,8 +12,6 @@
   <div class="page">
     <header class="page-head">
       <div>
-        <div class="eyebrow accent" *ngIf="!isLoading && liveCount > 0">{{ liveCount }} live now</div>
-        <div class="eyebrow" *ngIf="isLoading || liveCount === 0">F3 Boise</div>
         <h1>Challenges</h1>
         <p class="sub" *ngIf="!isLoading">
           <ng-container *ngIf="current.length > 0">
@@ -72,7 +70,7 @@
           </div>
 
           <div class="tracking">
-            <span class="eyebrow">Tracking</span>
+            <span class="small-label">Tracking</span>
             <span class="metric-chip" *ngFor="let col of card.columns; trackBy: trackByColumn">
               {{ col.label }}
               <span class="metric-goal" *ngIf="showGoal(card, col)">Goal {{ col.goal }}</span>
@@ -80,18 +78,28 @@
           </div>
 
           <div class="ch-actions">
-            <button type="button" class="btn primary" *ngIf="canLogProgress(card)" (click)="openLogModal(card)">
-              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
-            </button>
-            <a class="btn" [class.primary]="!canLogProgress(card)" [routerLink]="['/challenges', card.challenge.id]">
+            <a class="btn primary" [routerLink]="['/challenges', card.challenge.id]">
               Open challenge<ion-icon name="arrow-forward" aria-hidden="true"></ion-icon>
             </a>
+            <button type="button" class="btn" *ngIf="canLogProgress(card)" (click)="openLogModal(card)">
+              <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Check in
+            </button>
+            <button
+              type="button"
+              class="btn"
+              *ngIf="canJoin(card)"
+              (click)="joinChallenge(card)"
+              [disabled]="joining === card.challenge.id">
+              <ion-spinner *ngIf="joining === card.challenge.id" name="crescent"></ion-spinner>
+              <ion-icon *ngIf="joining !== card.challenge.id" name="person-add-outline" aria-hidden="true"></ion-icon>
+              Join challenge
+            </button>
           </div>
         </div>
 
         <div class="ch-board">
           <div class="ch-board-head">
-            <span class="eyebrow">{{ card.timeline.state === 'upcoming' ? 'Signed up' : 'Top of the board' }}</span>
+            <span class="small-label">{{ card.timeline.state === 'upcoming' ? 'Signed up' : 'Top of the board' }}</span>
             <span class="ch-board-sub" *ngIf="card.count > 0">
               {{ card.count }} PAX<ng-container *ngIf="card.timeline.state !== 'upcoming'"> &middot; by {{ card.rankedBy }}</ng-container>
             </span>

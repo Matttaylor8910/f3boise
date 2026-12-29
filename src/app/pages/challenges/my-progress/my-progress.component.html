@@ -1,7 +1,7 @@
 <section class="panel mine" [ngClass]="pace.status" aria-label="Your progress">
   <div class="mine-head">
     <div class="mine-top">
-      <span class="eyebrow accent">Your progress</span>
+      <span class="small-label accent">Your progress</span>
       <span class="badge status">{{ pace.statusLabel }}</span>
       <span class="rank" *ngIf="pace.rank > 0">
         <strong>#{{ pace.rank }}</strong> of {{ pace.outOf }}
@@ -101,7 +101,7 @@
       *ngFor="let stat of pace.stats; let i = index; trackBy: trackByIndex"
       [class.lead]="i === 0"
       [class.done]="stat.done">
-      <span class="eyebrow">
+      <span class="small-label">
         <ion-icon *ngIf="stat.done" name="checkmark-circle" aria-hidden="true"></ion-icon>{{ stat.label }}
       </span>
       <span class="n">{{ stat.n }} <small *ngIf="stat.small">{{ stat.small }}</small></span>

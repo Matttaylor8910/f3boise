@@ -33,7 +33,7 @@
     <!-- who this page is about, the way back up, and the stretch of time -->
     <header class="page-head" #pageHead [hidden]="view !== 'stats'">
       <div class="head-text">
-        <nav class="eyebrow crumbs" aria-label="Breadcrumb">
+        <nav class="small-label crumbs" aria-label="Breadcrumb">
           <ng-container *ngFor="let crumb of crumbs">
             <a [routerLink]="crumb.link">{{ crumb.label }}</a>
             <span class="sep" aria-hidden="true">/</span>
@@ -135,17 +135,17 @@
         <!-- headline numbers -->
         <section class="kpis" [class.five]="aoStats.totalFngs === 0" aria-label="Headline numbers">
           <div class="kpi featured">
-            <span class="eyebrow accent">{{ bbPlural }}</span>
+            <span class="small-label accent">{{ bbPlural }}</span>
             <span class="n">{{ aoStats.totalBeatdowns | number }}</span>
             <span class="s">{{ aoStats.totalPosts | number }} posts</span>
           </div>
           <div class="kpi">
-            <span class="eyebrow">Avg attendance</span>
+            <span class="small-label">Avg attendance</span>
             <span class="n">{{ aoStats.averageAttendance | number:'1.1-1' }}</span>
             <span class="s">PAX per {{ bbSingular }}</span>
           </div>
           <div class="kpi" *ngIf="aoStats.record">
-            <span class="eyebrow">Record</span>
+            <span class="small-label">Record</span>
             <span class="n">{{ aoStats.record.count | number }} <small>PAX</small></span>
             <span class="s clip">
               <a routerLink="/backblasts/{{ aoStats.record.backblastId }}">{{ aoStats.record.relativeDate }}</a>
@@ -153,12 +153,12 @@
             </span>
           </div>
           <div class="kpi">
-            <span class="eyebrow">Unique PAX</span>
+            <span class="small-label">Unique PAX</span>
             <span class="n">{{ aoStats.totalUniquePax | number }}</span>
             <span class="s">posted at least once</span>
           </div>
           <div class="kpi">
-            <span class="eyebrow">Unique Qs</span>
+            <span class="small-label">Unique Qs</span>
             <span class="n">{{ aoStats.totalUniqueQs | number }}</span>
             <span class="s" *ngIf="aoStats.totalUniquePax > 0">
               {{ aoStats.totalUniqueQs / aoStats.totalUniquePax | percent }} of PAX have led
@@ -168,7 +168,7 @@
             </span>
           </div>
           <div class="kpi" *ngIf="aoStats.totalFngs > 0">
-            <span class="eyebrow">FNGs</span>
+            <span class="small-label">FNGs</span>
             <span class="n">{{ aoStats.totalFngs | number }}</span>
             <span class="s">welcomed to the gloom</span>
           </div>
@@ -177,7 +177,7 @@
         <!-- the people and dates behind the numbers -->
         <section class="panel facts" aria-label="Highlights">
           <div class="fact" *ngIf="aoStats.topQ">
-            <span class="eyebrow">Top Q</span>
+            <span class="small-label">Top Q</span>
             <div class="fact-body">
               <app-pax-avatar [name]="aoStats.topQ.name" [size]="40"></app-pax-avatar>
               <div class="fact-text">
@@ -189,7 +189,7 @@
             </div>
           </div>
           <div class="fact" *ngIf="aoStats.topDuo">
-            <span class="eyebrow">Dynamic duo</span>
+            <span class="small-label">Dynamic duo</span>
             <div class="fact-body">
               <span class="pair">
                 <app-pax-avatar [name]="aoStats.topDuo.name1" [size]="40"></app-pax-avatar>
@@ -209,7 +209,7 @@
             </div>
           </div>
           <div class="fact" *ngIf="aoStats.firstBd">
-            <span class="eyebrow">First {{ bbShort }}</span>
+            <span class="small-label">First {{ bbShort }}</span>
             <div class="fact-body">
               <span class="glyph" aria-hidden="true"><ion-icon name="flag-outline"></ion-icon></span>
               <div class="fact-text">
@@ -223,7 +223,7 @@
             </div>
           </div>
           <div class="fact" *ngIf="aoStats.lastBd">
-            <span class="eyebrow">Most recent {{ bbShort }}</span>
+            <span class="small-label">Most recent {{ bbShort }}</span>
             <div class="fact-body">
               <span class="glyph" aria-hidden="true"><ion-icon name="time-outline"></ion-icon></span>
               <div class="fact-text">

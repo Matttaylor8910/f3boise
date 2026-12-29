@@ -4,7 +4,6 @@ interface Tool {
   name: string;
   route: string;
   icon: string;
-  what: string;
   detail: string;
 }
 
@@ -20,10 +19,13 @@ export class ToolsPage {
       name: 'EMOM Timer',
       route: '/tools/emom',
       icon: 'stopwatch-outline',
-      what: 'Every minute on the minute',
-      detail:
-          'Pick the minutes and go. Three beeps count you into each one, and ' +
-          'the screen shows how many are left.',
+      detail: 'Every minute on the minute',
+    },
+    {
+      name: 'Tabata Timer',
+      route: '/tools/tabata',
+      icon: 'timer-outline',
+      detail: 'Work, rest, repeat',
     },
   ];
 }

@@ -66,7 +66,7 @@ button:focus-visible {
   gap: 8px;
   margin-top: -8px;
 
-  .eyebrow {
+  .small-label {
     margin-right: 6px;
   }
 }
@@ -96,9 +96,7 @@ button:focus-visible {
   align-items: center;
   gap: 16px;
   margin: 8px 0 -8px;
-  font: 700 13px var(--ion-font-family);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 15px var(--ion-font-family);
   color: var(--muted);
 
   &::after {
@@ -173,7 +171,7 @@ button:focus-visible {
   border-top: 1px solid var(--line-soft);
   background: var(--surface-sunken);
 
-  .eyebrow {
+  .small-label {
     color: var(--text-2);
   }
 

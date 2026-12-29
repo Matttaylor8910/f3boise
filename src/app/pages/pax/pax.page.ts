@@ -3,8 +3,10 @@ import {Component, NgZone, Optional} from '@angular/core';
 import {ActivatedRoute} from '@angular/router';
 import {ActionSheetButton, ActionSheetController, IonRouterOutlet, ModalController, NavController} from '@ionic/angular';
 import {BestiesGridComponent} from 'src/app/components/besties-grid/besties-grid.component';
+import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
 import {BackblastService} from 'src/app/services/backblast.service';
 import {ChallengeStanding, ChallengeStandingsService} from 'src/app/services/challenge-standings.service';
+import {MilestoneOutlook, MilestoneWatchService} from 'src/app/services/milestone-watch.service';
 import {PaxService} from 'src/app/services/pax.service';
 import {UtilService} from 'src/app/services/util.service';
 import {aoColor} from 'src/app/util/ao-colors';
@@ -117,6 +119,7 @@ export class PaxPage {
       private readonly backblastService: BackblastService,
       private readonly paxService: PaxService,
       private readonly challengeStandingsService: ChallengeStandingsService,
+      private readonly milestoneWatchService: MilestoneWatchService,
       private readonly actionSheetController: ActionSheetController,
       private readonly modalController: ModalController,
       private readonly zone: NgZone,
@@ -145,8 +148,32 @@ export class PaxPage {
     }
   }
 
+  /** His next century, when he's closing in on it. */
+  outlook?: MilestoneOutlook;
+
+  private async loadOutlook() {
+    try {
+      this.outlook = await this.milestoneWatchService.outlook(this.name);
+    } catch {
+      this.outlook = undefined;
+    }
+  }
+
+  /** How close he is and where it should land, on the on-deck sheet. */
+  async openOutlook() {
+    if (!this.outlook) return;
+    const modal = await this.modalController.create({
+      component: MilestoneModalComponent,
+      cssClass: 'milestone-modal',
+      componentProps:
+          {paxName: this.outlook.name, outlook: this.outlook, here: true},
+    });
+    await modal.present();
+  }
+
   ionViewDidEnter() {
     this.loadChallenges();
+    this.loadOutlook();
     this.calculatePaxStats(this.statsType);
     this.determineShowDDButton();
     this.maybeCelebrate();

@@ -12,7 +12,6 @@
   <div class="page">
     <header class="page-head">
       <div>
-        <div class="eyebrow accent">Stats</div>
         <h1>Find the numbers</h1>
         <p class="sub">
           <strong>{{ aoCount }}</strong> AOs across <strong>{{ regions.length }}</strong> regions.
@@ -83,7 +82,6 @@
       <!-- the signed-in PAX's own AOs -->
       <section class="panel band mine" *ngIf="pax">
         <div class="band-label">
-          <div class="eyebrow accent">Yours</div>
           <h2>{{ utilService.normalizeName(pax.name) }}</h2>
           <p>Top AOs, last 90 days</p>
           <a class="band-link" routerLink="/pax/{{ pax.name.toLowerCase() }}">

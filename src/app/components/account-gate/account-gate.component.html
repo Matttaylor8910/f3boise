@@ -32,7 +32,7 @@
     <!-- Found him: who he is and where he's from, then he's in -->
     <div class="gate-body gate-welcome" *ngIf="state.kind === 'welcome'">
       <app-pax-avatar class="gate-face" [name]="state.pax.name" [size]="104"></app-pax-avatar>
-      <p class="gate-eyebrow">Welcome back</p>
+      <p class="gate-hello">Welcome back</p>
       <h1>{{ utilService.normalizeName(state.pax.name) }}</h1>
       <p class="gate-region" *ngIf="state.region">
         <ion-icon name="location" aria-hidden="true"></ion-icon>
@@ -145,7 +145,6 @@
     <!-- Number and Slack email are tied together -->
     <div class="gate-body gate-welcome" *ngIf="state.kind === 'linked'">
       <app-pax-avatar class="gate-face" *ngIf="state.paxName" [name]="state.paxName" [size]="104"></app-pax-avatar>
-      <p class="gate-eyebrow">You're in</p>
       <h1>Welcome<ng-container *ngIf="state.paxName">, {{ utilService.normalizeName(state.paxName) }}</ng-container></h1>
       <p class="gate-region" *ngIf="state.region">
         <ion-icon name="location" aria-hidden="true"></ion-icon>

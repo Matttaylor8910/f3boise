@@ -1,6 +1,5 @@
 <header class="page-head" *ngIf="!embedded">
   <div>
-    <div class="eyebrow accent">Free &middot; Open to all men &middot; Just show up</div>
     <div class="title-row">
       <h1>Find the gloom</h1>
       <button type="button" class="signin" *ngIf="guest" (click)="signIn()">
@@ -11,6 +10,7 @@
     <p class="sub" *ngIf="!loaded && !failed">Checking the calendar&hellip;</p>
     <p class="sub" *ngIf="loaded && dayTotal > 0">
       <strong>{{ dayTotal }}</strong> {{ dayTotal === 1 ? 'workout' : 'workouts' }} {{ dayWord }}<ng-container *ngIf="origin">, closest first</ng-container>.
+      Free and open to all men. Just show up.
     </p>
   </div>
 </header>
@@ -84,7 +84,7 @@
         [class.focused]="focused === cardId(h)"
         aria-label="The one to post at">
         <div class="hero-top">
-          <div class="eyebrow accent"><span class="dot" aria-hidden="true"></span>{{ origin && h.miles !== null ? 'Closest' : 'First up' }} {{ dayWord }}</div>
+          <div class="small-label accent"><span class="dot" aria-hidden="true"></span>{{ origin && h.miles !== null ? 'Closest' : 'First up' }} {{ dayWord }}</div>
           <span class="badge" [ngClass]="'kind-' + h.kind">{{ h.kindLabel }}</span>
         </div>
         <div class="hero-title">

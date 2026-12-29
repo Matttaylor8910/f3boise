@@ -1,0 +1,213 @@
+<!-- The timer gets the whole screen once it starts -->
+<ion-header class="wide-hide" *ngIf="phase === 'setup'">
+  <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tools"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Tabata Timer</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <!-- Set it up -->
+  <div class="page setup" *ngIf="phase === 'setup'">
+    <header class="page-head">
+      <div>
+        <a class="crumb" routerLink="/tools">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>All tools
+        </a>
+        <h1>Tabata Timer</h1>
+        <p class="sub">Work, rest, repeat. Three beeps count you into every change.</p>
+      </div>
+    </header>
+
+    <section class="panel card" aria-label="Timer setup">
+      <div class="field">
+        <span class="small-label" id="tabata-split-label">Work / rest, in seconds</span>
+        <div class="presets splits" role="group" aria-labelledby="tabata-split-label">
+          <button
+            type="button"
+            *ngFor="let preset of presets"
+            [class.on]="work === preset.work && rest === preset.rest"
+            [attr.aria-pressed]="work === preset.work && rest === preset.rest"
+            [attr.aria-label]="preset.work + ' seconds of work, ' + preset.rest + ' of rest'"
+            (click)="setSplit(preset.work, preset.rest)">{{ preset.work }}/{{ preset.rest }}</button>
+        </div>
+      </div>
+
+      <div class="field dials">
+        <div class="dial-row">
+          <span class="dial-name" id="tabata-work-label">Work</span>
+          <div class="stepper" role="group" aria-labelledby="tabata-work-label">
+            <button type="button" class="step" (click)="step('work', -1)" [disabled]="!canStep('work', -1)" aria-label="Less work">
+              <ion-icon name="remove" aria-hidden="true"></ion-icon>
+            </button>
+            <output class="minutes" aria-live="polite">
+              <span class="n">{{ work }}</span>
+              <span class="unit">sec</span>
+            </output>
+            <button type="button" class="step" (click)="step('work', 1)" [disabled]="!canStep('work', 1)" aria-label="More work">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <div class="dial-row">
+          <span class="dial-name" id="tabata-rest-label">Rest</span>
+          <div class="stepper" role="group" aria-labelledby="tabata-rest-label">
+            <button type="button" class="step" (click)="step('rest', -1)" [disabled]="!canStep('rest', -1)" aria-label="Less rest">
+              <ion-icon name="remove" aria-hidden="true"></ion-icon>
+            </button>
+            <output class="minutes" aria-live="polite">
+              <span class="n">{{ rest }}</span>
+              <span class="unit">sec</span>
+            </output>
+            <button type="button" class="step" (click)="step('rest', 1)" [disabled]="!canStep('rest', 1)" aria-label="More rest">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <div class="dial-row">
+          <span class="dial-name" id="tabata-rounds-label">Rounds</span>
+          <div class="stepper" role="group" aria-labelledby="tabata-rounds-label">
+            <button type="button" class="step" (click)="step('rounds', -1)" [disabled]="!canStep('rounds', -1)" aria-label="Fewer rounds">
+              <ion-icon name="remove" aria-hidden="true"></ion-icon>
+            </button>
+            <output class="minutes" aria-live="polite">
+              <span class="n">{{ rounds }}</span>
+              <span class="unit">{{ rounds === 1 ? 'round' : 'rounds' }}</span>
+            </output>
+            <button type="button" class="step" (click)="step('rounds', 1)" [disabled]="!canStep('rounds', 1)" aria-label="More rounds">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <p class="plan">
+          <strong>{{ total }}</strong> in all: {{ rounds }} {{ rounds === 1 ? 'round' : 'rounds' }} of {{ work }} on<ng-container *ngIf="rounds > 1">, {{ rest }} off between them</ng-container>
+        </p>
+      </div>
+
+      <div class="field sound">
+        <button type="button" class="sound-toggle" role="switch" [attr.aria-checked]="soundOn" (click)="toggleSound()">
+          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+          <span class="sound-text">
+            <strong>Countdown beeps</strong>
+            <span>{{ soundOn ? '3, 2, 1 before every work and rest' : 'Off: the screen still counts down' }}</span>
+          </span>
+          <span class="switch" [class.on]="soundOn" aria-hidden="true"><span></span></span>
+        </button>
+        <button type="button" class="btn test" *ngIf="soundOn" (click)="testSound()">
+          <ion-icon name="play" aria-hidden="true"></ion-icon>Play the test beeps
+        </button>
+      </div>
+    </section>
+
+    <!-- Start stays in reach however far the setup scrolls -->
+    <div class="start-bar">
+      <button type="button" class="btn primary start" (click)="start()">
+        <ion-icon name="play" aria-hidden="true"></ion-icon>Start {{ rounds }} {{ rounds === 1 ? 'round' : 'rounds' }}
+      </button>
+    </div>
+    <p class="fine">
+      Starts after a 10 second get-ready, and keeps the screen awake while it runs.
+      The high beep is work, the low one is rest.
+      Can't hear the test? Turn the volume up and take the phone off silent.
+    </p>
+  </div>
+
+  <!-- Running, paused or done -->
+  <div
+    class="stage"
+    *ngIf="phase !== 'setup'"
+    [class.hot]="hot && phase !== 'done'"
+    [class.paused]="paused"
+    [class.ready]="phase === 'ready'"
+    [class.work]="phase === 'run' && !resting"
+    [class.rest]="phase === 'run' && resting"
+    [class.done]="phase === 'done'">
+    <span class="flash" [class.a]="flash % 2 === 1" [class.b]="flash > 0 && flash % 2 === 0" aria-hidden="true"></span>
+
+    <div class="dial">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="46" />
+        <circle
+          #ringFill
+          class="fill"
+          cx="50"
+          cy="50"
+          r="46"
+          transform="rotate(-90 50 50)"
+          [attr.stroke-dasharray]="ring"
+          [attr.stroke-dashoffset]="phase === 'done' ? 0 : null" />
+        <ng-container *ngIf="phase !== 'done'">
+          <text class="dial-label" [class.seg]="phase === 'run' && !paused" x="50" y="26">{{ paused ? 'PAUSED' : phase === 'ready' ? 'GET READY' : resting ? 'REST' : 'WORK' }}</text>
+          <text class="big" [class.long]="big.length > 2" x="50" y="52" dy="0.35em">{{ big }}</text>
+          <text class="dial-unit" x="50" y="82">{{ big.length > 2 ? 'MIN : SEC' : 'SECONDS' }}</text>
+        </ng-container>
+        <ng-container *ngIf="phase === 'done'">
+          <text class="dial-label" x="50" y="25">THAT'S TIME</text>
+          <text class="big long" x="50" y="50" dy="0.35em">DONE</text>
+          <text class="dial-unit" x="50" y="80">{{ total }}</text>
+        </ng-container>
+      </svg>
+      <span class="sr-only" role="timer" aria-live="off">{{ resting ? 'Rest' : 'Work' }}, {{ big }} seconds</span>
+    </div>
+
+    <div class="side">
+      <div class="round" aria-live="polite">
+        <ng-container *ngIf="phase === 'ready'">Work starts on the long beep</ng-container>
+        <ng-container *ngIf="phase === 'run'">
+          Round <strong>{{ round }}</strong> of {{ rounds }}
+        </ng-container>
+        <ng-container *ngIf="phase === 'done'">
+          <strong>{{ rounds }}</strong> {{ rounds === 1 ? 'round' : 'rounds' }} in the books
+        </ng-container>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">
+          <span class="small-label">Work / rest</span>
+          <span class="n">{{ work }}<small>/{{ rest }} sec</small></span>
+        </div>
+        <div class="tile featured">
+          <span class="small-label accent">Remaining</span>
+          <span class="n">{{ phase === 'done' ? '0:00' : left }}</span>
+        </div>
+      </div>
+      <div class="total-bar" aria-hidden="true">
+        <span #totalFill [style.transform]="phase === 'done' ? 'scaleX(1)' : null"></span>
+      </div>
+
+      <div class="controls" *ngIf="phase !== 'done' && !paused">
+        <button type="button" class="btn big-btn" (click)="pause()">
+          <ion-icon name="pause" aria-hidden="true"></ion-icon>Pause
+        </button>
+        <button
+          type="button"
+          class="btn big-btn icon"
+          role="switch"
+          [attr.aria-checked]="soundOn"
+          aria-label="Countdown beeps"
+          (click)="toggleSound()">
+          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+      <div class="controls" *ngIf="paused">
+        <button type="button" class="btn big-btn" (click)="end()">
+          <ion-icon name="stop" aria-hidden="true"></ion-icon>End
+        </button>
+        <button type="button" class="btn primary big-btn grow" (click)="resume()">
+          <ion-icon name="play" aria-hidden="true"></ion-icon>Resume
+        </button>
+      </div>
+      <div class="controls" *ngIf="phase === 'done'">
+        <button type="button" class="btn big-btn" (click)="end()">
+          <ion-icon name="options-outline" aria-hidden="true"></ion-icon>Change
+        </button>
+        <button type="button" class="btn primary big-btn grow" (click)="start()">
+          <ion-icon name="refresh" aria-hidden="true"></ion-icon>Go again
+        </button>
+      </div>
+    </div>
+  </div>
+</ion-content>

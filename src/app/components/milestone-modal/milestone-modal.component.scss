@@ -69,20 +69,14 @@
 
 .ms-top {
   position: relative;
+  // clears the close button, and keeps the medal on the rays' center
+  padding-top: 25px;
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
 }
 
-.ms-eyebrow {
-  margin-top: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ms-gold);
-}
 
 .ms-medal {
   display: flex;
@@ -100,6 +94,14 @@
       0 24px 60px rgba(0, 0, 0, 0.5);
   color: var(--ms-ink);
   animation: ms-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+// Not there yet: the gold is a ring filled as far as he's come
+.ms-medal.pending {
+  background:
+      radial-gradient(closest-side, #17130c calc(100% - 11px), transparent calc(100% - 10px)),
+      conic-gradient(var(--ms-gold) calc(var(--ms-pct, 0) * 1%), rgba(227, 187, 98, 0.16) 0);
+  color: var(--ms-gold);
 }
 
 .ms-num {
@@ -144,6 +146,14 @@ h1 {
 
 .ms-title {
   display: block;
+}
+
+// the day it happened, under the story
+.ms-date {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ms-muted);
 }
 
 .ms-circle {

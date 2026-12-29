@@ -14,10 +14,10 @@
 
     <header class="page-head">
       <div>
-        <div class="eyebrow accent">{{ tomorrowLabel }}</div>
         <h1>Tomorrow in the gloom</h1>
         <p class="sub" *ngIf="!loaded && !failed">Checking the calendar&hellip;</p>
         <p class="sub" *ngIf="loaded && total > 0">
+          {{ tomorrowLabel }} &middot;
           <strong>{{ total }}</strong> {{ total === 1 ? 'beatdown' : 'beatdowns' }}
           <ng-container *ngIf="hcCount > 0"> &middot; <strong>{{ hcCount }}</strong> committed</ng-container>
           &middot;

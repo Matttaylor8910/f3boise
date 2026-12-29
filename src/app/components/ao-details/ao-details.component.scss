@@ -137,7 +137,7 @@
   border-color: var(--accent);
   background: var(--surface-featured);
 
-  .eyebrow {
+  .small-label {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -185,10 +185,8 @@
 
 .q-label {
   color: var(--dim);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .q-name {
@@ -254,9 +252,7 @@
   align-items: center;
   gap: 5px;
   color: var(--accent-text);
-  font: 700 13px var(--font-cond);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 13px var(--ion-font-family);
 }
 
 .pre-title {
@@ -594,9 +590,7 @@
   gap: 8px;
   margin-bottom: 12px;
   color: var(--muted);
-  font: 600 12px var(--ion-font-family);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font: 600 13px var(--ion-font-family);
 
   a {
     color: var(--muted);

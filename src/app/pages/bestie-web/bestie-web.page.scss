@@ -147,9 +147,9 @@
     min-width: 0;
   }
 
-  .eyebrow {
+  .small-label {
     flex: none;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 
@@ -299,7 +299,7 @@
   font-size: 14px;
   color: var(--text-2);
 
-  .eyebrow {
+  .small-label {
     margin: 0 0 2px;
   }
 
@@ -450,8 +450,8 @@
       min-width: 0;
     }
 
-    .eyebrow {
-      font-size: 11px;
+    .small-label {
+      font-size: 12px;
     }
 
     .bestie-name {
@@ -482,7 +482,7 @@
   .admirers {
     min-height: 0;
 
-    .eyebrow {
+    .small-label {
       margin: 0 0 8px;
     }
   }
@@ -618,7 +618,7 @@
     flex-wrap: wrap;
     gap: 8px 24px;
 
-    .eyebrow {
+    .small-label {
       flex-basis: 100%;
     }
   }

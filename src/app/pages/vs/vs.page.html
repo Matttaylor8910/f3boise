@@ -12,7 +12,6 @@
   <div class="page" *ngIf="allBds; else loading">
     <header class="page-head">
       <div class="head-main">
-        <div class="eyebrow accent">Head to head</div>
         <h1>{{ headline }}</h1>
         <p class="sub" *ngIf="!stats && !samePaxSelected">
           Pick any two PAX to see how often they post together, who Qs for whom and where.
@@ -112,26 +111,26 @@
       <ng-container *ngIf="stats.together > 0">
         <section class="kpis" aria-label="Headline numbers">
           <div class="kpi featured">
-            <div class="eyebrow accent">BDs together</div>
+            <div class="small-label accent">BDs together</div>
             <div class="n">{{ stats.together | number }}</div>
             <div class="s" *ngIf="stats.favoriteAo">
               {{ stats.favoriteAo.count }} at <a routerLink="/ao/{{ stats.favoriteAo.route }}/stats">{{ stats.favoriteAo.name }}</a>
             </div>
           </div>
           <div class="kpi">
-            <div class="eyebrow">Share of {{ utilService.normalizeName(name1!) }}'s BDs</div>
+            <div class="small-label">Share of {{ utilService.normalizeName(name1!) }}'s BDs</div>
             <div class="n">{{ stats.pctA | percent }}</div>
             <div class="meter" aria-hidden="true"><span [style.width.%]="stats.pctA * 100"></span></div>
             <div class="s">{{ stats.together | number }} of {{ stats.totalA | number }} posts</div>
           </div>
           <div class="kpi">
-            <div class="eyebrow">Share of {{ utilService.normalizeName(name2!) }}'s BDs</div>
+            <div class="small-label">Share of {{ utilService.normalizeName(name2!) }}'s BDs</div>
             <div class="n">{{ stats.pctB | percent }}</div>
             <div class="meter" aria-hidden="true"><span [style.width.%]="stats.pctB * 100"></span></div>
             <div class="s">{{ stats.together | number }} of {{ stats.totalB | number }} posts</div>
           </div>
           <div class="kpi">
-            <div class="eyebrow">Q'd for each other</div>
+            <div class="small-label">Q'd for each other</div>
             <div class="n">{{ stats.aQedB + stats.bQedA | number }}</div>
             <div class="s">of their {{ stats.together | number }} together</div>
           </div>

@@ -11,7 +11,6 @@
   <div class="page mcp">
     <header class="page-head">
       <div>
-        <div class="eyebrow accent">For the nerds</div>
         <h1>Ask F3 Boise anything</h1>
         <p class="sub">
           Connect Claude, ChatGPT or Cursor to the same stats you see here, then just
@@ -87,7 +86,7 @@
       <h2 id="tools-h">What it can do</h2>
       <div class="tools">
         <div class="tool-group">
-          <div class="eyebrow">Everyone who is in</div>
+          <div class="small-label">Everyone who is in</div>
           <dl>
             <ng-container *ngFor="let t of readTools">
               <dt>{{ t.name }}</dt>
@@ -96,7 +95,7 @@
           </dl>
         </div>
         <div class="tool-group admin">
-          <div class="eyebrow accent">Admins, when allowed</div>
+          <div class="small-label accent">Admins, when allowed</div>
           <dl>
             <ng-container *ngFor="let t of writeTools">
               <dt>{{ t.name }}</dt>

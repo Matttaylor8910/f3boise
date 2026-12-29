@@ -12,7 +12,6 @@
   <div class="page">
     <header class="page-head">
       <div>
-        <div class="eyebrow accent">Who posts with who</div>
         <h1>Bestie web</h1>
         <p class="sub">Every HIM points at the PAX he has posted with most. Tap one to light up his web.</p>
       </div>
@@ -56,7 +55,7 @@
     <!-- time range and post filter -->
     <div class="filters" *ngIf="loaded">
       <div class="filter">
-        <span class="eyebrow">Beatdowns from</span>
+        <span class="small-label">Beatdowns from</span>
         <div class="seg" role="group" aria-label="Time range">
           <button
             type="button"
@@ -69,7 +68,7 @@
         </div>
       </div>
       <div class="filter">
-        <span class="eyebrow">PAX with</span>
+        <span class="small-label">PAX with</span>
         <div class="seg" role="group" aria-label="Minimum posts">
           <button
             type="button"
@@ -123,7 +122,7 @@
           <button type="button" class="bestie-line" (click)="focus(selection.bestieKey)">
             <app-pax-avatar [name]="selection.bestieKey" [size]="36"></app-pax-avatar>
             <span class="bestie-text">
-              <span class="eyebrow">His bestie</span>
+              <span class="small-label">His bestie</span>
               <span class="bestie-name">{{ selection.bestieName }}</span>
               <span class="bestie-count">{{ selection.bestieCount }} {{ selection.bestieCount === 1 ? 'BD' : 'BDs' }} together</span>
             </span>
@@ -133,7 +132,7 @@
           </button>
 
           <div class="admirers" *ngIf="selection.admirers.length > 0">
-            <p class="eyebrow">
+            <p class="small-label">
               Bestie to {{ selection.admirers.length }} {{ selection.admirers.length === 1 ? 'HIM' : 'PAX' }}
             </p>
             <div class="admirer-chips">
@@ -176,7 +175,7 @@
 
           <!-- how to read it -->
           <div class="legend">
-            <p class="eyebrow">How to read it</p>
+            <p class="small-label">How to read it</p>
             <span class="legend-item"><span class="legend-arrow">&rarr;</span> points at his bestie</span>
             <span class="legend-item"><span class="legend-arrow mutual">&harr;</span> mutual besties</span>
             <span class="legend-item"><span class="legend-circle"></span> bigger = more PAX call them bestie</span>

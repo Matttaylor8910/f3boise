@@ -40,7 +40,7 @@
   </div>
 
   <section>
-    <h3 class="eyebrow">Weekly schedule</h3>
+    <h3 class="small-label">Weekly schedule</h3>
     <div class="days">
       <ng-container *ngFor="let day of ao.days">
         <!-- someone who can edit sees every day, to add to the empty ones -->
@@ -62,7 +62,7 @@
   </section>
 
   <section>
-    <h3 class="eyebrow">About this AO</h3>
+    <h3 class="small-label">About this AO</h3>
     <p class="about" *ngIf="about; else aoAboutEmpty">{{ about }}</p>
     <ng-template #aoAboutEmpty>
       <p class="quiet">

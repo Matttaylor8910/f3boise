@@ -1,6 +1,6 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {Router} from '@angular/router';
-import {ModalController} from '@ionic/angular';
+import {ModalController, ToastController} from '@ionic/angular';
 import * as moment from 'moment';
 import {combineLatest, Subscription} from 'rxjs';
 import {BBType, Challenge, ChallengeLog, ChallengeParticipant, Pax} from 'types';
@@ -54,7 +54,12 @@ interface ChallengeCard {
   mineBelow: boolean;
   participants: ChallengeParticipant[];
   logs: ChallengeLog[];
+  /** The viewer is in it: he joined, or he's on its board. */
+  mine: boolean;
 }
+
+/** Where a challenge to join is kept while the PAX signs in. */
+const PENDING_JOIN_KEY = 'pendingChallengeJoin';
 
 @Component({
   selector: 'app-challenges',
@@ -62,8 +67,10 @@ interface ChallengeCard {
   styleUrls: ['./challenges.page.scss'],
 })
 export class ChallengesPage implements OnInit, OnDestroy {
-  /** Running or yet to start, live ones first. */
+  /** Running or yet to start: the viewer's own first, then live ones. */
   current: ChallengeCard[] = [];
+  /** The challenge being joined right now, by id. */
+  joining: string|null = null;
   /** Over, newest first. */
   past: Challenge[] = [];
   allChallenges: Challenge[] = [];  // Store all challenges
@@ -92,6 +99,7 @@ export class ChallengesPage implements OnInit, OnDestroy {
       private readonly backblastService: BackblastService,
       private readonly paxService: PaxService,
       private readonly currentPaxService: CurrentPaxService,
+      private readonly toastController: ToastController,
   ) {}
 
   ngOnInit() {
@@ -316,6 +324,62 @@ export class ChallengesPage implements OnInit, OnDestroy {
         card.participants.some(p => p.userId === me);
   }
 
+  /**
+   * A challenge he could join from here: it takes joining, and he hasn't.
+   * Held back until its board is known, so the button doesn't flash on a
+   * challenge he's already in.
+   */
+  canJoin(card: ChallengeCard): boolean {
+    return card.challenge.requireJoining !== false && !card.loading &&
+        !card.mine;
+  }
+
+  /** Join straight from the list; signing in first if he has to. */
+  async joinChallenge(card: ChallengeCard) {
+    const id = card.challenge.id;
+    if (!id || this.joining) return;
+    if (!this.authService.isIn(this.user)) {
+      // remembered so the join goes through once he's signed in
+      localStorage.setItem(PENDING_JOIN_KEY, id);
+      await this.openLoginModal(this.user ? 'verify' : 'pick');
+      return;
+    }
+
+    this.joining = id;
+    try {
+      const userId = this.user.email || this.user.uid;
+      if (!userId) throw new Error('User ID not available');
+      const pax = await this.paxService.getPaxByEmail(userId);
+      await this.challengesService.joinChallenge(id, userId, pax?.name);
+      localStorage.removeItem(PENDING_JOIN_KEY);
+      await this.showToast(`You're in ${card.challenge.name}.`, 'success');
+      // The card moves up on its own through the participants subscription
+    } catch (error: any) {
+      console.error('Error joining challenge:', error);
+      await this.showToast(
+          error.message || 'Failed to join challenge. Please try again.',
+          'danger');
+    } finally {
+      this.joining = null;
+    }
+  }
+
+  /** He tapped Join signed out and has now signed in: finish the job. */
+  private finishPendingJoin() {
+    const id = localStorage.getItem(PENDING_JOIN_KEY);
+    if (!id || !this.authService.isIn(this.user)) return;
+    const card = this.current.find(each => each.challenge.id === id);
+    if (!card || card.loading) return;
+    localStorage.removeItem(PENDING_JOIN_KEY);
+    if (this.canJoin(card)) this.joinChallenge(card);
+  }
+
+  private async showToast(message: string, color: string) {
+    const toast =
+        await this.toastController.create({message, duration: 3000, color});
+    await toast.present();
+  }
+
   /** Post a check-in for the signed-in PAX, straight from the list. */
   async openLogModal(card: ChallengeCard) {
     if (!this.user || !this.canLogProgress(card)) return;
@@ -371,18 +435,28 @@ export class ChallengesPage implements OnInit, OnDestroy {
         mineBelow: old?.mineBelow ?? false,
         participants: old?.participants ?? [],
         logs: old?.logs ?? [],
+        mine: old?.mine ?? false,
       };
       return card;
     });
-    // What's running comes before what hasn't started; the sort is stable
-    const order = (card: ChallengeCard) =>
-        card.timeline.state === 'active' ? 0 : 1;
-    this.current = cards.sort((a, b) => order(a) - order(b));
+    this.current = cards;
+    this.sortCurrent();
     this.liveCount = cards.filter(c => c.timeline.state === 'active').length;
     this.upcomingCount = cards.length - this.liveCount;
 
     this.loadParticipantCounts(this.past);
     this.watchBoards();
+  }
+
+  /**
+   * The viewer's own challenges come first, then the ones he could join;
+   * within each, what's running comes before what hasn't started. The sort
+   * is stable, so the rest of the order holds.
+   */
+  private sortCurrent() {
+    const order = (card: ChallengeCard) =>
+        (card.mine ? 0 : 2) + (card.timeline.state === 'active' ? 0 : 1);
+    this.current = [...this.current].sort((a, b) => order(a) - order(b));
   }
 
   /** Follow each current challenge's PAX and check-ins, and rank them. */
@@ -458,10 +532,14 @@ export class ChallengesPage implements OnInit, OnDestroy {
       card.rows = card.mineBelow ?
           [...rows.slice(0, BOARD_PREVIEW - 1), rows[mine]] :
           rows.slice(0, BOARD_PREVIEW);
+      const wasMine = card.mine;
+      card.mine = mine >= 0 || participants.some(p => this.isMe(p));
+      if (card.mine !== wasMine) this.sortCurrent();
     } catch (error) {
       console.error('Error building challenge board:', error);
     } finally {
       card.loading = false;
+      this.finishPendingJoin();
     }
   }
 
