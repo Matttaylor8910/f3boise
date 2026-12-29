@@ -1812,13 +1812,14 @@ export class MapPage implements OnInit, OnDestroy {
         n > 0 ? ` and its ${n} workout event${n !== 1 ? 's' : ''}` : '';
 
     const alert = await this.alertController.create({
-      header: 'Delete AO?',
-      message: `This will deactivate "${ao.name}"${
-          eventLine}. This cannot be undone.`,
+      header: 'Archive AO?',
+      message: `This takes "${ao.name}"${
+          eventLine} off the map and the schedule. Past backblasts and ` +
+          `attendance are kept.`,
       buttons: [
         {text: 'Cancel', role: 'cancel'},
         {
-          text: 'Delete',
+          text: 'Archive AO',
           role: 'destructive',
           cssClass: 'alert-button-destructive',
           handler: () => {
@@ -1892,14 +1893,14 @@ export class MapPage implements OnInit, OnDestroy {
       this.rebuildDerivedFromRaw(true);
 
       const toast = await this.toastController.create({
-        message: `${ao.name} removed.`,
+        message: `${ao.name} archived.`,
         duration: 3000,
         color: 'dark',
         position: 'bottom',
       });
       await toast.present();
     } catch (e: any) {
-      this.treeActionError = e.message ?? 'Failed to delete AO';
+      this.treeActionError = e.message ?? 'Failed to archive AO';
     }
   }
 
@@ -2672,8 +2673,8 @@ export class MapPage implements OnInit, OnDestroy {
     }
     if (this.detailDeleteAo) {
       actions.push({
-        label: 'Delete AO',
-        icon: 'trash-outline',
+        label: 'Archive AO',
+        icon: 'archive-outline',
         onClick: () => {
           void this.confirmDeleteAo();
         },
@@ -3154,15 +3155,14 @@ export class MapPage implements OnInit, OnDestroy {
         'no scheduled events';
 
     const alert = await this.alertController.create({
-      header: 'Delete AO?',
-      message:
-          `This will permanently deactivate the AO org, its location, and ${
-              eventLine}. ` +
-          `This cannot be undone.`,
+      header: 'Archive AO?',
+      message: `This takes the AO, its location, and ${
+          eventLine} off the map and the schedule. ` +
+          `Past backblasts and attendance are kept.`,
       buttons: [
         {text: 'Cancel', role: 'cancel'},
         {
-          text: 'Delete AO',
+          text: 'Archive AO',
           role: 'destructive',
           cssClass: 'alert-button-destructive',
           handler: () => {
@@ -3246,14 +3246,14 @@ export class MapPage implements OnInit, OnDestroy {
       this.rebuildDerivedFromRaw(true);
 
       const toast = await this.toastController.create({
-        message: `${ao.name} has been removed.`,
+        message: `${ao.name} has been archived.`,
         duration: 3000,
         color: 'dark',
         position: 'bottom',
       });
       await toast.present();
     } catch (e: any) {
-      this.aoSaveError = e.message ?? 'Failed to remove AO';
+      this.aoSaveError = e.message ?? 'Failed to archive AO';
     } finally {
       this.isDeletingAo = false;
     }
