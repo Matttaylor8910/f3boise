@@ -1,0 +1,93 @@
+// The Tabata timer wears the EMOM timer's styles; this is only what differs.
+
+.splits {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+// Three settings stacked: the name on the left, its stepper on the right
+.dials {
+  gap: 12px;
+}
+
+.dial-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .stepper {
+    flex: 1;
+    max-width: 340px;
+    margin-left: auto;
+  }
+
+  .step {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    font-size: 26px;
+  }
+
+  .minutes {
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+
+    .n {
+      font-size: 48px;
+    }
+
+    .unit {
+      font-size: 14px;
+    }
+  }
+}
+
+.dial-name {
+  flex: none;
+  width: 64px;
+  font: 600 20px var(--font-cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+// Work or rest is the thing to read at a glance, after the number
+.dial .dial-label.seg {
+  font-size: 11px;
+  font-weight: 700;
+  fill: var(--accent-text);
+}
+
+// Resting runs green: the ring, the word and the wash as it starts
+.rest {
+  .dial .fill {
+    stroke: var(--green);
+  }
+
+  .dial .dial-label.seg {
+    fill: var(--green);
+  }
+
+  .flash {
+    background: var(--green);
+  }
+}
+
+@media (max-width: 380px) {
+  .splits {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+
+    button {
+      font-size: 14px;
+    }
+  }
+
+  .dial-name {
+    width: 54px;
+    font-size: 17px;
+  }
+
+  .dial-row .minutes .n {
+    font-size: 40px;
+  }
+}

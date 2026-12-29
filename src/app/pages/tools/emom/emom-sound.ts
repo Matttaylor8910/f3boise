@@ -33,6 +33,11 @@ export class EmomSound {
     this.tone(1320, 0, 0.6);
   }
 
+  /** A lower one, for a timer with rests: ease off. */
+  rest() {
+    this.tone(587, 0, 0.6);
+  }
+
   /** The last minute is done. */
   finish() {
     this.tone(1320, 0, 0.22);
