@@ -21,8 +21,14 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  min-height: 100%;
+  // exactly the sheet's height, so a tall one scrolls inside it and the
+  // buttons keep their margin instead of running off the bottom edge
+  height: 100%;
   padding: 26px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+
+  > * {
+    flex-shrink: 0;
+  }
   overflow-x: hidden;
   overflow-y: auto;
 }
