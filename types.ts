@@ -135,6 +135,9 @@ export interface Challenge {
   };  // Optional goals for each metric
   // Self-reported metrics (reps, miles, days done...) that PAX log by hand
   customMetrics?: ChallengeCustomMetric[];
+  // false keeps the EMOM timer suggestion off the challenge's page. It only
+  // ever shows on a challenge with customMetrics (default: true)
+  emomTip?: boolean;
 }
 
 // 'total' adds up the amounts logged (reps, miles); 'days' counts the days

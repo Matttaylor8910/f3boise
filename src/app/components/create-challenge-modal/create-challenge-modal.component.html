@@ -232,6 +232,20 @@
       </ion-button>
     </div>
 
+    <!-- Only worth asking when PAX log something by hand -->
+    <div class="privacy-section" *ngIf="customMetrics.length > 0">
+      <ion-item>
+        <ion-label>
+          <h3>Suggest the EMOM timer</h3>
+          <p>Puts a link to the timer on the challenge page. Turn it off when there's nothing to do on the clock, like counting FNGs.</p>
+        </ion-label>
+        <ion-toggle
+          [(ngModel)]="emomTip"
+          [disabled]="isLoading">
+        </ion-toggle>
+      </ion-item>
+    </div>
+
     <div class="sort-section" *ngIf="availableSortOptions.length > 1">
       <h3>Sort leaderboard by</h3>
       <p class="section-description">Choose which metric to use for sorting the leaderboard:</p>

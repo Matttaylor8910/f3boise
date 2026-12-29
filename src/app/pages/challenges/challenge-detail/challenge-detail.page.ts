@@ -870,6 +870,15 @@ export class ChallengeDetailPage implements OnInit, OnDestroy {
     return (this.challenge?.customMetrics?.length ?? 0) > 0;
   }
 
+  /**
+   * A nudge toward the EMOM timer, for the PAX who can check in. Never on a
+   * challenge that only counts what backblasts already know, and its creator
+   * can turn it off.
+   */
+  get showEmomTip(): boolean {
+    return this.canLogProgress() && this.challenge?.emomTip !== false;
+  }
+
   /** Whether the signed-in PAX can check in for himself right now. */
   canLogProgress(): boolean {
     if (!this.user || !this.challenge || !this.hasCustomMetrics()) return false;

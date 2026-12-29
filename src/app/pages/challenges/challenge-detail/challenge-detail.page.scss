@@ -932,3 +932,50 @@
     height: 40px;
   }
 }
+
+// The way to the EMOM timer, on a challenge with something to log
+.emom-tip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.35;
+  text-decoration: none;
+
+  span {
+    flex: 1;
+    min-width: 0;
+  }
+
+  strong {
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  &:hover {
+    border-color: var(--line-hover);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+.emom-tip-icon {
+  flex: none;
+  font-size: 22px;
+  color: var(--accent-text);
+}
+
+.emom-tip-go {
+  flex: none;
+  font-size: 16px;
+  color: var(--dim);
+}

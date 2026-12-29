@@ -124,6 +124,14 @@ export class SidebarComponent implements OnInit, OnDestroy {
       matches: ['/challenges'],
       isActive: false,
     },
+    {
+      label: 'Tools',
+      route: '/tools',
+      icon: 'stopwatch-outline',
+      activeIcon: 'stopwatch',
+      matches: ['/tools'],
+      isActive: false,
+    },
   ];
 
   /** The fun stuff and the public site, grouped and collapsible. */

@@ -141,6 +141,12 @@ const routes: Routes = [
         import('./pages/exicon/exicon.module').then(m => m.ExiconPageModule)
   },
   {
+    // things to pull out at a beatdown: the EMOM timer, for a start
+    path: 'tools',
+    loadChildren: () =>
+        import('./pages/tools/tools.module').then(m => m.ToolsPageModule)
+  },
+  {
     path: 'admin',
     loadChildren: () =>
         import('./pages/admin/admin.module').then(m => m.AdminPageModule),

@@ -64,6 +64,13 @@
       </div>
     </header>
 
+    <!-- Reps on the clock: the timer is a tap away -->
+    <a class="emom-tip" *ngIf="showEmomTip" routerLink="/tools/emom" [queryParams]="{challenge: challenge.id}">
+      <ion-icon class="emom-tip-icon" name="stopwatch-outline" aria-hidden="true"></ion-icon>
+      <span><strong>Doing it on the clock?</strong> Open the EMOM timer</span>
+      <ion-icon class="emom-tip-go" name="chevron-forward" aria-hidden="true"></ion-icon>
+    </a>
+
     <!-- His own run at it, ahead of the whole board -->
     <app-my-progress *ngIf="pace" [pace]="pace"></app-my-progress>
     <div class="panel mine-skeleton" *ngIf="minePending" role="status" aria-label="Loading your progress">

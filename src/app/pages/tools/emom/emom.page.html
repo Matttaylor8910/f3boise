@@ -1,0 +1,190 @@
+<!-- The timer gets the whole screen once it starts -->
+<ion-header class="wide-hide" *ngIf="phase === 'setup'">
+  <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button [defaultHref]="backLink"></ion-back-button>
+    </ion-buttons>
+    <ion-title>EMOM Timer</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <!-- Set it up -->
+  <div class="page setup" *ngIf="phase === 'setup'">
+    <header class="page-head">
+      <div>
+        <a class="crumb" [routerLink]="backLink">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>{{ challengeId ? 'Back to the challenge' : 'All tools' }}
+        </a>
+        <h1>EMOM Timer</h1>
+        <p class="sub">Every minute on the minute. Three beeps count you into each one.</p>
+      </div>
+    </header>
+
+    <section class="panel card" aria-label="Timer setup">
+      <div class="field">
+        <span class="eyebrow" id="emom-minutes-label">Total minutes</span>
+        <div class="stepper" role="group" aria-labelledby="emom-minutes-label">
+          <button type="button" class="step" (click)="step(-1)" [disabled]="!canShorten" aria-label="Fewer minutes">
+            <ion-icon name="remove" aria-hidden="true"></ion-icon>
+          </button>
+          <output class="minutes" aria-live="polite">
+            <span class="n">{{ minutes }}</span>
+            <span class="unit">min</span>
+          </output>
+          <button type="button" class="step" (click)="step(1)" [disabled]="!canLengthen" aria-label="More minutes">
+            <ion-icon name="add" aria-hidden="true"></ion-icon>
+          </button>
+        </div>
+        <div class="presets" role="group" aria-label="Common lengths">
+          <button
+            type="button"
+            *ngFor="let preset of presets"
+            [class.on]="minutes === preset"
+            [attr.aria-pressed]="minutes === preset"
+            [attr.aria-label]="preset + ' minutes'"
+            (click)="setMinutes(preset)">{{ preset }}</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="eyebrow" id="emom-every-label">A new round every</span>
+        <div class="every" role="group" aria-labelledby="emom-every-label">
+          <button
+            type="button"
+            *ngFor="let option of everyOptions"
+            [class.on]="every === option"
+            [attr.aria-pressed]="every === option"
+            (click)="setEvery(option)">{{ option }} min</button>
+        </div>
+        <p class="plan">
+          <strong>{{ rounds }}</strong> {{ rounds === 1 ? 'round' : 'rounds' }} of
+          {{ every === 1 ? 'a minute' : every + ' minutes' }}
+        </p>
+      </div>
+
+      <div class="field sound">
+        <button type="button" class="sound-toggle" role="switch" [attr.aria-checked]="soundOn" (click)="toggleSound()">
+          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+          <span class="sound-text">
+            <strong>Countdown beeps</strong>
+            <span>{{ soundOn ? '3, 2, 1 before every round' : 'Off: the screen still counts down' }}</span>
+          </span>
+          <span class="switch" [class.on]="soundOn" aria-hidden="true"><span></span></span>
+        </button>
+        <button type="button" class="btn test" *ngIf="soundOn" (click)="testSound()">
+          <ion-icon name="play" aria-hidden="true"></ion-icon>Play a test beep
+        </button>
+      </div>
+    </section>
+
+    <!-- Start stays in reach however far the setup scrolls -->
+    <div class="start-bar">
+      <button type="button" class="btn primary start" (click)="start()">
+        <ion-icon name="play" aria-hidden="true"></ion-icon>Start {{ minutes }} min
+      </button>
+    </div>
+    <p class="fine">
+      Starts after a 10 second get-ready, and keeps the screen awake while it runs.
+      Can't hear the test? Turn the volume up and take the phone off silent.
+    </p>
+  </div>
+
+  <!-- Running, paused or done -->
+  <div
+    class="stage"
+    *ngIf="phase !== 'setup'"
+    [class.hot]="hot && phase !== 'done'"
+    [class.paused]="paused"
+    [class.ready]="phase === 'ready'"
+    [class.done]="phase === 'done'">
+    <span class="flash" [class.a]="flash % 2 === 1" [class.b]="flash > 0 && flash % 2 === 0" aria-hidden="true"></span>
+
+    <div class="dial">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="46" />
+        <circle
+          #ringFill
+          class="fill"
+          cx="50"
+          cy="50"
+          r="46"
+          transform="rotate(-90 50 50)"
+          [attr.stroke-dasharray]="ring"
+          [attr.stroke-dashoffset]="phase === 'done' ? 0 : null" />
+        <ng-container *ngIf="phase !== 'done'">
+          <text class="dial-label" x="50" y="25">{{ paused ? 'PAUSED' : phase === 'ready' ? 'GET READY' : 'NEXT ' + (every === 1 ? 'MINUTE' : 'ROUND') + ' IN' }}</text>
+          <text class="big" [class.long]="big.length > 2" x="50" y="50" dy="0.35em">{{ big }}</text>
+          <text class="dial-unit" x="50" y="80">{{ big.length > 2 ? 'MIN : SEC' : 'SECONDS' }}</text>
+        </ng-container>
+        <ng-container *ngIf="phase === 'done'">
+          <text class="dial-label" x="50" y="25">THAT'S TIME</text>
+          <text class="big long" x="50" y="50" dy="0.35em">DONE</text>
+          <text class="dial-unit" x="50" y="80">{{ minutes }} MIN</text>
+        </ng-container>
+      </svg>
+      <span class="sr-only" role="timer" aria-live="off">{{ big }} seconds</span>
+    </div>
+
+    <div class="side">
+      <div class="round" aria-live="polite">
+        <ng-container *ngIf="phase === 'ready'">First {{ roundWord | lowercase }} starts on the long beep</ng-container>
+        <ng-container *ngIf="phase === 'run'">
+          {{ roundWord }} <strong>{{ round }}</strong> of {{ rounds }}
+        </ng-container>
+        <ng-container *ngIf="phase === 'done'">
+          <strong>{{ rounds }}</strong> {{ rounds === 1 ? 'round' : 'rounds' }} in the books
+        </ng-container>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">
+          <span class="eyebrow">Total</span>
+          <span class="n">{{ minutes }} <small>min</small></span>
+        </div>
+        <div class="tile featured">
+          <span class="eyebrow accent">Remaining</span>
+          <span class="n">{{ phase === 'done' ? '0:00' : left }}</span>
+        </div>
+      </div>
+      <div class="total-bar" aria-hidden="true">
+        <span #totalFill [style.transform]="phase === 'done' ? 'scaleX(1)' : null"></span>
+      </div>
+
+      <div class="controls" *ngIf="phase !== 'done' && !paused">
+        <button type="button" class="btn big-btn" (click)="pause()">
+          <ion-icon name="pause" aria-hidden="true"></ion-icon>Pause
+        </button>
+        <button
+          type="button"
+          class="btn big-btn icon"
+          role="switch"
+          [attr.aria-checked]="soundOn"
+          aria-label="Countdown beeps"
+          (click)="toggleSound()">
+          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+      <div class="controls" *ngIf="paused">
+        <button type="button" class="btn big-btn" (click)="end()">
+          <ion-icon name="stop" aria-hidden="true"></ion-icon>End
+        </button>
+        <button type="button" class="btn primary big-btn grow" (click)="resume()">
+          <ion-icon name="play" aria-hidden="true"></ion-icon>Resume
+        </button>
+      </div>
+      <div class="controls" *ngIf="phase === 'done'">
+        <button type="button" class="btn big-btn" (click)="end()">
+          <ion-icon name="options-outline" aria-hidden="true"></ion-icon>Change
+        </button>
+        <button type="button" class="btn big-btn grow" [class.primary]="!challengeId" (click)="start()">
+          <ion-icon name="refresh" aria-hidden="true"></ion-icon>Go again
+        </button>
+      </div>
+      <a class="btn primary big-btn check-in" *ngIf="phase === 'done' && challengeId" [routerLink]="backLink">
+        <ion-icon name="add-circle-outline" aria-hidden="true"></ion-icon>Back to the challenge to check in
+      </a>
+    </div>
+  </div>
+</ion-content>

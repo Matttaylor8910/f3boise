@@ -1,0 +1,565 @@
+@use '../../challenges/btn' as *;
+
+.btn {
+  @include btn;
+
+  &.primary {
+    @include btn-primary;
+  }
+}
+
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+
+  ion-icon {
+    font-size: 14px;
+  }
+
+  &:hover {
+    color: var(--text);
+  }
+}
+
+// ----- setup -----
+
+.setup {
+  max-width: 640px;
+}
+
+.card {
+  gap: 0;
+  overflow: visible;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+
+  & + .field {
+    border-top: 1px solid var(--line-soft);
+  }
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.step {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 30px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s, background-color 0.15s;
+
+  &:active:not(:disabled) {
+    transform: scale(0.94);
+    background: var(--surface-3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+}
+
+.minutes {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+
+  .n {
+    font: 700 84px/0.9 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .unit {
+    font: 600 24px var(--font-cond);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}
+
+.presets,
+.every {
+  display: grid;
+  gap: 8px;
+
+  button {
+    height: 48px;
+    border: 1px solid var(--line-2);
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--text-2);
+    font: 600 16px var(--ion-font-family);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    touch-action: manipulation;
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    &.on {
+      border-color: var(--accent-line);
+      background: var(--accent-soft);
+      color: var(--accent-soft-text);
+    }
+  }
+}
+
+.presets {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.every {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.plan {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+
+  strong {
+    color: var(--text);
+  }
+}
+
+
+.sound-toggle {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  > ion-icon {
+    flex: none;
+    font-size: 24px;
+    color: var(--muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+}
+
+.sound-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+
+  strong {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 50px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--line-3);
+  transition: background-color 0.15s;
+
+  span {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s;
+  }
+
+  &.on {
+    background: var(--accent);
+
+    span {
+      transform: translateX(20px);
+    }
+  }
+}
+
+.test {
+  height: 44px;
+}
+
+.start-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: -8px -14px;
+  padding: 8px 14px 12px;
+  background: linear-gradient(to bottom, transparent, var(--bg) 30%);
+  // nothing peeks out between the bar and the bottom of the screen
+  box-shadow: 0 32px 0 var(--bg);
+}
+
+.start {
+  width: 100%;
+  height: 64px;
+  border-radius: 18px;
+  font: 700 24px var(--font-cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+
+  ion-icon {
+    font-size: 22px;
+  }
+}
+
+.fine {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: center;
+}
+
+// ----- the timer -----
+
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(14px, 3vh, 32px);
+  min-height: 100%;
+  padding: calc(clamp(12px, 2.5vh, 32px) + var(--ion-safe-area-top, 0px)) 16px clamp(12px, 2.5vh, 32px);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+// a wash of the accent as each round starts
+.flash {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+
+  &.a {
+    animation: flash-a 0.7s ease-out;
+  }
+
+  &.b {
+    animation: flash-b 0.7s ease-out;
+  }
+}
+
+@keyframes flash-a {
+  from { opacity: 0.4; }
+  to { opacity: 0; }
+}
+
+@keyframes flash-b {
+  from { opacity: 0.4; }
+  to { opacity: 0; }
+}
+
+// The dial takes whatever height the rest leaves, and the circle fits
+// itself inside that
+.dial {
+  position: relative;
+  flex: 1 1 0;
+  width: 100%;
+  min-height: 180px;
+  max-height: 620px;
+
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  circle {
+    fill: none;
+    stroke-width: 5;
+  }
+
+  .track {
+    stroke: var(--surface-3);
+  }
+
+  .fill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+  }
+
+  text {
+    text-anchor: middle;
+    font-family: var(--font-cond);
+  }
+
+  .big {
+    fill: var(--text);
+    font-size: 54px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    &.long {
+      font-size: 34px;
+    }
+  }
+
+  .dial-label,
+  .dial-unit {
+    fill: var(--muted);
+    font-size: 5.4px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+  }
+}
+
+.hot .dial {
+  .big {
+    fill: var(--accent-text);
+  }
+
+  svg {
+    animation: pulse 1s ease-out infinite;
+  }
+}
+
+@keyframes pulse {
+  0% { transform: scale(1.04); }
+  35% { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+
+.paused .dial {
+  .fill {
+    stroke: var(--line-3);
+  }
+
+  .big {
+    fill: var(--muted);
+  }
+
+  svg {
+    animation: none;
+  }
+}
+
+.done .dial {
+  .fill {
+    stroke: var(--green);
+  }
+}
+
+.side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 2vh, 16px);
+  width: 100%;
+  max-width: 560px;
+}
+
+.round {
+  min-height: 1.1em;
+  font: 600 clamp(22px, 3.6vh, 32px)/1.1 var(--font-cond);
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--muted);
+
+  strong {
+    color: var(--text);
+  }
+}
+
+.ready .round {
+  font-size: clamp(17px, 2.6vh, 22px);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+
+  .n {
+    font: 700 clamp(34px, 5.6vh, 48px)/1 var(--font-cond);
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+
+    small {
+      font-size: 0.5em;
+      font-weight: 600;
+      color: var(--muted);
+    }
+  }
+
+  &.featured {
+    border-color: var(--accent-line);
+    background: var(--surface-featured);
+  }
+}
+
+.total-bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+}
+
+.done .total-bar span {
+  background: var(--green);
+}
+
+.controls {
+  display: flex;
+  gap: 10px;
+}
+
+.big-btn {
+  flex: 1;
+  height: 64px;
+  border-radius: 18px;
+  font: 700 22px var(--font-cond);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  touch-action: manipulation;
+
+  ion-icon {
+    font-size: 22px;
+  }
+
+  &.icon {
+    flex: none;
+    width: 64px;
+    padding: 0;
+
+    ion-icon {
+      font-size: 26px;
+    }
+  }
+
+  &.grow {
+    flex: 2;
+  }
+
+  &.check-in {
+    flex: none;
+    font-size: 19px;
+    white-space: normal;
+  }
+}
+
+// A phone on its side: the dial takes the height, the rest sits beside it
+@media (orientation: landscape) and (max-height: 600px) {
+  .stage {
+    flex-direction: row;
+    gap: 24px;
+    padding: 10px 20px;
+  }
+
+  .dial {
+    align-self: stretch;
+    min-height: 150px;
+  }
+
+  .side {
+    flex: 1;
+    gap: 10px;
+    max-width: 420px;
+  }
+
+  .big-btn {
+    height: 54px;
+  }
+}
+
+@media (max-width: 380px) {
+  .presets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .minutes .n {
+    font-size: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hot .dial svg,
+  .flash.a,
+  .flash.b {
+    animation: none;
+  }
+}

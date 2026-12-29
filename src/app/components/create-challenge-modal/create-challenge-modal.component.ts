@@ -20,6 +20,8 @@ export class CreateChallengeModalComponent implements OnInit {
   endDate = '';
   isPrivate = false;
   requireJoining = true;
+  /** Point PAX at the EMOM timer; only asked when there's something to log. */
+  emomTip = true;
   metrics = {
     bds: false,
     uniqueAos: false,
@@ -70,6 +72,7 @@ export class CreateChallengeModalComponent implements OnInit {
       this.requireJoining = this.challengeToEdit.requireJoining !== undefined ?
           this.challengeToEdit.requireJoining :
           true;
+      this.emomTip = this.challengeToEdit.emomTip !== false;
       this.metrics = {...this.challengeToEdit.metrics};
       this.sortBy = this.challengeToEdit.sortBy;
       this.goals = {...(this.challengeToEdit.goals || {})};
@@ -207,6 +210,7 @@ export class CreateChallengeModalComponent implements OnInit {
           sortBy: this.sortBy,
           goals: this.getGoalsForChallenge(),
           customMetrics: this.getCustomMetricsForChallenge(),
+          emomTip: this.emomTip,
         };
 
         await this.challengesService.updateChallenge(
@@ -227,6 +231,7 @@ export class CreateChallengeModalComponent implements OnInit {
           createdBy: this.createdBy,
           goals: this.getGoalsForChallenge(),
           customMetrics: this.getCustomMetricsForChallenge(),
+          emomTip: this.emomTip,
         };
 
         await this.challengesService.createChallenge(challenge);
