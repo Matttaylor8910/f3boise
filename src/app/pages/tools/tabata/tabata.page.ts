@@ -1,6 +1,6 @@
 import {ChangeDetectorRef, Component, ElementRef, NgZone, OnDestroy, OnInit, ViewChild} from '@angular/core';
 
-import {EmomSound} from '../emom/emom-sound';
+import {Cue, EmomSound} from '../emom/emom-sound';
 
 type Phase = 'setup'|'ready'|'run'|'done';
 type Field = 'work'|'rest'|'rounds';
@@ -54,6 +54,8 @@ export class TabataPage implements OnInit, OnDestroy {
   rest = 10;
   rounds = 8;
   soundOn = true;
+  /** The phone is holding the beeps until the screen is tapped. */
+  soundBlocked = false;
 
   phase: Phase = 'setup';
   paused = false;
@@ -79,11 +81,19 @@ export class TabataPage implements OnInit, OnDestroy {
   private pausedAt = 0;
   private frame = 0;
   private lastSecond = NaN;
+  /** The second whose beep (if it has one) is already booked. */
+  private plannedSecond = NaN;
   private wakeLock?: {release: () => Promise<void>};
   private readonly onVisible = () => {
     if (document.visibilityState === 'visible' && this.ticking) {
       this.keepAwake();
+      // the phone takes the sound away while the app is left
+      this.sound.wake();
     }
+  };
+  /** A tap anywhere hands back sound the phone was holding. */
+  private readonly onTap = () => {
+    if (this.sound.blocked) this.sound.unlock();
   };
 
   constructor(
@@ -102,12 +112,18 @@ export class TabataPage implements OnInit, OnDestroy {
       // a first visit, or storage is off: the defaults stand
     }
     document.addEventListener('visibilitychange', this.onVisible);
+    document.addEventListener('pointerdown', this.onTap, true);
+    this.sound.onBlocked = () => this.zone.run(() => {
+      this.soundBlocked = this.sound.blocked;
+      this.changes.detectChanges();
+    });
   }
 
   ngOnDestroy() {
     this.stopTicking();
     this.sound.close();
     document.removeEventListener('visibilitychange', this.onVisible);
+    document.removeEventListener('pointerdown', this.onTap, true);
   }
 
   /** Leaving the page mid-timer holds it rather than beeping from nowhere. */
@@ -146,7 +162,13 @@ export class TabataPage implements OnInit, OnDestroy {
 
   toggleSound() {
     this.soundOn = !this.soundOn;
-    if (this.soundOn) this.sound.unlock();
+    if (this.soundOn) {
+      this.sound.unlock();
+    } else {
+      this.sound.cancel();
+    }
+    // whatever the next second holds is worked out again
+    this.plannedSecond = NaN;
     this.save();
   }
 
@@ -199,6 +221,7 @@ export class TabataPage implements OnInit, OnDestroy {
     this.phase = 'ready';
     this.zeroAt = Date.now() + LEAD_MS;
     this.lastSecond = NaN;
+    this.plannedSecond = NaN;
     this.render(-LEAD_MS);
     this.startTicking();
   }
@@ -207,6 +230,7 @@ export class TabataPage implements OnInit, OnDestroy {
     if (!this.ticking) return;
     this.pausedAt = Date.now() - this.zeroAt;
     this.paused = true;
+    this.sound.cancel();
     this.stopTicking();
   }
 
@@ -216,11 +240,13 @@ export class TabataPage implements OnInit, OnDestroy {
     this.zeroAt = Date.now() - this.pausedAt;
     this.paused = false;
     this.lastSecond = Math.floor(this.pausedAt / 1000);
+    this.plannedSecond = NaN;
     this.startTicking();
   }
 
   /** Back to the setup screen. */
   end() {
+    this.sound.cancel();
     this.stopTicking();
     this.paused = false;
     this.phase = 'setup';
@@ -228,6 +254,7 @@ export class TabataPage implements OnInit, OnDestroy {
 
   private startTicking() {
     this.keepAwake();
+    this.sound.hold(true);
     this.zone.runOutsideAngular(() => {
       const tick = () => {
         this.frame = requestAnimationFrame(tick);
@@ -239,6 +266,7 @@ export class TabataPage implements OnInit, OnDestroy {
 
   private stopTicking() {
     cancelAnimationFrame(this.frame);
+    this.sound.hold(false);
     this.wakeLock?.release().catch(() => {});
     this.wakeLock = undefined;
   }
@@ -287,16 +315,14 @@ export class TabataPage implements OnInit, OnDestroy {
       return;
     }
     this.drawProgress(t);
+    this.plan(t);
     const second = Math.floor(t / 1000);
     if (second === this.lastSecond) return;
-    // only a second that just turned over makes a sound: after the phone
-    // was away, the ones it missed stay missed
-    const fresh = second === this.lastSecond + 1 || isNaN(this.lastSecond);
     this.lastSecond = second;
     const now = this.at(second * 1000);
     // work and rest are whole seconds, so every change lands on one
     const changes = second >= 0 && now.toNext === now.span;
-    if (fresh && t - second * 1000 < 400) this.cue(now, changes);
+    if (changes) navigator.vibrate?.(now.resting ? [120, 80, 120] : 250);
     this.zone.run(() => {
       if (changes) this.flash++;
       this.render(t);
@@ -304,14 +330,28 @@ export class TabataPage implements OnInit, OnDestroy {
     });
   }
 
-  /** The beep for the second that just began, if it has one. */
-  private cue(now: {resting: boolean; toNext: number}, changes: boolean) {
-    if (changes) {
-      if (this.soundOn) now.resting ? this.sound.rest() : this.sound.go();
-      navigator.vibrate?.(now.resting ? [120, 80, 120] : 250);
-      return;
+  /**
+   * Book the beep for the second after this one, on the audio clock. Booked
+   * a second ahead it lands on time however late the next frame is.
+   */
+  private plan(t: number) {
+    const next = Math.floor(t / 1000) + 1;
+    if (next === this.plannedSecond) return;
+    this.plannedSecond = next;
+    if (!this.soundOn) return;
+    const cue = this.cueFor(next * 1000);
+    if (cue) this.sound.cue(cue, next * 1000 - t);
+  }
+
+  /** The beep that belongs at `ms` from the first round, if any. */
+  private cueFor(ms: number): Cue|undefined {
+    if (ms >= this.totalMs) return 'finish';
+    const then = this.at(ms);
+    // work and rest are whole seconds, so every change lands on one
+    if (ms >= 0 && then.toNext === then.span) {
+      return then.resting ? 'rest' : 'go';
     }
-    if (now.toNext <= 3000 && this.soundOn) this.sound.tick();
+    return then.toNext <= 3000 ? 'tick' : undefined;
   }
 
   private render(t: number) {
@@ -342,7 +382,9 @@ export class TabataPage implements OnInit, OnDestroy {
     this.phase = 'done';
     this.paused = false;
     this.resting = false;
-    if (this.soundOn) this.sound.finish();
+    // already booked, unless the phone was away as the last second began
+    const booked = this.plannedSecond * 1000 >= this.totalMs;
+    if (this.soundOn && !booked) this.sound.finish();
     navigator.vibrate?.([200, 100, 200, 100, 600]);
     this.changes.detectChanges();
   }

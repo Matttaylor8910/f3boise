@@ -317,6 +317,34 @@ ion-footer {
   to { opacity: 0; }
 }
 
+.sound-back {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  min-height: 52px;
+  padding: 10px 14px;
+  border: 1px solid var(--gold-line);
+  border-radius: 14px;
+  background: var(--gold-soft);
+  color: var(--gold);
+  font: 500 14px/1.35 var(--ion-font-family);
+  text-align: left;
+  cursor: pointer;
+
+  ion-icon {
+    flex: none;
+    font-size: 22px;
+  }
+
+  strong {
+    font-weight: 700;
+  }
+}
+
 // The dial takes whatever height the rest leaves, and the circle fits
 // itself inside that
 .dial {
@@ -532,6 +560,16 @@ ion-footer {
     flex-direction: row;
     gap: 24px;
     padding: 10px 20px;
+  }
+
+  // beside the dial there's no row for it: it floats over the top
+  .sound-back {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    z-index: 2;
+    width: auto;
+    transform: translateX(-50%);
   }
 
   .dial {
