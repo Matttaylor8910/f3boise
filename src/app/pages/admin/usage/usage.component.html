@@ -37,8 +37,8 @@
                 [class.picked]="livePick?.key === person.key"
                 [attr.aria-label]="person.display + ', on ' + tile.name"
                 [attr.aria-pressed]="livePick?.key === person.key"
-                (mouseenter)="livePick = person"
-                (focus)="livePick = person"
+                (mouseenter)="pointLive(person)"
+                (focus)="pointLive(person)"
                 (click)="pickLive(person); $event.stopPropagation()">
                 <app-pax-avatar *ngIf="person.name" [name]="person.name" [size]="40"></app-pax-avatar>
                 <span class="anon" *ngIf="!person.name"><ion-icon [name]="person.icon" aria-hidden="true"></ion-icon></span>
@@ -159,7 +159,7 @@
                 class="col"
                 *ngFor="let col of columns; let i = index; trackBy: trackByDay"
                 [class.active]="hover === i"
-                (mouseenter)="hover = i"
+                (mouseenter)="point(i)"
                 (click)="toggle(i)">
                 <i [style.height.%]="col.height"></i>
               </div>

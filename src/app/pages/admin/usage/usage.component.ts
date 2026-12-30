@@ -468,8 +468,26 @@ export class UsageComponent implements OnInit, OnDestroy {
     ].slice(0, FEED_LIMIT);
   }
 
+  /** The mouse is over an avatar, or the keyboard is on it. */
+  pointLive(person: LivePerson) {
+    if (this.livePick?.key !== person.key) this.pointedAt = Date.now();
+    this.livePick = person;
+  }
+
+  /**
+   * A click on the avatar being read puts it away. A tap on a phone points
+   * and clicks in one go, and that click must not undo the pointing.
+   */
   pickLive(person: LivePerson) {
-    this.livePick = this.livePick?.key === person.key ? undefined : person;
+    const shown = this.livePick?.key === person.key && !this.justPointed;
+    this.livePick = shown ? undefined : person;
+  }
+
+  /** When the mouse last landed on something new, to tell a tap's own click. */
+  private pointedAt = 0;
+
+  private get justPointed(): boolean {
+    return Date.now() - this.pointedAt < 500;
   }
 
   /** "Just now", "40 sec ago", "3 min ago": for the things on the live view. */
@@ -761,8 +779,13 @@ export class UsageComponent implements OnInit, OnDestroy {
     event.preventDefault();
   }
 
+  point(index: number) {
+    if (this.hover !== index) this.pointedAt = Date.now();
+    this.hover = index;
+  }
+
   toggle(index: number) {
-    this.hover = this.hover === index ? null : index;
+    this.hover = this.hover === index && !this.justPointed ? null : index;
   }
 
   get tipLeft(): number {
