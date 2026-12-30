@@ -80,8 +80,6 @@ export class LadderPage implements OnInit, OnDestroy {
   /** "38:45" */
   total = '';
   totalReps = 0;
-  /** What the same ladder takes at a flat minute a round. */
-  flatMinutes = 0;
 
   phase: Phase = 'setup';
   paused = false;
@@ -194,7 +192,6 @@ export class LadderPage implements OnInit, OnDestroy {
     this.totalMs = at;
     this.total = clock(at);
     this.totalReps = done;
-    this.flatMinutes = rounds.length;
   }
 
   toggleSound() {
