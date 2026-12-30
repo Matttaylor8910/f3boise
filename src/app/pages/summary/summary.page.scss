@@ -373,6 +373,23 @@
     outline: 2px solid var(--gold);
     outline-offset: 2px;
   }
+
+  // a link to a backblast: the same row without the milestone's gold
+  &.plain {
+    text-decoration: none;
+
+    > ion-icon {
+      color: var(--dim);
+    }
+
+    &:hover {
+      border-color: var(--line-hover);
+    }
+
+    &:focus-visible {
+      outline-color: var(--accent);
+    }
+  }
 }
 
 .item-n {

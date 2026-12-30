@@ -280,12 +280,11 @@
             type="button"
             class="item item-tap"
             *ngFor="let name of group.pax"
-            [disabled]="scoped"
             (click)="openMilestone(name, group.milestone)">
             <span class="item-n">{{ group.milestone | number }}</span>
             <app-pax-avatar [name]="name" [size]="32"></app-pax-avatar>
             <span class="item-text">{{ utilService.normalizeName(name) }} hit {{ group.milestone | number }} beatdowns</span>
-            <ion-icon name="chevron-forward" aria-hidden="true" *ngIf="!scoped"></ion-icon>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
           </button>
         </ng-container>
       </div>
@@ -299,14 +298,22 @@
     </div>
     <div class="group-body">
       <div class="items">
-        <div class="item" *ngFor="let vq of s.vqs">
-          <div class="faces tight">
-            <ng-container *ngTemplateOutlet="faces; context: {names: [vq.name]}"></ng-container>
+        <!-- one row a VQ, each opening the backblast of that beatdown -->
+        <ng-container *ngFor="let vq of s.vqs">
+          <a class="item item-tap plain" *ngIf="vq.id" [routerLink]="['/backblasts', vq.id]">
+            <app-pax-avatar [name]="vq.name" [size]="32"></app-pax-avatar>
+            <span class="item-text">
+              {{ utilService.normalizeName(vq.name) }} at {{ utilService.normalizeName(vq.ao) }}
+            </span>
+            <ion-icon name="chevron-forward" aria-hidden="true"></ion-icon>
+          </a>
+          <div class="item" *ngIf="!vq.id">
+            <app-pax-avatar [name]="vq.name" [size]="32"></app-pax-avatar>
+            <span class="item-text">
+              {{ utilService.normalizeName(vq.name) }} at {{ utilService.normalizeName(vq.ao) }}
+            </span>
           </div>
-          <span class="item-text">
-            {{ utilService.normalizeName(vq.name) }} at {{ utilService.normalizeName(vq.ao) }}
-          </span>
-        </div>
+        </ng-container>
       </div>
     </div>
   </div>

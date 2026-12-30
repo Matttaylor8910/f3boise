@@ -4,6 +4,7 @@ import * as moment from 'moment';
 import {ModalController} from '@ionic/angular';
 import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
 import {BackblastService} from 'src/app/services/backblast.service';
+import {Backblast} from 'types';
 import {MilestoneService} from 'src/app/services/milestone.service';
 import {UtilService} from 'src/app/services/util.service';
 
@@ -54,7 +55,7 @@ interface MonthlyStats {
   totalMilestonePax: number;
 
   // VQ tracking
-  vqs: {name: string, ao: string}[];
+  vqs: {name: string, ao: string, id?: string}[];
   totalVQs: number;
 }
 
@@ -72,6 +73,7 @@ interface DateRangeStats {
   vqs:
       {name: string,
        ao: string,
+       id?: string,
        normalizedName: string,
        normalizedAo: string}[];
   totalVQs: number;
@@ -130,17 +132,34 @@ export class SummaryPage implements OnInit {
   }
 
   /**
-   * Narrowed to a region or an AO, where a milestone counts posts there
-   * alone. The celebration sheet is about a PAX's posts everywhere, so it
-   * only opens from the all-of-Boise summary.
+   * Every century a PAX crossed at one of the given backblasts. The count is
+   * his posts everywhere, so a region or an AO lists the milestones that
+   * landed there, and each one matches its celebration sheet.
    */
-  get scoped(): boolean {
-    return !!this.region || !!this.ao;
+  private async milestoneHits(scoped: Backblast[]):
+      Promise<{name: string, milestone: number, date: string}[]> {
+    const key = (bb: Backblast) => bb.id ?? `${bb.date}|${bb.ao}|${bb.title}`;
+    const inScope = new Set(scoped.map(key));
+    const everything = await this.backblastService.getAllData();
+    const oldestFirst =
+        [...everything].sort((a, b) => a.date.localeCompare(b.date));
+    const counts = new Map<string, number>();
+    const hits: {name: string, milestone: number, date: string}[] = [];
+    for (const bb of oldestFirst) {
+      for (const name of bb.pax) {
+        const lower = name.toLowerCase();
+        const total = (counts.get(lower) ?? 0) + 1;
+        counts.set(lower, total);
+        if (total % 100 === 0 && inScope.has(key(bb))) {
+          hits.push({name, milestone: total, date: bb.date});
+        }
+      }
+    }
+    return hits;
   }
 
   /** The celebration sheet for a PAX who crossed a century in this range. */
   async openMilestone(name: string, milestone: number) {
-    if (this.scoped) return;
     const hit = this.milestoneService.findHit(
         name, milestone, await this.backblastService.getAllData());
     if (!hit) return;
@@ -216,6 +235,7 @@ export class SummaryPage implements OnInit {
   async calculateMonthlyStats() {
     const region = this.region;
     const allData = await this.getAllData();
+    const hits = await this.milestoneHits(allData);
     // the region was changed again while this one was loading
     if (region !== this.region) return;
     const monthlyStats = new Map<string, MonthlyStats>();
@@ -246,23 +266,6 @@ export class SummaryPage implements OnInit {
         const newTotal = currentTotal + 1;
         paxTotalBeatdowns.set(name, newTotal);
 
-        // Check if this PAX hit a milestone this month
-        const previousMilestone = Math.floor(currentTotal / 100) * 100;
-        const newMilestone = Math.floor(newTotal / 100) * 100;
-        if (newMilestone > previousMilestone) {
-          const milestoneGroup =
-              monthStats.milestonePax.find(g => g.milestone === newMilestone);
-          if (milestoneGroup) {
-            milestoneGroup.pax.push(name);
-          } else {
-            monthStats.milestonePax.push({
-              milestone: newMilestone,
-              pax: [name],
-              paxNames: this.utilService.normalizeName(name)
-            });
-          }
-        }
-
         if (!uniquePax.has(name)) {
           monthStats.fngs.add(name);
           uniquePax.add(name);
@@ -286,13 +289,28 @@ export class SummaryPage implements OnInit {
             vqedAos.add(backblast.ao);
             paxVQedAos.set(name, vqedAos);
 
-            monthStats.vqs.push({name, ao: backblast.ao});
+            monthStats.vqs.push({name, ao: backblast.ao, id: backblast.id});
             monthStats.totalVQs++;
           }
         }
       }
 
       monthlyStats.set(month, monthStats);
+    }
+
+    // a milestone goes in the month of the beatdown that made it
+    for (const hit of hits) {
+      const monthStats =
+          monthlyStats.get(moment(hit.date).format('MMMM YYYY'));
+      if (!monthStats) continue;
+      const group =
+          monthStats.milestonePax.find(g => g.milestone === hit.milestone);
+      if (group) {
+        group.pax.push(hit.name);
+      } else {
+        monthStats.milestonePax.push(
+            {milestone: hit.milestone, pax: [hit.name], paxNames: ''});
+      }
     }
 
     let lastMonth: MonthlyStats;
@@ -352,6 +370,7 @@ export class SummaryPage implements OnInit {
   async calculateDateRangeStats() {
     const region = this.region;
     const allData = await this.getAllData();
+    const hits = await this.milestoneHits(allData);
     if (region !== this.region) return;
     const startMoment = moment(this.startDate);
     const endMoment = moment(this.endDate);
@@ -440,6 +459,7 @@ export class SummaryPage implements OnInit {
     const vqs:
         {name: string,
          ao: string,
+         id?: string,
          normalizedName: string,
          normalizedAo: string}[] = [];
     const milestones: {milestone: number, pax: string[], paxNames: string}[] =
@@ -462,33 +482,30 @@ export class SummaryPage implements OnInit {
       if (hist.firstQ && hist.firstQ.isSameOrAfter(startMoment) &&
           hist.firstQ.isSameOrBefore(endMoment)) {
         // Find the AO for their first Q
-        const firstQAo = allData
-                             .find(
-                                 bb => moment(bb.date).isSame(hist.firstQ!) &&
-                                     bb.qs.includes(name))
-                             ?.ao ||
-            '';
+        const firstQBb = allData.find(
+            bb => moment(bb.date).isSame(hist.firstQ!) && bb.qs.includes(name));
+        const firstQAo = firstQBb?.ao || '';
         vqs.push({
           name,
           ao: firstQAo,
+          id: firstQBb?.id,
           normalizedName: this.utilService.normalizeName(name),
           normalizedAo: this.utilService.normalizeName(firstQAo)
         });
         totalVQs++;
       }
-      // Milestones: check if they cross a 100s boundary in the range
-      const before = hist.totalPostsBefore;
-      const after = before + hist.totalPostsInRange;
-      for (let m = Math.floor((before + 1) / 100) * 100; m <= after; m += 100) {
-        if (m > before && m <= after) {
-          if (!milestoneMap.has(m)) milestoneMap.set(m, []);
-          milestoneMap.get(m)!.push(name);
-          totalMilestonePax++;
-        }
-      }
       // All PAX and Qs in range
       if (hist.totalPostsInRange > 0) allPax.add(name);
       if (hist.totalQsInRange > 0) qs.add(name);
+    }
+
+    // the centuries crossed at a beatdown inside the range
+    for (const hit of hits) {
+      const date = moment(hit.date);
+      if (date.isBefore(startMoment) || date.isAfter(endMoment)) continue;
+      if (!milestoneMap.has(hit.milestone)) milestoneMap.set(hit.milestone, []);
+      milestoneMap.get(hit.milestone)!.push(hit.name);
+      totalMilestonePax++;
     }
 
     // Build milestone groups
