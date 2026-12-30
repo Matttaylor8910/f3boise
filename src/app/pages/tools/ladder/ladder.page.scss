@@ -1,0 +1,68 @@
+// The ladder wears the EMOM and Tabata timers' styles; this is what differs.
+
+// "Shortest round" needs more room than "Work" did
+.dial-name.wide {
+  width: 96px;
+  line-height: 1.05;
+}
+
+// Every rung, so the Q can see where the time goes before he starts
+.rungs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 7px 0;
+    border-top: 1px solid var(--line-soft);
+    text-align: right;
+  }
+
+  th:first-child {
+    text-align: left;
+  }
+
+  thead th {
+    padding-top: 0;
+    border-top: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  tbody th {
+    font-weight: 700;
+    color: var(--text);
+
+    span {
+      font-weight: 500;
+      color: var(--muted);
+    }
+  }
+
+  td {
+    color: var(--text-2);
+  }
+}
+
+// what comes after this rung, under the round count
+.round .next {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.6em;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+@media (max-width: 380px) {
+  .dial-name.wide {
+    width: 78px;
+    font-size: 16px;
+  }
+
+  .rungs {
+    font-size: 13px;
+  }
+}

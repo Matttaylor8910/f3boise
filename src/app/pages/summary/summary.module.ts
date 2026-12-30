@@ -5,6 +5,7 @@ import {IonicModule} from '@ionic/angular';
 import {ComponentsModule} from 'src/app/components/components.module';
 
 import {SummaryPageRoutingModule} from './summary-routing.module';
+import {SummaryChartComponent} from './summary-chart/summary-chart.component';
 import {SummaryPage} from './summary.page';
 
 @NgModule({
@@ -15,7 +16,7 @@ import {SummaryPage} from './summary.page';
     SummaryPageRoutingModule,
     ComponentsModule,
   ],
-  declarations: [SummaryPage]
+  declarations: [SummaryPage, SummaryChartComponent]
 })
 export class SummaryPageModule {
 }

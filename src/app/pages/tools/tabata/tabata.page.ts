@@ -93,8 +93,12 @@ export class TabataPage implements OnInit, OnDestroy {
   };
   /** A tap anywhere hands back sound the phone was holding. */
   private readonly onTap = () => {
-    if (this.sound.blocked) this.sound.unlock();
+    if (!this.sound.blocked) return;
+    this.restoredAt = Date.now();
+    this.sound.unlock();
   };
+  /** When a tap last got the sound back from the phone. */
+  private restoredAt = 0;
 
   constructor(
       private readonly zone: NgZone,
@@ -161,6 +165,9 @@ export class TabataPage implements OnInit, OnDestroy {
   }
 
   toggleSound() {
+    // the phone had taken the sound: this tap was to get it back, and the
+    // tap itself already has (see onTap)
+    if (this.soundOn && Date.now() - this.restoredAt < 1000) return;
     this.soundOn = !this.soundOn;
     if (this.soundOn) {
       this.sound.unlock();

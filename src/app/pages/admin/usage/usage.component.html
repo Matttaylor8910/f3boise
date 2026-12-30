@@ -1,0 +1,406 @@
+<div class="usage">
+  <!-- who is in the app this minute: its own thing, whatever period is picked -->
+  <section class="panel live">
+    <div class="panel-head">
+      <div class="live-head">
+        <span class="live-n" [class.none]="!liveCount">
+          <i class="pulse" aria-hidden="true"></i>{{ liveCount | number }}
+        </span>
+        <div>
+          <h2>In the app right now</h2>
+          <p>{{ liveCount === 1 ? 'Person' : 'People' }} active in the last 5 minutes, by the page they are on</p>
+        </div>
+      </div>
+      <span class="badge accent" *ngIf="sampling">Sample data</span>
+    </div>
+
+    <div class="live-state" *ngIf="!live && !liveError" role="status">
+      <ion-spinner name="crescent"></ion-spinner>
+    </div>
+    <p class="none" *ngIf="liveError" role="alert">{{ liveError }}</p>
+    <p class="none" *ngIf="live && !liveError && liveCount === 0 && feed.length === 0">Nobody is in the app right now.</p>
+
+    <div class="live-body" *ngIf="live && !liveError && (liveCount > 0 || feed.length > 0)">
+      <div class="live-main">
+        <p class="none flush" *ngIf="liveCount === 0">Nobody is in the app right now.</p>
+        <div class="board" *ngIf="liveCount > 0">
+          <div class="spot" *ngFor="let tile of live; trackBy: trackByKey">
+            <div class="spot-head">
+              <span class="spot-name">{{ tile.name }}</span>
+              <span class="spot-n">{{ tile.people.length }}</span>
+            </div>
+            <div class="spot-people">
+              <button
+                type="button"
+                class="face"
+                *ngFor="let person of tile.people; trackBy: trackByKey"
+                [class.picked]="livePick?.key === person.key"
+                [attr.aria-label]="person.display + ', on ' + tile.name"
+                [attr.aria-pressed]="livePick?.key === person.key"
+                (mouseenter)="livePick = person"
+                (focus)="livePick = person"
+                (click)="pickLive(person); $event.stopPropagation()">
+                <app-pax-avatar *ngIf="person.name" [name]="person.name" [size]="40"></app-pax-avatar>
+                <span class="anon" *ngIf="!person.name"><ion-icon [name]="person.icon" aria-hidden="true"></ion-icon></span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- the avatar being pointed at, spelled out -->
+        <div class="live-read" *ngIf="liveCount > 0" aria-live="polite">
+          <ng-container *ngIf="livePick as p; else liveHint">
+            <strong>{{ p.display }}</strong>
+            <span class="read-part"><ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>{{ p.path }}</span>
+            <span class="read-part" *ngIf="p.action"><ion-icon name="radio-button-on-outline" aria-hidden="true"></ion-icon>Clicked {{ p.action }}</span>
+            <span class="read-part"><ion-icon [name]="p.icon" aria-hidden="true"></ion-icon>{{ p.device }}</span>
+            <span class="read-part quiet">{{ since(p.lastSeen) }}</span>
+          </ng-container>
+          <ng-template #liveHint>Point at someone to see where he is and what he last clicked.</ng-template>
+        </div>
+      </div>
+
+      <div class="feed">
+        <h3>Just now</h3>
+        <p class="feed-none" *ngIf="feed.length === 0">What people do while you watch shows up here.</p>
+        <ol *ngIf="feed.length > 0">
+          <li *ngFor="let event of feed; trackBy: trackById">
+            <app-pax-avatar *ngIf="event.name" [name]="event.name" [size]="24"></app-pax-avatar>
+            <span class="anon sm" *ngIf="!event.name" aria-hidden="true"><ion-icon [name]="event.icon"></ion-icon></span>
+            <span class="feed-text"><strong>{{ event.who }}</strong> {{ event.verb }} {{ event.what }}</span>
+            <span class="feed-when">{{ since(event.at) }}</span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- one row of filters, and everything under it follows -->
+  <div class="filters">
+    <div class="seg" role="group" aria-label="Period">
+      <button
+        type="button"
+        *ngFor="let p of periods"
+        [class.on]="period === p.value"
+        [attr.aria-pressed]="period === p.value"
+        (click)="setPeriod(p.value)">
+        {{ p.label }}
+      </button>
+    </div>
+    <span class="badge accent" *ngIf="data?.sample">Sample data</span>
+    <div class="end">
+      <span class="updated" *ngIf="data && !error">Updated {{ updatedLabel }}</span>
+      <button type="button" class="refresh" [disabled]="loading" (click)="refresh()">
+        <ion-icon name="refresh" aria-hidden="true"></ion-icon>Refresh
+      </button>
+    </div>
+  </div>
+
+  <div class="panel state" *ngIf="loading && !data && !error" role="status">
+    <ion-spinner name="crescent"></ion-spinner>
+    <p>Adding it up&hellip;</p>
+  </div>
+
+  <div class="panel state" *ngIf="error" role="alert">
+    <ion-icon name="warning-outline" aria-hidden="true"></ion-icon>
+    <p>{{ error }}</p>
+  </div>
+
+  <div class="panel state" *ngIf="data && !error && empty">
+    <ion-icon name="pulse-outline" aria-hidden="true"></ion-icon>
+    <p>Nothing recorded yet. Tracking starts once this version is live.</p>
+  </div>
+
+  <div class="body" *ngIf="data && !error && !empty" [class.stale]="loading">
+    <!-- the four numbers: picking one charts it -->
+    <section class="panel">
+      <div class="tiles" role="group" aria-label="Pick what the chart shows">
+        <button
+          type="button"
+          class="tile"
+          *ngFor="let tile of tiles; trackBy: trackByKey"
+          [class.on]="charted === tile.key"
+          [attr.aria-pressed]="charted === tile.key"
+          [disabled]="hourly"
+          (click)="setMetric(tile.key)">
+          <span class="small-label">{{ tile.label }}</span>
+          <span class="n">{{ tile.value }}</span>
+          <span class="delta" *ngIf="!tile.delta"><span class="from">Nothing to compare yet</span></span>
+          <span class="delta" *ngIf="tile.delta">
+            <span class="arrow" [ngClass]="tile.dir" aria-hidden="true"></span>
+            <span class="sr-only" *ngIf="tile.dir !== 'flat'">{{ tile.dir === 'up' ? 'Up' : 'Down' }}</span>
+            <strong>{{ tile.delta }}</strong>
+            <span class="from">{{ tile.from }}</span>
+          </span>
+        </button>
+      </div>
+      <p class="caption">
+        Against {{ beforeWords }}. People counts each PAX once, and each unknown device once.
+        <ng-container *ngIf="hourly">Only page views are kept by the hour.</ng-container>
+      </p>
+
+      <div class="chart">
+        <h3>{{ chartTitle }}</h3>
+        <div class="plot-wrap">
+          <div class="y-axis" aria-hidden="true">
+            <span *ngFor="let tick of ticks" [style.bottom.%]="tick.bottom">{{ tick.label }}</span>
+          </div>
+          <div
+            class="plot"
+            tabindex="0"
+            role="img"
+            [attr.aria-label]="chartTitle + ', ' + rangeWords + '. Use the arrow keys to read each ' + columnWord + '.'"
+            (mouseleave)="hover = null"
+            (blur)="hover = null"
+            (keydown)="onKey($event)">
+            <span class="grid" *ngFor="let tick of ticks" [style.bottom.%]="tick.bottom"></span>
+            <div class="cols">
+              <div
+                class="col"
+                *ngFor="let col of columns; let i = index; trackBy: trackByDay"
+                [class.active]="hover === i"
+                (mouseenter)="hover = i"
+                (click)="toggle(i)">
+                <i [style.height.%]="col.height"></i>
+              </div>
+            </div>
+            <div
+              class="tip"
+              *ngIf="hover !== null && columns[hover] as col"
+              [ngClass]="tipAlign"
+              [style.left.%]="tipLeft"
+              aria-live="polite">
+              <div class="tip-title">{{ col.label }}</div>
+              <dl>
+                <div *ngIf="!hourly" [class.picked]="metric === 'people'"><dt>People</dt><dd>{{ col.people | number }}</dd></div>
+                <div *ngIf="!hourly" [class.picked]="metric === 'sessions'"><dt>Visits</dt><dd>{{ col.sessions | number }}</dd></div>
+                <div [class.picked]="charted === 'views'"><dt>Page views</dt><dd>{{ col.views | number }}</dd></div>
+                <div *ngIf="!hourly" [class.picked]="metric === 'clicks'"><dt>Clicks</dt><dd>{{ col.clicks | number }}</dd></div>
+              </dl>
+            </div>
+          </div>
+        </div>
+        <div class="x-axis" aria-hidden="true">
+          <span *ngFor="let mark of axis" [style.left.%]="mark.left">{{ mark.label }}</span>
+        </div>
+      </div>
+
+      <table class="sr-only">
+        <caption>{{ chartTitle }}, {{ rangeWords }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{ columnWord }}</th>
+            <th scope="col" *ngIf="!hourly">People</th>
+            <th scope="col" *ngIf="!hourly">Visits</th>
+            <th scope="col">Page views</th>
+            <th scope="col" *ngIf="!hourly">Clicks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let col of columns; trackBy: trackByDay">
+            <th scope="row">{{ col.label }}</th>
+            <td *ngIf="!hourly">{{ col.people }}</td>
+            <td *ngIf="!hourly">{{ col.sessions }}</td>
+            <td>{{ col.views }}</td>
+            <td *ngIf="!hourly">{{ col.clicks }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="pair">
+      <!-- what gets used -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>What gets used</h2>
+            <p>Pages by how often they were opened</p>
+          </div>
+        </div>
+        <p class="none" *ngIf="pages.length === 0">No page views {{ inWords }}.</p>
+        <ol class="ranked" *ngIf="pages.length > 0">
+          <li *ngFor="let page of visiblePages; trackBy: trackByKey">
+            <div class="ranked-top">
+              <span class="ranked-name">{{ page.name }}</span>
+              <span class="ranked-n">{{ page.count | number }}</span>
+              <span class="ranked-share">{{ page.share }}</span>
+            </div>
+            <div class="bar" aria-hidden="true"><i [style.width.%]="page.width"></i></div>
+          </li>
+        </ol>
+        <button type="button" class="show-all" *ngIf="pagesHidden > 0" (click)="showAllPages = !showAllPages">
+          {{ showAllPages ? 'Show fewer' : 'Show all ' + pages.length }}
+        </button>
+      </section>
+
+      <!-- and what doesn't -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>What gets ignored</h2>
+            <p *ngIf="untouched > 0">{{ untouched }} {{ untouched === 1 ? 'page' : 'pages' }} nobody opened {{ inWords }}</p>
+            <p *ngIf="untouched === 0">The least opened pages {{ inWords }}</p>
+          </div>
+        </div>
+        <p class="none" *ngIf="ignored.length === 0">Every page got its share of use.</p>
+        <ul class="quiet" *ngIf="ignored.length > 0">
+          <li *ngFor="let page of visibleIgnored; trackBy: trackByKey" [class.zero]="page.count === 0">
+            <span class="quiet-name">{{ page.name }}</span>
+            <span class="quiet-route">{{ page.detail }}</span>
+            <span class="quiet-n">{{ page.count === 0 ? 'Never' : (page.count | number) }}</span>
+          </li>
+        </ul>
+        <button type="button" class="show-all" *ngIf="ignoredHidden > 0" (click)="showAllIgnored = !showAllIgnored">
+          {{ showAllIgnored ? 'Show fewer' : 'Show all ' + ignored.length }}
+        </button>
+      </section>
+    </div>
+
+    <div class="pair">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Most clicked</h2>
+            <p>Buttons and links, and the page they were on</p>
+          </div>
+        </div>
+        <p class="none" *ngIf="clicks.length === 0">No clicks {{ inWords }}.</p>
+        <ol class="ranked" *ngIf="clicks.length > 0">
+          <li *ngFor="let click of visibleClicks; trackBy: trackByKey">
+            <div class="ranked-top">
+              <span class="ranked-name">{{ click.name }} <small *ngIf="click.detail">{{ click.detail }}</small></span>
+              <span class="ranked-n">{{ click.count | number }}</span>
+              <span class="ranked-share">{{ click.share }}</span>
+            </div>
+            <div class="bar" aria-hidden="true"><i [style.width.%]="click.width"></i></div>
+          </li>
+        </ol>
+        <button type="button" class="show-all" *ngIf="clicksHidden > 0" (click)="showAllClicks = !showAllClicks">
+          {{ showAllClicks ? 'Show fewer' : 'Show all ' + clicks.length }}
+        </button>
+      </section>
+
+      <!-- when, and on what: two short panels beside the long list -->
+      <div class="stack">
+        <section class="panel" *ngIf="!hourly">
+          <div class="panel-head">
+            <div>
+              <h2>When</h2>
+              <p>Page views by day and hour, Boise time<ng-container *ngIf="heatPeak">. {{ heatPeak }}</ng-container></p>
+            </div>
+          </div>
+          <div class="heat-wrap">
+            <div class="heat" role="img" aria-label="Page views by day of the week and hour. The table after it has the numbers." (mouseleave)="heatHover = undefined">
+              <div class="heat-row head" aria-hidden="true">
+                <span class="heat-day"></span>
+                <span class="heat-hour" *ngFor="let hour of hours">{{ hourTick(hour) }}</span>
+              </div>
+              <div class="heat-row" *ngFor="let row of heat; let r = index">
+                <span class="heat-day" aria-hidden="true">{{ row.day }}</span>
+                <span
+                  class="cell"
+                  *ngFor="let cell of row.cells"
+                  [ngClass]="'l' + cell.level"
+                  [class.active]="heatHover?.cell === cell"
+                  (mouseenter)="showCell(r, cell)"
+                  (click)="showCell(r, cell)"></span>
+              </div>
+            </div>
+            <div class="heat-foot">
+              <span class="heat-read" aria-live="polite">
+                <ng-container *ngIf="heatHover as h"><strong>{{ h.cell.count | number }}</strong> {{ h.cell.count === 1 ? 'view' : 'views' }}, {{ h.cell.label }}</ng-container>
+                <ng-container *ngIf="!heatHover">Point at an hour to read it</ng-container>
+              </span>
+              <span class="heat-legend" aria-hidden="true">
+                Fewer
+                <i class="cell l0"></i><i class="cell l1"></i><i class="cell l2"></i><i class="cell l3"></i><i class="cell l4"></i>
+                More
+              </span>
+            </div>
+          </div>
+          <table class="sr-only">
+            <caption>Page views by day of the week and hour</caption>
+            <thead>
+              <tr><th scope="col">Day</th><th scope="col" *ngFor="let hour of hours">{{ hourRange(hour) }}</th></tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of heat">
+                <th scope="row">{{ row.day }}</th>
+                <td *ngFor="let cell of row.cells">{{ cell.count }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <section class="panel" *ngIf="breakdowns.length > 0">
+          <div class="panel-head">
+            <div>
+              <h2>Devices</h2>
+              <p>Each device counted once for every day it was used</p>
+            </div>
+          </div>
+          <div class="breakdowns">
+            <div class="breakdown" *ngFor="let b of breakdowns">
+              <h3>{{ b.title }}</h3>
+              <div class="segbar" role="img" [attr.aria-label]="b.title + ': ' + b.summary">
+                <i *ngFor="let part of b.parts" [ngClass]="'s' + part.slot" [style.flex-grow]="part.count"></i>
+              </div>
+              <ul class="parts">
+                <li *ngFor="let part of b.parts">
+                  <i class="sw" [ngClass]="'s' + part.slot" aria-hidden="true"></i>
+                  <span class="part-name">{{ part.name }}</span>
+                  <span class="part-share">{{ part.share }}</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- who -->
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>People</h2>
+          <p>
+            {{ people.length | number }} {{ inWords }}, {{ namedPeople | number }} known by name
+          </p>
+        </div>
+      </div>
+      <p class="none" *ngIf="people.length === 0">Nobody {{ inWords }}.</p>
+      <div class="people" *ngIf="people.length > 0" role="table" aria-label="Who used the app">
+        <div class="person head" role="row">
+          <span role="columnheader">Who</span>
+          <span role="columnheader">Last seen</span>
+          <span class="num" role="columnheader">Days</span>
+          <span class="num" role="columnheader">Views</span>
+          <span role="columnheader">Opens most</span>
+          <span role="columnheader">On</span>
+        </div>
+        <div class="person" role="row" *ngFor="let p of visiblePeople; trackBy: trackByKey">
+          <span class="who" role="cell">
+            <app-pax-avatar *ngIf="p.name" [name]="p.name" [size]="36"></app-pax-avatar>
+            <span class="anon" *ngIf="!p.name" aria-hidden="true"><ion-icon [name]="p.icon"></ion-icon></span>
+            <span class="who-text">
+              <a class="who-name" *ngIf="p.link" [routerLink]="p.link">{{ p.display }}</a>
+              <span class="who-name" *ngIf="!p.link">{{ p.display }}</span>
+              <span class="who-how">{{ p.how }}</span>
+            </span>
+          </span>
+          <span class="seen" role="cell"><span class="cell-label">Last seen</span>{{ p.lastSeenLabel }}</span>
+          <span class="num" role="cell"><span class="cell-label">Days</span>{{ p.daysActive }}</span>
+          <span class="num" role="cell"><span class="cell-label">Views</span>{{ p.views | number }}</span>
+          <span class="fav" role="cell"><span class="cell-label">Opens most</span>{{ p.favorite }}</span>
+          <span class="on" role="cell">
+            <span class="cell-label">On</span>
+            <ion-icon [name]="p.icon" aria-hidden="true"></ion-icon>{{ p.device }}<small *ngIf="p.more">{{ p.more }}</small>
+          </span>
+        </div>
+      </div>
+      <button type="button" class="show-all" *ngIf="peopleHidden > 0" (click)="showAllPeople = !showAllPeople">
+        {{ showAllPeople ? 'Show fewer' : 'Show all ' + people.length }}
+      </button>
+    </section>
+  </div>
+</div>

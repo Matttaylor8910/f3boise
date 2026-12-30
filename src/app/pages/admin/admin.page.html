@@ -28,11 +28,14 @@
           <button type="button" role="tab" *ngIf="canManagePhones" [class.on]="activeTab === 'phones'" [attr.aria-selected]="activeTab === 'phones'" (click)="activeTab = 'phones'">
             Phones
           </button>
+          <button type="button" role="tab" *ngIf="canManagePhones" [class.on]="activeTab === 'usage'" [attr.aria-selected]="activeTab === 'usage'" (click)="activeTab = 'usage'">
+            Usage
+          </button>
         </div>
         <button
           type="button"
           class="btn primary"
-          *ngIf="capabilities.canEditArbitraryRoles || capabilities.assignableAoqRegionIds.size > 0"
+          *ngIf="activeTab !== 'usage' && (capabilities.canEditArbitraryRoles || capabilities.assignableAoqRegionIds.size > 0)"
           (click)="openAddUserModal()">
           <ion-icon name="person-add-outline" aria-hidden="true"></ion-icon>Add user
         </button>
@@ -40,7 +43,7 @@
     </header>
 
     <!-- rolling this year's Beatdown Breakdown out, for admins -->
-    <section class="rollout" *ngIf="capabilities.canEditArbitraryRoles" [class.on]="breakdownIsLive">
+    <section class="rollout" *ngIf="capabilities.canEditArbitraryRoles && activeTab !== 'usage'" [class.on]="breakdownIsLive">
       <div class="rollout-text">
         <h2>{{ breakdownYear }} Beatdown Breakdown</h2>
         <p *ngIf="breakdownIsLive === undefined">Checking&hellip;</p>
@@ -134,6 +137,9 @@
 
     <!-- ── Phones tab ──────────────────────────────────────────────────── -->
     <app-admin-pax-phones *ngIf="activeTab === 'phones' && canManagePhones"></app-admin-pax-phones>
+
+    <!-- ── Usage tab: how the app itself gets used ─────────────────────── -->
+    <app-usage *ngIf="activeTab === 'usage' && canManagePhones"></app-usage>
 
     <!-- ── Org chart tab ───────────────────────────────────────────────── -->
     <ng-container *ngIf="activeTab === 'org-chart'">

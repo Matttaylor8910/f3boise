@@ -547,6 +547,13 @@ ion-footer {
     flex: 2;
   }
 
+  // no beeps right now, muted or taken by the phone: a soft red
+  &.off {
+    border-color: rgba(var(--ion-color-danger-rgb), 0.45);
+    background: rgba(var(--ion-color-danger-rgb), 0.12);
+    color: var(--ion-color-danger);
+  }
+
   &.check-in {
     flex: none;
     font-size: 19px;

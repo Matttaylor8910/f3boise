@@ -1,0 +1,338 @@
+// Four kinds of PAX, four colours. The ones who kept posting are most of
+// every column, so they wear a quiet gray and leave the colour to what
+// changed: back (aqua), new (the accent) and gone (blue, below the line).
+// Checked for colour-blind readers on both surfaces; the legend, the
+// readout and the table say the same thing in words.
+:host {
+  --stay: #b4bcc7;
+  --back: #00b894;
+  --fng: #ff7a3d;
+  --gone: #1e88d2;
+
+  display: contents;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host {
+    --stay: #4b5665;
+    --back: #00a888;
+    --fng: #e76624;
+    --gone: #3d9be0;
+  }
+}
+
+.panel {
+  transition: opacity 0.2s;
+
+  &.stale {
+    opacity: 0.5;
+  }
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 0 20px 16px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.sw {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.stay {
+  background: var(--stay);
+}
+
+.back {
+  background: var(--back);
+}
+
+.fng {
+  background: var(--fng);
+}
+
+.gone {
+  background: var(--gone);
+}
+
+.plot-wrap {
+  display: flex;
+  gap: 8px;
+  height: 280px;
+  // room for a total written on a column that reaches the top line
+  margin-top: 10px;
+  padding: 0 20px;
+}
+
+.y-axis {
+  position: relative;
+  flex: none;
+  width: 30px;
+
+  span {
+    position: absolute;
+    right: 0;
+    font-size: 11px;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    color: var(--dim);
+    transform: translateY(50%);
+  }
+}
+
+.plot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+}
+
+.grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: var(--line-soft);
+
+  // the line the columns stand on and the drop-offs hang from
+  &.zero {
+    z-index: 1;
+    background: var(--line-3);
+  }
+}
+
+.cols {
+  position: absolute;
+  inset: 0;
+  display: flex;
+}
+
+.col {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  cursor: default;
+  transition: opacity 0.15s;
+
+  // the rest step back from the month being read
+  &.quiet {
+    opacity: 0.45;
+  }
+
+  &.partial i {
+    opacity: 0.45;
+  }
+
+  i {
+    display: block;
+    flex: none;
+    width: min(24px, 62%);
+    box-sizing: border-box;
+  }
+}
+
+.above {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-height: 0;
+
+  // a sliver of the panel between one kind and the next
+  i + i {
+    min-height: 5px;
+    border-bottom: 2px solid var(--surface);
+  }
+
+  i:last-of-type {
+    border-radius: 4px 4px 0 0;
+  }
+}
+
+.below {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  min-height: 0;
+
+  i {
+    min-height: 3px;
+    margin-top: 1px;
+    border-radius: 0 0 4px 4px;
+  }
+}
+
+.cap {
+  flex: none;
+  margin-bottom: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.x-axis {
+  display: flex;
+  // lines up under the plot: past the numbers on the left
+  padding: 8px 20px 0 58px;
+
+  span {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1;
+    color: var(--dim);
+    white-space: nowrap;
+
+    &.active {
+      font-weight: 700;
+      color: var(--text);
+    }
+  }
+
+  small {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+}
+
+.foot {
+  margin: 0;
+  padding: 14px 20px 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--dim);
+}
+
+.panel > :last-child:not(.sr-only),
+.x-axis {
+  margin-bottom: 0;
+}
+
+.panel {
+  padding-bottom: 20px;
+}
+
+.tip {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  min-width: 176px;
+  padding: 10px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+  font-size: 12px;
+  pointer-events: none;
+  transform: translate(18px, 0);
+
+  &.end {
+    transform: translate(calc(-100% - 18px), 0);
+  }
+
+  .tip-title {
+    margin-bottom: 6px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  dl {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+
+    > div {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+  }
+
+  dt {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+  }
+
+  .total {
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 1px;
+  }
+
+  // a short stroke of the colour, not a box
+  .ln {
+    width: 10px;
+    height: 3px;
+    border-radius: 2px;
+  }
+}
+
+.tip-note {
+  max-width: 200px;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .plot-wrap {
+    height: 230px;
+    padding: 0 16px;
+  }
+
+  .legend {
+    padding: 0 16px 14px;
+  }
+
+  .x-axis {
+    padding: 8px 16px 0 54px;
+
+    span {
+      font-size: 10px;
+    }
+  }
+
+  .foot {
+    padding: 12px 16px 0;
+  }
+}

@@ -185,11 +185,12 @@
         <button
           type="button"
           class="btn big-btn icon"
+          [class.off]="!soundOn || soundBlocked"
           role="switch"
-          [attr.aria-checked]="soundOn"
+          [attr.aria-checked]="soundOn && !soundBlocked"
           aria-label="Countdown beeps"
           (click)="toggleSound()">
-          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+          <ion-icon [name]="soundOn && !soundBlocked ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
         </button>
       </div>
       <div class="controls" *ngIf="paused">

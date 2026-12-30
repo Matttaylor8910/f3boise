@@ -1,4 +1,4 @@
-export type Cue = 'tick'|'go'|'rest'|'finish';
+export type Cue = 'tick'|'go'|'rest'|'down'|'finish';
 
 /** Each cue as tones: [frequency, seconds after the cue, length]. */
 const TONES: {[cue in Cue]: Array<[number, number, number]>} = {
@@ -8,6 +8,8 @@ const TONES: {[cue in Cue]: Array<[number, number, number]>} = {
   go: [[1320, 0, 0.6]],
   // a lower one, for a timer with rests: ease off
   rest: [[587, 0, 0.6]],
+  // two notes stepping down: the next rung of a ladder, one fewer
+  down: [[1320, 0, 0.22], [990, 0.26, 0.5]],
   finish: [[1320, 0, 0.22], [1320, 0.3, 0.22], [1320, 0.6, 0.22], [1760, 0.9, 0.9]],
 };
 
@@ -125,6 +127,10 @@ export class EmomSound {
 
   rest() {
     this.cue('rest');
+  }
+
+  down() {
+    this.cue('down');
   }
 
   finish() {

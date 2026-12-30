@@ -1,13 +1,14 @@
 import {Component, OnInit} from '@angular/core';
-import {ActivatedRoute} from '@angular/router';
+import {ActivatedRoute, Router} from '@angular/router';
 import * as moment from 'moment';
 import {ModalController} from '@ionic/angular';
 import {MilestoneModalComponent} from 'src/app/components/milestone-modal/milestone-modal.component';
 import {BackblastService} from 'src/app/services/backblast.service';
+import {Backblast} from 'types';
 import {MilestoneService} from 'src/app/services/milestone.service';
 import {UtilService} from 'src/app/services/util.service';
 
-import {REGION} from '../../../../constants';
+import {REGION, REGION_LABELS} from '../../../../constants';
 
 /** Months shown on first paint, and added per "show more". */
 const INITIAL_MONTHS = 3;
@@ -54,7 +55,7 @@ interface MonthlyStats {
   totalMilestonePax: number;
 
   // VQ tracking
-  vqs: {name: string, ao: string}[];
+  vqs: {name: string, ao: string, id?: string}[];
   totalVQs: number;
 }
 
@@ -72,6 +73,7 @@ interface DateRangeStats {
   vqs:
       {name: string,
        ao: string,
+       id?: string,
        normalizedName: string,
        normalizedAo: string}[];
   totalVQs: number;
@@ -90,7 +92,11 @@ interface DateRangeStats {
 })
 export class SummaryPage implements OnInit {
   ao: string;
-  region: REGION;
+  region?: REGION;
+  /** The regions to narrow to; "All of Boise" is the absence of one. */
+  readonly regions = Object.values(REGION)
+                         .map(value => ({value, label: REGION_LABELS[value]}))
+                         .sort((a, b) => a.label.localeCompare(b.label));
   monthlyStats?: MonthlyStats[];
   /**
    * The months rendered so far. Every month since 2021 with every PAX's
@@ -110,10 +116,12 @@ export class SummaryPage implements OnInit {
       public readonly utilService: UtilService,
       private readonly backblastService: BackblastService,
       private readonly route: ActivatedRoute,
+      private readonly router: Router,
       private readonly milestoneService: MilestoneService,
       private readonly modalController: ModalController,
   ) {
-    this.region = this.route.snapshot.queryParamMap.get('region') as REGION;
+    const region = this.route.snapshot.queryParamMap.get('region') as REGION;
+    this.region = Object.values(REGION).includes(region) ? region : undefined;
     this.ao = this.route.snapshot.queryParamMap.get('ao') as string;
     this.startDate =
         this.route.snapshot.queryParamMap.get('startDate') ?? undefined;
@@ -124,17 +132,61 @@ export class SummaryPage implements OnInit {
   }
 
   /**
-   * Narrowed to a region or an AO, where a milestone counts posts there
-   * alone. The celebration sheet is about a PAX's posts everywhere, so it
-   * only opens from the all-of-Boise summary.
+   * Every VQ at one of the given backblasts. A VQ is the first beatdown a
+   * PAX leads on his own: a first Q shared with a co-Q doesn't count, and
+   * the one he leads alone after it does. Judged across every backblast,
+   * so a region or an AO lists the VQs that happened there.
    */
-  get scoped(): boolean {
-    return !!this.region || !!this.ao;
+  private async vqHits(scoped: Backblast[]):
+      Promise<{name: string, ao: string, id?: string, date: string}[]> {
+    const key = (bb: Backblast) => bb.id ?? `${bb.date}|${bb.ao}|${bb.title}`;
+    const inScope = new Set(scoped.map(key));
+    const everything = await this.backblastService.getAllData();
+    const oldestFirst =
+        [...everything].sort((a, b) => a.date.localeCompare(b.date));
+    const ledAlone = new Set<string>();
+    const hits: {name: string, ao: string, id?: string, date: string}[] = [];
+    for (const bb of oldestFirst) {
+      if (bb.qs?.length !== 1) continue;
+      const lower = bb.qs[0].toLowerCase();
+      if (ledAlone.has(lower)) continue;
+      ledAlone.add(lower);
+      if (inScope.has(key(bb))) {
+        hits.push({name: bb.qs[0], ao: bb.ao, id: bb.id, date: bb.date});
+      }
+    }
+    return hits;
+  }
+
+  /**
+   * Every century a PAX crossed at one of the given backblasts. The count is
+   * his posts everywhere, so a region or an AO lists the milestones that
+   * landed there, and each one matches its celebration sheet.
+   */
+  private async milestoneHits(scoped: Backblast[]):
+      Promise<{name: string, milestone: number, date: string}[]> {
+    const key = (bb: Backblast) => bb.id ?? `${bb.date}|${bb.ao}|${bb.title}`;
+    const inScope = new Set(scoped.map(key));
+    const everything = await this.backblastService.getAllData();
+    const oldestFirst =
+        [...everything].sort((a, b) => a.date.localeCompare(b.date));
+    const counts = new Map<string, number>();
+    const hits: {name: string, milestone: number, date: string}[] = [];
+    for (const bb of oldestFirst) {
+      for (const name of bb.pax) {
+        const lower = name.toLowerCase();
+        const total = (counts.get(lower) ?? 0) + 1;
+        counts.set(lower, total);
+        if (total % 100 === 0 && inScope.has(key(bb))) {
+          hits.push({name, milestone: total, date: bb.date});
+        }
+      }
+    }
+    return hits;
   }
 
   /** The celebration sheet for a PAX who crossed a century in this range. */
   async openMilestone(name: string, milestone: number) {
-    if (this.scoped) return;
     const hit = this.milestoneService.findHit(
         name, milestone, await this.backblastService.getAllData());
     if (!hit) return;
@@ -149,6 +201,32 @@ export class SummaryPage implements OnInit {
       },
     });
     await modal.present();
+  }
+
+  /**
+   * Narrow every number on the page to one region, or back to all of
+   * Boise. The address keeps the choice, so a narrowed summary can be shared.
+   */
+  async setRegion(region?: REGION, event?: Event) {
+    // on a phone the row slides: bring the one just picked fully into view
+    (event?.currentTarget as HTMLElement | undefined)
+        ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    if (region === this.region && !this.ao) return;
+    this.region = region;
+    this.ao = '';
+    this.monthlyStats = undefined;
+    this.visibleMonths = [];
+    this.dateRangeStats = undefined;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {region: region ?? null, ao: null},
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+    await this.calculateMonthlyStats();
+    if (this.showDateRange() && this.isValidDateRange()) {
+      await this.calculateDateRangeStats();
+    }
   }
 
   async ngOnInit() {
@@ -182,12 +260,15 @@ export class SummaryPage implements OnInit {
   }
 
   async calculateMonthlyStats() {
+    const region = this.region;
     const allData = await this.getAllData();
+    const hits = await this.milestoneHits(allData);
+    const vqs = await this.vqHits(allData);
+    // the region was changed again while this one was loading
+    if (region !== this.region) return;
     const monthlyStats = new Map<string, MonthlyStats>();
     const uniquePax = new Set<string>();
     const paxTotalBeatdowns = new Map<string, number>();
-    const paxQCount = new Map<string, number>();
-    const paxVQedAos = new Map<string, Set<string>>();
 
     // oldest first, on a copy: the service's array is shared with every
     // other page (reversing it in place once broke the dashboard), and
@@ -211,23 +292,6 @@ export class SummaryPage implements OnInit {
         const newTotal = currentTotal + 1;
         paxTotalBeatdowns.set(name, newTotal);
 
-        // Check if this PAX hit a milestone this month
-        const previousMilestone = Math.floor(currentTotal / 100) * 100;
-        const newMilestone = Math.floor(newTotal / 100) * 100;
-        if (newMilestone > previousMilestone) {
-          const milestoneGroup =
-              monthStats.milestonePax.find(g => g.milestone === newMilestone);
-          if (milestoneGroup) {
-            milestoneGroup.pax.push(name);
-          } else {
-            monthStats.milestonePax.push({
-              milestone: newMilestone,
-              pax: [name],
-              paxNames: this.utilService.normalizeName(name)
-            });
-          }
-        }
-
         if (!uniquePax.has(name)) {
           monthStats.fngs.add(name);
           uniquePax.add(name);
@@ -240,24 +304,33 @@ export class SummaryPage implements OnInit {
         // Track Q stats
         if (backblast.qs.includes(name)) {
           monthStats.qs.add(name);
-
-          // Track Q count and VQs
-          const qCount = paxQCount.get(name) ?? 0;
-          paxQCount.set(name, qCount + 1);
-
-          // If this is their second Q, it's a VQ
-          if (qCount === 1) {
-            const vqedAos = paxVQedAos.get(name) ?? new Set<string>();
-            vqedAos.add(backblast.ao);
-            paxVQedAos.set(name, vqedAos);
-
-            monthStats.vqs.push({name, ao: backblast.ao});
-            monthStats.totalVQs++;
-          }
         }
       }
 
       monthlyStats.set(month, monthStats);
+    }
+
+    // a VQ goes in the month he led it
+    for (const vq of vqs) {
+      const monthStats = monthlyStats.get(moment(vq.date).format('MMMM YYYY'));
+      if (!monthStats) continue;
+      monthStats.vqs.push({name: vq.name, ao: vq.ao, id: vq.id});
+      monthStats.totalVQs++;
+    }
+
+    // a milestone goes in the month of the beatdown that made it
+    for (const hit of hits) {
+      const monthStats =
+          monthlyStats.get(moment(hit.date).format('MMMM YYYY'));
+      if (!monthStats) continue;
+      const group =
+          monthStats.milestonePax.find(g => g.milestone === hit.milestone);
+      if (group) {
+        group.pax.push(hit.name);
+      } else {
+        monthStats.milestonePax.push(
+            {milestone: hit.milestone, pax: [hit.name], paxNames: ''});
+      }
     }
 
     let lastMonth: MonthlyStats;
@@ -315,7 +388,11 @@ export class SummaryPage implements OnInit {
   }
 
   async calculateDateRangeStats() {
+    const region = this.region;
     const allData = await this.getAllData();
+    const hits = await this.milestoneHits(allData);
+    const vqHits = await this.vqHits(allData);
+    if (region !== this.region) return;
     const startMoment = moment(this.startDate);
     const endMoment = moment(this.endDate);
 
@@ -403,6 +480,7 @@ export class SummaryPage implements OnInit {
     const vqs:
         {name: string,
          ao: string,
+         id?: string,
          normalizedName: string,
          normalizedAo: string}[] = [];
     const milestones: {milestone: number, pax: string[], paxNames: string}[] =
@@ -421,37 +499,33 @@ export class SummaryPage implements OnInit {
           hist.firstPost.isSameOrBefore(endMoment)) {
         fngs.add(name);
       }
-      // VQ: first Q in range
-      if (hist.firstQ && hist.firstQ.isSameOrAfter(startMoment) &&
-          hist.firstQ.isSameOrBefore(endMoment)) {
-        // Find the AO for their first Q
-        const firstQAo = allData
-                             .find(
-                                 bb => moment(bb.date).isSame(hist.firstQ!) &&
-                                     bb.qs.includes(name))
-                             ?.ao ||
-            '';
-        vqs.push({
-          name,
-          ao: firstQAo,
-          normalizedName: this.utilService.normalizeName(name),
-          normalizedAo: this.utilService.normalizeName(firstQAo)
-        });
-        totalVQs++;
-      }
-      // Milestones: check if they cross a 100s boundary in the range
-      const before = hist.totalPostsBefore;
-      const after = before + hist.totalPostsInRange;
-      for (let m = Math.floor((before + 1) / 100) * 100; m <= after; m += 100) {
-        if (m > before && m <= after) {
-          if (!milestoneMap.has(m)) milestoneMap.set(m, []);
-          milestoneMap.get(m)!.push(name);
-          totalMilestonePax++;
-        }
-      }
       // All PAX and Qs in range
       if (hist.totalPostsInRange > 0) allPax.add(name);
       if (hist.totalQsInRange > 0) qs.add(name);
+    }
+
+    // the VQs led inside the range
+    for (const vq of vqHits) {
+      const date = moment(vq.date);
+      if (date.isBefore(startMoment) || date.isAfter(endMoment)) continue;
+      vqs.push({
+        name: vq.name,
+        ao: vq.ao,
+        id: vq.id,
+        normalizedName: this.utilService.normalizeName(vq.name),
+        normalizedAo: this.utilService.normalizeName(vq.ao),
+      });
+      totalVQs++;
+    }
+    vqs.sort((a, b) => a.ao.localeCompare(b.ao));
+
+    // the centuries crossed at a beatdown inside the range
+    for (const hit of hits) {
+      const date = moment(hit.date);
+      if (date.isBefore(startMoment) || date.isAfter(endMoment)) continue;
+      if (!milestoneMap.has(hit.milestone)) milestoneMap.set(hit.milestone, []);
+      milestoneMap.get(hit.milestone)!.push(hit.name);
+      totalMilestonePax++;
     }
 
     // Build milestone groups
@@ -520,7 +594,7 @@ export class SummaryPage implements OnInit {
   }
 
   private async getAllData() {
-    return Object.values(REGION).includes(this.region) ?
+    return this.region ?
         await this.backblastService.getBackblastsForAo(this.region) :
         this.ao ? await this.backblastService.getBackblastsForAo(this.ao) :
                   await this.backblastService.getAllData();
@@ -528,7 +602,7 @@ export class SummaryPage implements OnInit {
 
   /** Whose numbers these are, for the page heading. */
   get scope(): string {
-    if (this.region) return `${this.utilService.normalizeName(this.region)} region`;
+    if (this.region) return `${REGION_LABELS[this.region]} region`;
     if (this.ao) return this.utilService.normalizeName(this.ao);
     return 'All of Boise';
   }
@@ -536,7 +610,7 @@ export class SummaryPage implements OnInit {
   get title(): string {
     let scope = 'Region';
     if (this.ao) scope = this.utilService.normalizeName(this.ao);
-    if (this.region) scope = this.utilService.normalizeName(this.region);
+    if (this.region) scope = REGION_LABELS[this.region];
     let dateRange = '';
     if (this.startDate && this.endDate) {
       dateRange = ` (${moment(this.startDate).format('MM/DD')} - ${

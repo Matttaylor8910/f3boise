@@ -1,0 +1,104 @@
+<section class="panel" *ngIf="columns.length > 1" [class.stale]="loading">
+  <div class="panel-head">
+    <div>
+      <h2>{{ title }}</h2>
+      <p>{{ summary }}</p>
+    </div>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <span class="key"><i class="sw stay"></i>Kept posting</span>
+    <span class="key"><i class="sw back"></i>Came back</span>
+    <span class="key"><i class="sw fng"></i>FNGs</span>
+    <span class="key"><i class="sw gone"></i>Dropped off</span>
+  </div>
+
+  <div class="plot-wrap">
+    <div class="y-axis" aria-hidden="true">
+      <span *ngFor="let tick of ticks" [style.bottom.%]="tick.bottom">{{ tick.label }}</span>
+    </div>
+
+    <div
+      class="plot"
+      tabindex="0"
+      role="img"
+      [attr.aria-label]="summary + ' Use the arrow keys to read each month.'"
+      (mouseleave)="hover = null"
+      (blur)="hover = null"
+      (keydown)="onKey($event)">
+      <span
+        class="grid"
+        *ngFor="let tick of ticks"
+        [class.zero]="tick.value === 0"
+        [style.bottom.%]="tick.bottom"></span>
+
+      <div class="cols">
+        <div
+          class="col"
+          *ngFor="let col of columns; let i = index; trackBy: trackByName"
+          [class.partial]="col.partial"
+          [class.active]="hover === i"
+          [class.quiet]="hover !== null && hover !== i"
+          (mouseenter)="hover = i"
+          (click)="toggle(i)">
+          <div class="above" [style.flex-grow]="upMax">
+            <i class="stay" *ngIf="col.stayed" [style.height.%]="col.stayedPct"></i>
+            <i class="back" *ngIf="col.back" [style.height.%]="col.backPct"></i>
+            <i class="fng" *ngIf="col.fngs" [style.height.%]="col.fngsPct"></i>
+            <b class="cap" *ngIf="col.labeled || hover === i">{{ col.total | number }}</b>
+          </div>
+          <div class="below" [style.flex-grow]="downMax">
+            <i class="gone" *ngIf="col.gone" [style.height.%]="col.gonePct"></i>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="tip"
+        *ngIf="hover !== null && columns[hover] as col"
+        [ngClass]="tipAlign"
+        [style.left.%]="tipLeft"
+        aria-live="polite">
+        <div class="tip-title">{{ col.name }}<ng-container *ngIf="col.partial"> so far</ng-container></div>
+        <dl>
+          <div class="total"><dt>PAX</dt><dd>{{ col.total | number }}</dd></div>
+          <div><dt><i class="ln stay"></i>Kept posting</dt><dd>{{ col.stayed | number }}</dd></div>
+          <div><dt><i class="ln back"></i>Came back</dt><dd>{{ col.back | number }}</dd></div>
+          <div><dt><i class="ln fng"></i>FNGs</dt><dd>{{ col.fngs | number }}</dd></div>
+          <div *ngIf="!col.partial && col.net !== undefined"><dt><i class="ln gone"></i>Dropped off</dt><dd>{{ col.gone | number }}</dd></div>
+        </dl>
+        <p class="tip-note" *ngIf="!col.partial && netLabel(col)">{{ netLabel(col) }}</p>
+        <p class="tip-note" *ngIf="col.partial">Drop-offs are counted once the month ends.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="x-axis" aria-hidden="true">
+    <span *ngFor="let col of columns; let i = index; trackBy: trackByName" [class.active]="hover === i">
+      {{ col.short }}
+      <small *ngIf="col.year">{{ col.year }}</small>
+    </span>
+  </div>
+
+  <p class="foot" *ngIf="partial as p">
+    {{ p.name.split(' ')[0] }} is still going, so it's drawn lighter and nobody has dropped off yet.
+  </p>
+
+  <!-- the same months as a table, for a screen reader -->
+  <table class="sr-only">
+    <caption>{{ title }}: PAX by month</caption>
+    <thead>
+      <tr><th scope="col">Month</th><th scope="col">PAX</th><th scope="col">Kept posting</th><th scope="col">Came back</th><th scope="col">FNGs</th><th scope="col">Dropped off</th></tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let col of columns; trackBy: trackByName">
+        <th scope="row">{{ col.name }}<ng-container *ngIf="col.partial"> (in progress)</ng-container></th>
+        <td>{{ col.total }}</td>
+        <td>{{ col.stayed }}</td>
+        <td>{{ col.back }}</td>
+        <td>{{ col.fngs }}</td>
+        <td>{{ col.partial ? '' : col.gone }}</td>
+      </tr>
+    </tbody>
+  </table>
+</section>

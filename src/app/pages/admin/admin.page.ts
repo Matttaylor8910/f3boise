@@ -1,4 +1,5 @@
 import {Component, OnDestroy, OnInit} from '@angular/core';
+import {ActivatedRoute} from '@angular/router';
 import {AlertController, ToastController} from '@ionic/angular';
 import firebase from 'firebase/compat/app';
 import {Subscription} from 'rxjs';
@@ -113,7 +114,7 @@ export class AdminPage implements OnInit, OnDestroy {
   readonly boiseRegions = BOISE_REGIONS;
 
   // ── Tab navigation ─────────────────────────────────────────────────
-  activeTab: 'users'|'org-chart'|'phones' = 'users';
+  activeTab: 'users'|'org-chart'|'phones'|'usage' = 'users';
 
   /**
    * Attaching a phone number lets its holder sign in as that PAX, so the
@@ -198,6 +199,7 @@ export class AdminPage implements OnInit, OnDestroy {
       private readonly adminCapability: AdminCapabilityService,
       private readonly auth: AuthService,
       private readonly breakdownLive: BreakdownLiveService,
+      private readonly route: ActivatedRoute,
   ) {}
 
   // ── Rolling out this year's Beatdown Breakdown ──────────────────────
@@ -242,6 +244,10 @@ export class AdminPage implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    // /admin?tab=usage opens straight on the usage numbers
+    if (this.route.snapshot.queryParamMap.get('tab') === 'usage') {
+      this.activeTab = 'usage';
+    }
     this.subs.add(this.breakdownLive.live$.subscribe(
         live => this.breakdownIsLive = live));
     this.subs.add(this.adminCapability.capabilities$.subscribe(caps => {
