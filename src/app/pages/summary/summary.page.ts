@@ -132,6 +132,33 @@ export class SummaryPage implements OnInit {
   }
 
   /**
+   * Every VQ at one of the given backblasts. A VQ is the first beatdown a
+   * PAX leads on his own: a first Q shared with a co-Q doesn't count, and
+   * the one he leads alone after it does. Judged across every backblast,
+   * so a region or an AO lists the VQs that happened there.
+   */
+  private async vqHits(scoped: Backblast[]):
+      Promise<{name: string, ao: string, id?: string, date: string}[]> {
+    const key = (bb: Backblast) => bb.id ?? `${bb.date}|${bb.ao}|${bb.title}`;
+    const inScope = new Set(scoped.map(key));
+    const everything = await this.backblastService.getAllData();
+    const oldestFirst =
+        [...everything].sort((a, b) => a.date.localeCompare(b.date));
+    const ledAlone = new Set<string>();
+    const hits: {name: string, ao: string, id?: string, date: string}[] = [];
+    for (const bb of oldestFirst) {
+      if (bb.qs?.length !== 1) continue;
+      const lower = bb.qs[0].toLowerCase();
+      if (ledAlone.has(lower)) continue;
+      ledAlone.add(lower);
+      if (inScope.has(key(bb))) {
+        hits.push({name: bb.qs[0], ao: bb.ao, id: bb.id, date: bb.date});
+      }
+    }
+    return hits;
+  }
+
+  /**
    * Every century a PAX crossed at one of the given backblasts. The count is
    * his posts everywhere, so a region or an AO lists the milestones that
    * landed there, and each one matches its celebration sheet.
@@ -236,13 +263,12 @@ export class SummaryPage implements OnInit {
     const region = this.region;
     const allData = await this.getAllData();
     const hits = await this.milestoneHits(allData);
+    const vqs = await this.vqHits(allData);
     // the region was changed again while this one was loading
     if (region !== this.region) return;
     const monthlyStats = new Map<string, MonthlyStats>();
     const uniquePax = new Set<string>();
     const paxTotalBeatdowns = new Map<string, number>();
-    const paxQCount = new Map<string, number>();
-    const paxVQedAos = new Map<string, Set<string>>();
 
     // oldest first, on a copy: the service's array is shared with every
     // other page (reversing it in place once broke the dashboard), and
@@ -278,24 +304,18 @@ export class SummaryPage implements OnInit {
         // Track Q stats
         if (backblast.qs.includes(name)) {
           monthStats.qs.add(name);
-
-          // Track Q count and VQs
-          const qCount = paxQCount.get(name) ?? 0;
-          paxQCount.set(name, qCount + 1);
-
-          // If this is their second Q, it's a VQ
-          if (qCount === 1) {
-            const vqedAos = paxVQedAos.get(name) ?? new Set<string>();
-            vqedAos.add(backblast.ao);
-            paxVQedAos.set(name, vqedAos);
-
-            monthStats.vqs.push({name, ao: backblast.ao, id: backblast.id});
-            monthStats.totalVQs++;
-          }
         }
       }
 
       monthlyStats.set(month, monthStats);
+    }
+
+    // a VQ goes in the month he led it
+    for (const vq of vqs) {
+      const monthStats = monthlyStats.get(moment(vq.date).format('MMMM YYYY'));
+      if (!monthStats) continue;
+      monthStats.vqs.push({name: vq.name, ao: vq.ao, id: vq.id});
+      monthStats.totalVQs++;
     }
 
     // a milestone goes in the month of the beatdown that made it
@@ -371,6 +391,7 @@ export class SummaryPage implements OnInit {
     const region = this.region;
     const allData = await this.getAllData();
     const hits = await this.milestoneHits(allData);
+    const vqHits = await this.vqHits(allData);
     if (region !== this.region) return;
     const startMoment = moment(this.startDate);
     const endMoment = moment(this.endDate);
@@ -478,26 +499,25 @@ export class SummaryPage implements OnInit {
           hist.firstPost.isSameOrBefore(endMoment)) {
         fngs.add(name);
       }
-      // VQ: first Q in range
-      if (hist.firstQ && hist.firstQ.isSameOrAfter(startMoment) &&
-          hist.firstQ.isSameOrBefore(endMoment)) {
-        // Find the AO for their first Q
-        const firstQBb = allData.find(
-            bb => moment(bb.date).isSame(hist.firstQ!) && bb.qs.includes(name));
-        const firstQAo = firstQBb?.ao || '';
-        vqs.push({
-          name,
-          ao: firstQAo,
-          id: firstQBb?.id,
-          normalizedName: this.utilService.normalizeName(name),
-          normalizedAo: this.utilService.normalizeName(firstQAo)
-        });
-        totalVQs++;
-      }
       // All PAX and Qs in range
       if (hist.totalPostsInRange > 0) allPax.add(name);
       if (hist.totalQsInRange > 0) qs.add(name);
     }
+
+    // the VQs led inside the range
+    for (const vq of vqHits) {
+      const date = moment(vq.date);
+      if (date.isBefore(startMoment) || date.isAfter(endMoment)) continue;
+      vqs.push({
+        name: vq.name,
+        ao: vq.ao,
+        id: vq.id,
+        normalizedName: this.utilService.normalizeName(vq.name),
+        normalizedAo: this.utilService.normalizeName(vq.ao),
+      });
+      totalVQs++;
+    }
+    vqs.sort((a, b) => a.ao.localeCompare(b.ao));
 
     // the centuries crossed at a beatdown inside the range
     for (const hit of hits) {
