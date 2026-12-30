@@ -21,7 +21,7 @@
       <a class="tool" *ngFor="let tool of tools" [routerLink]="tool.route">
         <span class="tool-icon" aria-hidden="true"><ion-icon [name]="tool.icon"></ion-icon></span>
         <span class="tool-main">
-          <strong>{{ tool.name }}</strong>
+          <strong>{{ tool.name }} <span class="badge" *ngIf="tool.ownerOnly">Only you</span></strong>
           <span class="tool-detail">{{ tool.detail }}</span>
         </span>
         <ion-icon class="tool-go" name="chevron-forward" aria-hidden="true"></ion-icon>

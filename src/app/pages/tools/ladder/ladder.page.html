@@ -1,0 +1,226 @@
+<!-- The timer gets the whole screen once it starts -->
+<ion-header class="wide-hide" *ngIf="phase === 'setup'">
+  <app-beatdown-breakdown-banner></app-beatdown-breakdown-banner>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tools"></ion-back-button>
+    </ion-buttons>
+    <ion-title>Merkin Ladder</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <!-- Set it up -->
+  <div class="page setup" *ngIf="phase === 'setup'">
+    <header class="page-head">
+      <div>
+        <a class="crumb" routerLink="/tools">
+          <ion-icon name="arrow-back" aria-hidden="true"></ion-icon>All tools
+        </a>
+        <h1>Merkin Ladder</h1>
+        <p class="sub">{{ top }} rounds of {{ top }}, then {{ top - 1 }} of {{ top - 1 }}, down to 1. The clock shrinks with the reps.</p>
+      </div>
+    </header>
+
+    <section class="panel card" aria-label="Timer setup">
+      <div class="field dials">
+        <div class="dial-row">
+          <span class="dial-name wide" id="ladder-top-label">Start at</span>
+          <div class="stepper" role="group" aria-labelledby="ladder-top-label">
+            <button type="button" class="step" (click)="step('top', -1)" [disabled]="!canStep('top', -1)" aria-label="Start lower">
+              <ion-icon name="remove" aria-hidden="true"></ion-icon>
+            </button>
+            <output class="minutes" aria-live="polite">
+              <span class="n">{{ top }}</span>
+              <span class="unit">merkins</span>
+            </output>
+            <button type="button" class="step" (click)="step('top', 1)" [disabled]="!canStep('top', 1)" aria-label="Start higher">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <div class="dial-row">
+          <span class="dial-name wide" id="ladder-pace-label">Per merkin</span>
+          <div class="stepper" role="group" aria-labelledby="ladder-pace-label">
+            <button type="button" class="step" (click)="step('perRep', -1)" [disabled]="!canStep('perRep', -1)" aria-label="Less time per merkin">
+              <ion-icon name="remove" aria-hidden="true"></ion-icon>
+            </button>
+            <output class="minutes" aria-live="polite">
+              <span class="n">{{ perRep }}</span>
+              <span class="unit">sec</span>
+            </output>
+            <button type="button" class="step" (click)="step('perRep', 1)" [disabled]="!canStep('perRep', 1)" aria-label="More time per merkin">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <div class="dial-row">
+          <span class="dial-name wide" id="ladder-floor-label">Shortest round</span>
+          <div class="stepper" role="group" aria-labelledby="ladder-floor-label">
+            <button type="button" class="step" (click)="step('floor', -1)" [disabled]="!canStep('floor', -1)" aria-label="Shorter shortest round">
+              <ion-icon name="remove" aria-hidden="true"></ion-icon>
+            </button>
+            <output class="minutes" aria-live="polite">
+              <span class="n">{{ floor }}</span>
+              <span class="unit">sec</span>
+            </output>
+            <button type="button" class="step" (click)="step('floor', 1)" [disabled]="!canStep('floor', 1)" aria-label="Longer shortest round">
+              <ion-icon name="add" aria-hidden="true"></ion-icon>
+            </button>
+          </div>
+        </div>
+        <p class="plan">
+          <strong>{{ total }}</strong> in all for {{ totalReps }} merkins. A flat minute a round would be {{ flatMinutes }}:00.
+        </p>
+      </div>
+
+      <div class="field">
+        <table class="rungs">
+          <caption class="sr-only">Each rung of the ladder</caption>
+          <thead>
+            <tr>
+              <th scope="col">Rounds</th>
+              <th scope="col">Each round</th>
+              <th scope="col">Rung</th>
+              <th scope="col">Merkins so far</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rung of rungs">
+              <th scope="row">{{ rung.reps }} <span>of {{ rung.reps }}</span></th>
+              <td>{{ rung.roundLabel }}</td>
+              <td>{{ rung.timeLabel }}</td>
+              <td>{{ rung.running }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="field sound">
+        <button type="button" class="sound-toggle" role="switch" [attr.aria-checked]="soundOn" (click)="toggleSound()">
+          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+          <span class="sound-text">
+            <strong>Countdown beeps</strong>
+            <span>{{ soundOn ? '3, 2, 1 into every round' : 'Off: the screen still counts down' }}</span>
+          </span>
+          <span class="switch" [class.on]="soundOn" aria-hidden="true"><span></span></span>
+        </button>
+        <button type="button" class="btn test" *ngIf="soundOn" (click)="testSound()">
+          <ion-icon name="play" aria-hidden="true"></ion-icon>Play the test beeps
+        </button>
+      </div>
+    </section>
+
+    <p class="fine">
+      Starts after a 10 second get-ready, and keeps the screen awake while it runs.
+      The long beep starts a round. The two-note drop means the reps just went down by one.
+      Can't hear the test? Turn the volume up and take the phone off silent.
+    </p>
+  </div>
+
+  <!-- Running, paused or done -->
+  <div
+    class="stage"
+    *ngIf="phase !== 'setup'"
+    [class.hot]="hot && phase !== 'done'"
+    [class.paused]="paused"
+    [class.ready]="phase === 'ready'"
+    [class.work]="phase === 'run'"
+    [class.done]="phase === 'done'">
+    <span class="flash" [class.a]="flash % 2 === 1" [class.b]="flash > 0 && flash % 2 === 0" aria-hidden="true"></span>
+
+    <div class="dial">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle class="track" cx="50" cy="50" r="46" />
+        <circle
+          #ringFill
+          class="fill"
+          cx="50"
+          cy="50"
+          r="46"
+          transform="rotate(-90 50 50)"
+          [attr.stroke-dasharray]="ring"
+          [attr.stroke-dashoffset]="phase === 'done' ? 0 : null" />
+        <ng-container *ngIf="phase !== 'done'">
+          <text class="dial-label" [class.seg]="phase === 'run' && !paused" x="50" y="26">{{ paused ? 'PAUSED' : phase === 'ready' ? 'GET READY' : reps + (reps === 1 ? ' MERKIN' : ' MERKINS') }}</text>
+          <text class="big" [class.long]="big.length > 2" x="50" y="52" dy="0.35em">{{ big }}</text>
+          <text class="dial-unit" x="50" y="82">{{ big.length > 2 ? 'MIN : SEC' : 'SECONDS' }}</text>
+        </ng-container>
+        <ng-container *ngIf="phase === 'done'">
+          <text class="dial-label" x="50" y="25">THAT'S TIME</text>
+          <text class="big long" x="50" y="50" dy="0.35em">DONE</text>
+          <text class="dial-unit" x="50" y="80">{{ total }}</text>
+        </ng-container>
+      </svg>
+      <span class="sr-only" role="timer" aria-live="off">{{ reps }} merkins, {{ big }} seconds</span>
+    </div>
+
+    <div class="side">
+      <div class="round" aria-live="polite">
+        <ng-container *ngIf="phase === 'ready'">{{ top }} merkins on the long beep</ng-container>
+        <ng-container *ngIf="phase === 'run'">
+          Round <strong>{{ roundOfRung }}</strong> of {{ reps }}
+          <span class="next" *ngIf="nextReps > 0">Then {{ nextReps }} {{ nextReps === 1 ? 'round' : 'rounds' }} of {{ nextReps }}</span>
+          <span class="next" *ngIf="nextReps === 0 && reps === 1">Last one</span>
+        </ng-container>
+        <ng-container *ngIf="phase === 'done'">
+          <strong>{{ totalReps }}</strong> merkins in the books
+        </ng-container>
+      </div>
+
+      <div class="tiles">
+        <div class="tile">
+          <span class="small-label">Merkins</span>
+          <span class="n">{{ done }}<small>/{{ totalReps }}</small></span>
+        </div>
+        <div class="tile featured">
+          <span class="small-label accent">Remaining</span>
+          <span class="n">{{ phase === 'done' ? '0:00' : left }}</span>
+        </div>
+      </div>
+      <div class="total-bar" aria-hidden="true">
+        <span #totalFill [style.transform]="phase === 'done' ? 'scaleX(1)' : null"></span>
+      </div>
+
+      <div class="controls" *ngIf="phase !== 'done' && !paused">
+        <button type="button" class="btn big-btn" (click)="pause()">
+          <ion-icon name="pause" aria-hidden="true"></ion-icon>Pause
+        </button>
+        <button
+          type="button"
+          class="btn big-btn icon"
+          role="switch"
+          [attr.aria-checked]="soundOn"
+          aria-label="Countdown beeps"
+          (click)="toggleSound()">
+          <ion-icon [name]="soundOn ? 'volume-high' : 'volume-mute'" aria-hidden="true"></ion-icon>
+        </button>
+      </div>
+      <div class="controls" *ngIf="paused">
+        <button type="button" class="btn big-btn" (click)="end()">
+          <ion-icon name="stop" aria-hidden="true"></ion-icon>End
+        </button>
+        <button type="button" class="btn primary big-btn grow" (click)="resume()">
+          <ion-icon name="play" aria-hidden="true"></ion-icon>Resume
+        </button>
+      </div>
+      <div class="controls" *ngIf="phase === 'done'">
+        <button type="button" class="btn big-btn" (click)="end()">
+          <ion-icon name="options-outline" aria-hidden="true"></ion-icon>Change
+        </button>
+        <button type="button" class="btn primary big-btn grow" (click)="start()">
+          <ion-icon name="refresh" aria-hidden="true"></ion-icon>Go again
+        </button>
+      </div>
+    </div>
+  </div>
+</ion-content>
+
+<!-- Start is pinned under the setup, in reach however far it scrolls -->
+<ion-footer class="ion-no-border" *ngIf="phase === 'setup'">
+  <div class="start-bar">
+    <button type="button" class="btn primary start" (click)="start()">
+      <ion-icon name="play" aria-hidden="true"></ion-icon>Start the ladder
+    </button>
+  </div>
+</ion-footer>

@@ -38,6 +38,12 @@ export class EmomSound {
     this.tone(587, 0, 0.6);
   }
 
+  /** Two notes stepping down: the next rung of a ladder, one fewer. */
+  down() {
+    this.tone(1320, 0, 0.22);
+    this.tone(990, 0.26, 0.5);
+  }
+
   /** The last minute is done. */
   finish() {
     this.tone(1320, 0, 0.22);

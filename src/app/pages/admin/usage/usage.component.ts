@@ -172,6 +172,7 @@ const PAGE_NAMES: {[pattern: string]: string} = {
   '/tools': 'Tools',
   '/tools/emom': 'EMOM timer',
   '/tools/tabata': 'Tabata timer',
+  '/tools/merkin-ladder': 'Merkin ladder',
   '/chat': 'Chat',
   '/chat/:id': 'A chat channel',
   '/mcp': 'Claude connector',
