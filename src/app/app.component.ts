@@ -2,6 +2,7 @@ import {Component} from '@angular/core';
 import {combineLatest} from 'rxjs';
 import {map} from 'rxjs/operators';
 
+import {AnalyticsService} from './services/analytics.service';
 import {HttpService} from './services/http.service';
 import {AppUpdateService} from './services/app-update.service';
 import {ManifestService} from './services/manifest.service';
@@ -27,9 +28,11 @@ export class AppComponent {
       private readonly appUpdate: AppUpdateService,
       private readonly http: HttpService,
       manifest: ManifestService,
+      analytics: AnalyticsService,
   ) {
     appUpdate.start();
     manifest.start();
+    analytics.start();
     disablePageZoom();
   }
 

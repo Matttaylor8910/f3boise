@@ -186,6 +186,7 @@ export const linkPaxPhone = functionsV1.firestore
     }
   });
 
+export {pruneAnalyticsBatches, rollUpAnalytics} from "./analytics";
 export {syncApiSnapshot} from "./api-snapshot";
 export {invitePax} from "./invites";
 export {completePhoneLink, requestPhoneLink} from "./phone-link";

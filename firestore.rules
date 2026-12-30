@@ -434,6 +434,70 @@ service cloud.firestore {
       }
     }
 
+    /**
+     * The app's own usage analytics. Any device may drop off a batch of what
+     * it just did, in a fixed shape; nobody can read one back or change it.
+     * The rollUpAnalytics Cloud Function adds batches up into the three
+     * collections below (Admin SDK bypasses rules), which only admins read.
+     */
+    function canSeeUsage() {
+      return hasAdminRole(request.auth.uid) || isBootstrapSuperadmin();
+    }
+
+    match /analyticsBatches/{batchId} {
+      allow create: if
+          request.resource.data.keys().hasOnly([
+            'v', 'vid', 'sid', 'first', 'uid', 'name', 'src', 'dev', 'ev',
+            'at', 'exp'
+          ]) &&
+          request.resource.data.v == 1 &&
+          request.resource.data.vid is string &&
+          request.resource.data.vid.size() > 0 &&
+          request.resource.data.vid.size() <= 40 &&
+          request.resource.data.sid is string &&
+          request.resource.data.sid.size() <= 40 &&
+          request.resource.data.first is bool &&
+          request.resource.data.dev is map &&
+          request.resource.data.dev.size() <= 10 &&
+          request.resource.data.ev is list &&
+          request.resource.data.ev.size() > 0 &&
+          request.resource.data.ev.size() <= 60 &&
+          request.resource.data.at == request.time &&
+          request.resource.data.exp is timestamp &&
+          // a batch may only carry the uid of whoever is writing it
+          (!('uid' in request.resource.data) ||
+           (request.auth != null &&
+            request.resource.data.uid == request.auth.uid)) &&
+          (!('name' in request.resource.data) ||
+           (request.resource.data.name is string &&
+            request.resource.data.name.size() <= 60));
+      allow read, update, delete: if false;
+    }
+
+    match /analyticsDaily/{day} {
+      allow read: if canSeeUsage();
+      allow write: if false;
+
+      /** Who was seen that day, so a device is only counted once. */
+      match /visitors/{visitorId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /analyticsMonthly/{month} {
+      allow read: if canSeeUsage();
+      allow write: if false;
+
+      match /visitors/{visitorId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /analyticsUsers/{visitorId} {
+      allow read: if canSeeUsage();
+      allow write: if false;
+    }
+
     /** Default: deny until a collection is enumerated above */
     match /{document=**} {
       allow read, write: if false;
