@@ -201,11 +201,13 @@
   }
 }
 
-// who's in
+// who's in: the faces and the count on one line, the names on their own
+// under it with the card's whole width, not squeezed in beside the faces
 .going-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 6px 10px;
 
   app-pax-faces {
     flex: none;
@@ -213,13 +215,8 @@
   }
 
   p {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
+    display: contents;
     margin: 0;
-    font-size: 14px;
-    line-height: 1.4;
   }
 
   strong {
@@ -229,7 +226,10 @@
   }
 
   span {
+    flex-basis: 100%;
     color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
   }
 }
 
