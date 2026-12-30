@@ -21,7 +21,23 @@ export interface ChallengeStanding {
   joined: boolean;
   /** Only PAX who joined count; otherwise everyone who posts is in. */
   requiresJoining: boolean;
+  /** "2,278 of 3,000 Merkins", "12 posts" or "Dry day: done". */
+  progress: string;
+  /** "722 to go"; empty without a goal or once it's met. */
+  toGo: string;
+  /** What the ring says: "76%" with a goal, the count without one. */
+  short: string;
+  /** Against an even pace to the goal by the last day; unset without one. */
+  pace?: 'done'|'ahead'|'on-pace'|'behind';
+  paceLabel?: string;
 }
+
+const fmt = (n: number) =>
+    n.toLocaleString('en-US', {maximumFractionDigits: 1});
+
+/** A count small enough for the ring: 12, 940, 1.2K. */
+const compact = (n: number) =>
+    n < 1000 ? fmt(n) : `${(Math.floor(n / 100) / 10).toLocaleString('en-US')}K`;
 
 interface MetricTally {
   bds: number;
@@ -62,7 +78,8 @@ export class ChallengeStandingsService {
       const standing = await this.calculateStanding(name, challenge, bds);
       if (standing) standings.push(standing);
     }
-    return standings;
+    // the ones he's in lead; the ones still to join follow
+    return standings.sort((a, b) => Number(b.joined) - Number(a.joined));
   }
 
   /**
@@ -188,7 +205,41 @@ export class ChallengeStandingsService {
         joined,
         requiresJoining,
         done: true,
+        progress: `${custom.name}: ${value > 0 ? 'done' : 'not yet'}`,
+        toGo: '',
+        short: '',
+        pace: value > 0 ? 'done' : undefined,
+        paceLabel: value > 0 ? 'Done' : undefined,
       };
+    }
+
+    // "# of Merkins" on the board is just "Merkins" here
+    const noun = (custom ? custom.name : this.metricLabel(metric))
+                     .replace(/^#\s*of\s+/i, '');
+    const pct = goal ? Math.min(100, value / goal * 100) : 0;
+
+    // an even pace: the goal spread over every day of the challenge
+    let pace: ChallengeStanding['pace'];
+    let paceLabel: string|undefined;
+    // a goal of one is done or it isn't: there is no pace to keep
+    if (goal && goal > 1 && joined) {
+      const today = moment().startOf('day');
+      const days = Math.max(1, end.diff(start, 'days') + 1);
+      const elapsed = Math.min(days, Math.max(1, today.diff(start, 'days') + 1));
+      if (value >= goal) {
+        pace = 'done';
+        paceLabel = 'Goal met';
+      } else if (value >= goal * elapsed / days) {
+        pace = 'ahead';
+        paceLabel = 'Ahead of pace';
+      } else if (value >= goal * (elapsed - 1) / days) {
+        // today's share isn't due until tonight
+        pace = 'on-pace';
+        paceLabel = 'On pace';
+      } else {
+        pace = 'behind';
+        paceLabel = 'Behind pace';
+      }
     }
 
     return {
@@ -197,11 +248,17 @@ export class ChallengeStandingsService {
       metricLabel: custom ? custom.name : this.metricLabel(metric),
       value,
       goal,
-      pct: goal ? Math.min(100, value / goal * 100) : 0,
+      pct,
       rank,
       total: ranked.length,
       joined,
       requiresJoining,
+      progress: goal ? `${fmt(value)} of ${fmt(goal)} ${noun}` :
+                       `${fmt(value)} ${noun}`,
+      toGo: goal && value < goal ? `${fmt(goal - value)} to go` : '',
+      short: goal ? `${Math.floor(pct)}%` : compact(value),
+      pace,
+      paceLabel,
     };
   }
 

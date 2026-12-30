@@ -138,24 +138,35 @@
               </div>
               <a class="more" routerLink="/challenges">All challenges</a>
             </div>
-            <a class="row" *ngFor="let s of standings" routerLink="/challenges/{{ s.id }}">
+            <a class="row standing" *ngFor="let s of standings" routerLink="/challenges/{{ s.id }}">
+              <!-- how far along, at a glance: the words beside it say the same -->
+              <span class="ring" [class.complete]="s.joined && s.pace === 'done'" [class.open]="!s.joined" aria-hidden="true">
+                <svg viewBox="0 0 44 44">
+                  <circle class="ring-track" cx="22" cy="22" r="19"></circle>
+                  <circle
+                    class="ring-fill"
+                    *ngIf="s.joined && s.goal && s.pct > 0"
+                    cx="22"
+                    cy="22"
+                    r="19"
+                    transform="rotate(-90 22 22)"
+                    stroke-dasharray="119.38"
+                    [attr.stroke-dashoffset]="119.38 * (1 - s.pct / 100)"></circle>
+                </svg>
+                <ion-icon name="add" *ngIf="!s.joined"></ion-icon>
+                <ion-icon name="checkmark" *ngIf="s.joined && s.pace === 'done'"></ion-icon>
+                <b *ngIf="s.joined && s.pace !== 'done'" [class.long]="s.short.length > 3">{{ s.short }}</b>
+              </span>
               <div class="row-main">
                 <div class="t">{{ s.name }}</div>
-                <ng-container *ngIf="s.joined; else notJoined">
-                  <div class="d" *ngIf="s.done">{{ s.metricLabel }}</div>
-                  <div class="d" *ngIf="!s.done">
-                    {{ s.value }} {{ s.metricLabel }}<ng-container *ngIf="s.goal"> of {{ s.goal }}</ng-container>
-                  </div>
-                </ng-container>
-                <ng-template #notJoined>
-                  <div class="d">You haven't joined this one yet. Tap to join.</div>
-                </ng-template>
-              </div>
-              <div class="meter" *ngIf="s.joined && (s.rank > 0 || s.goal)">
-                <div class="meter-label" *ngIf="s.rank > 0"><strong>#{{ s.rank }}</strong> of {{ s.total }}</div>
-                <div class="progress-track" *ngIf="s.goal" [class.complete]="s.pct >= 100">
-                  <div class="progress-fill" [style.width.%]="s.pct"></div>
+                <div class="d" *ngIf="s.joined">
+                  {{ s.progress }}<ng-container *ngIf="s.toGo"> &middot; {{ s.toGo }}</ng-container>
                 </div>
+                <div class="d" *ngIf="!s.joined">You haven't joined this one yet. Tap to join.</div>
+              </div>
+              <div class="standing-end" *ngIf="s.joined && (s.rank > 0 || s.paceLabel)">
+                <div class="meter-label" *ngIf="s.rank > 0"><strong>#{{ s.rank }}</strong> of {{ s.total }}</div>
+                <div class="pace" *ngIf="s.paceLabel" [ngClass]="s.pace"><i></i>{{ s.paceLabel }}</div>
               </div>
               <span class="badge accent" *ngIf="!s.joined">Join</span>
             </a>
