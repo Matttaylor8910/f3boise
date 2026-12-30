@@ -73,7 +73,7 @@ export class LadderPage implements OnInit, OnDestroy {
   /** Seconds of clock each merkin in a round earns. */
   perRep = 6;
   /** The shortest a round may be, in seconds. */
-  floor = 15;
+  floor = 10;
   soundOn = true;
 
   rungs: Rung[] = [];
