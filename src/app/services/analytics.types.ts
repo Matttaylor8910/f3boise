@@ -13,6 +13,11 @@
  *    year is twelve reads.
  *  - `analyticsUsers/{visitorId}`: one device's running totals and where it
  *    is right now, for the people table and the live view.
+ *
+ * Batches go straight to Firestore, so the server never sees who sent them.
+ * Once a visit the app also calls the `analyticsHello` function, which can:
+ * it notes the device's address, roughly where that is, and whether the
+ * browser looks driven by a man or a program.
  */
 
 export const ANALYTICS_BATCHES = 'analyticsBatches';
@@ -77,6 +82,56 @@ export interface AnalyticsBatch {
   ev: AnalyticsEvent[];
 }
 
+/**
+ * What a browser says about itself, sent once a visit to the
+ * `analyticsHello` function, which weighs it: a program driving a browser
+ * gives itself away here far more often than in its user agent's OS.
+ */
+export interface AnalyticsSignals {
+  /** The whole user agent. */
+  ua: string;
+  /** `navigator.webdriver`: a program is driving the browser. */
+  wd: boolean;
+  /** "en-US,en" */
+  langs: string;
+  /** The device's own time zone, "America/Boise". */
+  tz: string;
+  cores: number;
+  plugins: number;
+  /** What draws its graphics: "ANGLE (Apple, Apple M2...)". */
+  gl: string;
+  /** The whole screen, and the browser's window: "1920x1080". */
+  screen: string;
+  outer: string;
+  /** The site it came from, "google.com". */
+  ref: string;
+  app: AppMode;
+}
+
+/** Where a device called from, as the server saw it. */
+export interface AnalyticsNet {
+  ip: string;
+  /** The address's own name, "crawl-66-249-66-1.googlebot.com", if any. */
+  host: string;
+  /** "US" */
+  country: string;
+  /** "ID" */
+  region: string;
+  /** "Boise" */
+  city: string;
+  /** ms since the epoch */
+  at: number;
+}
+
+/** A man, a program, probably a program, or nothing to go on yet. */
+export type BotVerdict = 'bot'|'likely'|'human'|'unsure';
+
+export interface AnalyticsBot {
+  verdict: BotVerdict;
+  /** What it rests on, in plain words. */
+  why: string[];
+}
+
 /** A tally by some short key. */
 export type Tally = {[key: string]: number};
 
@@ -136,6 +191,12 @@ export interface AnalyticsUser {
   days: Tally;
   /** Views by configured route, all time. */
   pages: Tally;
+  /** The three below come from `analyticsHello`, once it has called. */
+  net?: AnalyticsNet;
+  sig?: AnalyticsSignals;
+  bot?: AnalyticsBot;
+  /** It has been tapped, typed at or had a mouse moved over it. */
+  touched?: boolean;
 }
 
 /** The separator between the route and the label in a `clicksBy` key. */

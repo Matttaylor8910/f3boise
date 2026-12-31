@@ -5,7 +5,7 @@ import {combineLatest, firstValueFrom, interval, Observable, timer} from 'rxjs';
 import {map, scan, startWith} from 'rxjs/operators';
 import {environment} from 'src/environments/environment';
 
-import {ANALYTICS_DAILY, ANALYTICS_MONTHLY, ANALYTICS_USERS, AnalyticsDay, AnalyticsDevice, AnalyticsMonth, AnalyticsUser, CLICK_SEPARATOR, LIVE_WINDOW_MS, Tally} from './analytics.types';
+import {ANALYTICS_DAILY, ANALYTICS_MONTHLY, ANALYTICS_USERS, AnalyticsBot, AnalyticsDay, AnalyticsDevice, AnalyticsMonth, AnalyticsNet, AnalyticsUser, CLICK_SEPARATOR, LIVE_WINDOW_MS, Tally} from './analytics.types';
 
 export type UsagePeriod = 'day'|'week'|'month'|'year';
 
@@ -50,14 +50,20 @@ export interface LiveUser {
   action: string;
   actionAt: number;
   dev?: AnalyticsDevice;
+  /** Where it calls from, and whether it looks like a man or a program. */
+  net?: AnalyticsNet;
+  bot?: AnalyticsBot;
 }
 
 const TIME_ZONE = 'America/Boise';
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Devices read for the people table. */
 const USER_LIMIT = 1000;
-/** Devices watched for the live view. */
-const LIVE_LIMIT = 100;
+/**
+ * Devices watched for the live view. A crawler is a new device on every
+ * page it opens, so a busy one can be a couple of hundred at once.
+ */
+export const LIVE_LIMIT = 300;
 /** How often the live view drops the people who have gone quiet. */
 const LIVE_SWEEP_MS = 15 * 1000;
 
@@ -145,6 +151,8 @@ function toLive(user: AnalyticsUser): LiveUser {
     action: user.lastAction ?? '',
     actionAt: user.lastActionAt ?? 0,
     dev: user.dev,
+    net: user.net,
+    bot: user.bot,
   };
 }
 
@@ -319,6 +327,14 @@ export class UsageDataService {
       ['Panda', SAMPLE_DEVICES[0]],
     ];
     const now = Date.now();
+    const home = (i: number): AnalyticsNet => ({
+      ip: `174.27.${40 + i}.${11 + i * 7}`,
+      host: '',
+      country: 'US',
+      region: 'ID',
+      city: i % 3 ? 'Boise' : 'Meridian',
+      at: now,
+    });
     const people: LiveUser[] = cast.map(([name, dev], i) => {
       const [page, path] = places[i % places.length];
       return {
@@ -331,8 +347,52 @@ export class UsageDataService {
         action: i % 3 === 0 ? taps[i % taps.length] : '',
         actionAt: i % 3 === 0 ? now - i * 30000 : 0,
         dev,
+        net: home(i),
+        bot: name ? {verdict: 'human', why: ['Signed in']} :
+                    {verdict: 'unsure', why: []},
       };
     });
+    // and a crawler working through the backblasts, a new device each page
+    const server: AnalyticsDevice = {
+      type: 'desktop', os: 'Linux', browser: 'Chrome', screen: '600-899',
+      size: '800x600', app: 'browser', theme: 'light',
+    };
+    for (let i = 0; i < 14; i++) {
+      const declared = i < 9;
+      people.push({
+        key: `dev:sample-bot-${i}`,
+        name: '',
+        lastSeen: now - i * 15000,
+        page: '/backblasts/:id',
+        path: `/backblasts/${(0x6f428eaf + i * 977).toString(16)}`,
+        action: '',
+        actionAt: 0,
+        dev: server,
+        net: declared ? {
+          ip: `66.249.66.${1 + i % 3}`,
+          host: `crawl-66-249-66-${1 + i % 3}.googlebot.com`,
+          country: 'US', region: 'CA', city: 'Mountain View', at: now,
+        } : {
+          ip: '3.236.14.92',
+          host: 'ec2-3-236-14-92.compute-1.amazonaws.com',
+          country: 'US', region: 'VA', city: 'Ashburn', at: now,
+        },
+        bot: declared ? {
+          verdict: 'bot',
+          why: [
+            'Calls itself a program ("Googlebot")',
+            'Comes from a crawler\'s network (crawl-66-249-66-1.googlebot.com)',
+          ],
+        } : {
+          verdict: 'likely',
+          why: [
+            'Comes from a data center (ec2-3-236-14-92.compute-1.amazonaws.com)',
+            'No graphics card, as on a server',
+            'Its clock is set to UTC, as servers\' are',
+          ],
+        },
+      });
+    }
 
     return interval(2500).pipe(
         scan(

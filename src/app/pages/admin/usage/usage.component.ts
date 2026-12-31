@@ -1,8 +1,8 @@
 import {Component, HostListener, OnDestroy, OnInit} from '@angular/core';
 import {Router} from '@angular/router';
 import {Subscription} from 'rxjs';
-import {AnalyticsDay, AnalyticsDevice, AnalyticsUser, CLICK_SEPARATOR, Tally} from 'src/app/services/analytics.types';
-import {boiseDay, boiseHour, dayToDate, LiveUser, UsageData, UsageDataService, UsagePeriod} from 'src/app/services/usage-data.service';
+import {AnalyticsDay, AnalyticsDevice, AnalyticsNet, AnalyticsUser, BotVerdict, CLICK_SEPARATOR, Tally} from 'src/app/services/analytics.types';
+import {boiseDay, boiseHour, dayToDate, LIVE_LIMIT, LiveUser, UsageData, UsageDataService, UsagePeriod} from 'src/app/services/usage-data.service';
 
 type Metric = 'people'|'sessions'|'views'|'clicks';
 type Dir = 'up'|'down'|'flat';
@@ -98,6 +98,26 @@ interface LivePerson {
   actionAt: number;
   lastSeen: number;
   device: string;
+  /** A program, probably one, a man, or '' when there is nothing to go on. */
+  kind: BotVerdict|'';
+  /** What that rests on, "Calls itself a program; Comes from…". */
+  why: string;
+  /** "Boise, ID" */
+  where: string;
+  ip: string;
+  /** The address's own name, "crawl-66-249-66-1.googlebot.com". */
+  host: string;
+}
+
+/** One address with somebody, or something, in the app from it. */
+interface LiveSource {
+  key: string;
+  ip: string;
+  where: string;
+  host: string;
+  count: number;
+  /** How many of them look like programs. */
+  bots: number;
 }
 
 /** Something somebody just did, for the feed beside the board. */
@@ -129,6 +149,11 @@ interface Person {
   icon: string;
   /** "+1 more" when he was on several devices. */
   more: string;
+  /** Looks like a program rather than a man. */
+  bot: boolean;
+  /** "Boise, ID", and the address behind it for a tooltip. */
+  where: string;
+  whereTitle: string;
 }
 
 const METRICS: {key: Metric; label: string; chart: string}[] = [
@@ -231,6 +256,28 @@ const PAGES_SHOWN = 12;
 const CLICKS_SHOWN = 15;
 const PEOPLE_SHOWN = 25;
 const IGNORED_SHOWN = 12;
+const SOURCES_SHOWN = 6;
+/** What stands in for a face when it is a program looking at the app. */
+const BOT_ICON = 'hardware-chip-outline';
+
+function isBot(row: {kind: BotVerdict|''}): boolean {
+  return row.kind === 'bot' || row.kind === 'likely';
+}
+
+/** What to call a device nobody has put a name to. */
+function anonymous(kind: BotVerdict|'', device: string): string {
+  return kind === 'bot' ? `A bot on ${device}` :
+      kind === 'likely' ? `Probably a bot on ${device}` :
+                          `Someone on ${device}`;
+}
+
+/** "Boise, ID" at home, "Frankfurt, DE" abroad, '' when nobody knows. */
+function placeName(net: AnalyticsNet|undefined): string {
+  if (!net) return '';
+  const parts = net.country === 'US' ? [net.city, net.region || 'US'] :
+                                       [net.city, net.country];
+  return parts.filter(part => !!part).join(', ');
+}
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
@@ -288,6 +335,12 @@ export class UsageComponent implements OnInit, OnDestroy {
   /** Undefined until the listener has answered once. */
   live?: LiveTile[];
   liveCount = 0;
+  /** How many of them look like programs rather than men. */
+  liveBots = 0;
+  /** The live view holds no more than this; at it, there may be more. */
+  liveFull = false;
+  /** Where they are calling from, busiest address first. */
+  liveSources: LiveSource[] = [];
   liveError = '';
   /** The avatar being read: its page, last click and device. */
   livePick?: LivePerson;
@@ -331,6 +384,7 @@ export class UsageComponent implements OnInit, OnDestroy {
   showAllPeople = false;
   /** How many of them we know by name. */
   namedPeople = 0;
+  botPeople = 0;
 
   private peopleNow = 0;
   private peopleBefore = 0;
@@ -376,6 +430,8 @@ export class UsageComponent implements OnInit, OnDestroy {
         this.liveSub = undefined;
         this.live = [];
         this.liveCount = 0;
+        this.liveBots = 0;
+        this.liveSources = [];
         this.liveError = e?.code === 'permission-denied' ?
             'Only admins can see who is in the app.' :
             'The live view lost its connection.';
@@ -432,18 +488,51 @@ export class UsageComponent implements OnInit, OnDestroy {
     this.live.forEach(
         tile => tile.people.sort((a, b) => a.display.localeCompare(b.display)));
     this.liveCount = rows.length;
+    this.liveBots = rows.filter(isBot).length;
+    this.liveFull = people.length >= LIVE_LIMIT;
+    this.liveSources = this.sourcesOf(rows);
     if (this.livePick) {
       this.livePick = rows.find(row => row.key === this.livePick!.key);
     }
   }
 
+  /** The addresses the people on the board are calling from, busiest first. */
+  private sourcesOf(rows: LivePerson[]): LiveSource[] {
+    const sources = new Map<string, LiveSource>();
+    for (const row of rows) {
+      if (!row.ip) continue;
+      const source = sources.get(row.ip) ?? {
+        key: row.ip,
+        ip: row.ip,
+        where: row.where,
+        host: row.host,
+        count: 0,
+        bots: 0,
+      };
+      source.count++;
+      if (isBot(row)) source.bots++;
+      sources.set(row.ip, source);
+    }
+    return Array.from(sources.values())
+        .sort((a, b) => b.count - a.count || a.ip.localeCompare(b.ip))
+        .slice(0, SOURCES_SHOWN);
+  }
+
   private toLivePerson(person: LiveUser): LivePerson {
     const device = this.deviceLabel(person.dev);
+    // a name is a man, whatever his browser looks like
+    const kind = person.name ? 'human' : person.bot?.verdict ?? '';
     return {
       key: person.key,
       name: person.name,
-      display: person.name || `Someone on ${device}`,
-      icon: this.deviceIcon(person.dev),
+      display: person.name || anonymous(kind, device),
+      icon: kind === 'bot' || kind === 'likely' ? BOT_ICON :
+                                                  this.deviceIcon(person.dev),
+      kind,
+      why: (person.bot?.why ?? []).join('; '),
+      where: placeName(person.net),
+      ip: person.net?.ip ?? '',
+      host: person.net?.host ?? '',
       path: person.path,
       page: person.page,
       action: person.action ? this.clickName(person.action) : '',
@@ -1027,23 +1116,29 @@ export class UsageComponent implements OnInit, OnDestroy {
           (best, device) => device.lastSeen > best.lastSeen ? device : best);
       const device = this.deviceLabel(latest.dev);
       const signedIn = group.devices.some(d => d.src === 'auth');
+      const verdict = group.name ? 'human' : latest.bot?.verdict ?? '';
+      const bot = verdict === 'bot' || verdict === 'likely';
       const favorite =
           Object.entries(pages).sort((a, b) => b[1] - a[1])[0]?.[0] ??
           latest.lastPage;
       people.push({
         key: group.key,
         name: group.name,
-        display: group.name || `Someone on ${device}`,
+        display: group.name || anonymous(verdict, device),
         link: group.name ? `/pax/${group.name.toLowerCase()}` : undefined,
-        how: !group.name ? 'Not signed in' :
-                           signedIn ? 'Signed in' : 'Picked his name',
+        how: bot ? (latest.bot?.why[0] ?? 'Looks like a program') :
+            !group.name ? 'Not signed in' :
+                          signedIn ? 'Signed in' : 'Picked his name',
+        bot,
+        where: placeName(latest.net),
+        whereTitle: [latest.net?.ip, latest.net?.host].filter(Boolean).join(' · '),
         lastSeen: latest.lastSeen,
         lastSeenLabel: this.ago(latest.lastSeen, data.loadedAt),
         daysActive: activeDays.size,
         views,
         favorite: favorite ? this.pageName(favorite) : '',
         device,
-        icon: this.deviceIcon(latest.dev),
+        icon: bot ? BOT_ICON : this.deviceIcon(latest.dev),
         more: group.devices.length > 1 ?
             `+${group.devices.length - 1} more` :
             '',
@@ -1053,6 +1148,7 @@ export class UsageComponent implements OnInit, OnDestroy {
     this.people =
         people.sort((a, b) => b.views - a.views || b.lastSeen - a.lastSeen);
     this.namedPeople = people.filter(person => person.name).length;
+    this.botPeople = people.filter(person => person.bot).length;
     this.peopleNow = people.length;
     this.peopleBefore = before;
   }

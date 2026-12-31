@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import * as functionsV1 from "firebase-functions/v1";
+import {promises as dnsPromises} from "node:dns";
 
 /**
  * The app's own usage analytics, added up.
@@ -16,7 +17,8 @@ import * as functionsV1 from "firebase-functions/v1";
  *  - `visitors/{vid}` under each of those: that a device was seen in that
  *    day or month, so it is counted once.
  *  - `analyticsUsers/{vid}`: one device's running totals, and where it is
- *    right now for the live view.
+ *    right now for the live view. `analyticsHello` adds where it calls
+ *    from and whether it looks like a man or a program.
  *
  * The shapes are mirrored in the app at
  * src/app/services/analytics.types.ts: change both together.
@@ -400,4 +402,219 @@ export const pruneAnalyticsBatches = functionsV1
     if (removed > 0) {
       functionsV1.logger.info(`Removed ${removed} old analytics batches`);
     }
+  });
+
+// ── Where a device is, and whether anyone is at it ──────────────────────
+
+/** What the browser says about itself, as the app sends it. */
+interface CleanSignals {
+  /** The whole user agent. */
+  ua: string;
+  /** `navigator.webdriver`: the browser is being driven by a program. */
+  wd: boolean;
+  langs: string;
+  /** The device's time zone, "America/Boise". */
+  tz: string;
+  cores: number;
+  plugins: number;
+  /** What draws its graphics: "ANGLE (Apple, Apple M2...)". */
+  gl: string;
+  /** The whole screen, and the browser window: "1920x1080". */
+  screen: string;
+  outer: string;
+  /** The site it came from, "google.com". */
+  ref: string;
+  app: string;
+}
+
+type Verdict = "bot" | "likely" | "human" | "unsure";
+
+/** A user agent that owns up to being a program. */
+const BOT_UA = new RegExp([
+  "[\\w-]*bot\\b", "crawl", "spider", "slurp", "headless", "lighthouse",
+  "pagespeed", "phantomjs", "puppeteer", "playwright", "selenium",
+  "facebookexternalhit", "prerender", "scrapy", "python-requests",
+  "bytespider", "gptbot", "oai-searchbot", "chatgpt-user", "claudebot",
+  "claude-user", "perplexity", "ccbot", "amazonbot", "applebot",
+  "google-extended", "googleother", "google-inspectiontool", "bingpreview",
+  "duckduckbot", "yandex", "baiduspider", "petalbot", "semrush", "ahrefs",
+  "mj12bot", "dotbot", "dataforseo",
+].join("|"), "i");
+
+/** Reverse-DNS names that only a search engine's or an AI's crawler has. */
+const CRAWLER_HOSTS = [
+  "googlebot.com", "search.msn.com", "applebot.apple.com", "crawl.yahoo.net",
+  "yandex.com", "yandex.net", "yandex.ru", "crawl.baidu.com",
+  "petalsearch.com", "semrush.com", "ahrefs.com", "ahrefs.net",
+  "gptbot.openai.com", "crawl.amazonbot.amazon",
+];
+
+/** Reverse-DNS names of rented servers: nobody's phone or home. */
+const DATA_CENTER_HOSTS = [
+  "amazonaws.com", "googleusercontent.com", "cloudapp.azure.com",
+  "digitalocean.com", "linode.com", "linodeusercontent.com", "vultr.com",
+  "vultrusercontent.com", "ovh.net", "ovh.ca", "ovh.us", "your-server.de",
+  "hetzner.com", "hetzner.de", "contaboserver.net", "scaleway.com",
+  "poneytelecom.eu", "leaseweb.com", "oraclecloud.com", "oraclevcn.com",
+  "datapacket.com", "m247.com", "hostwindsdns.com", "colocrossing.com",
+  "choopa.net", "servers.com", "alibabacloud.com", "tencentcloud.com",
+];
+
+/**
+ * Whether a host name is one of these, or under one.
+ * @param {string} host "crawl-66-249-66-1.googlebot.com"
+ * @param {string[]} domains The names to look for
+ * @return {boolean} True for a match
+ */
+function hostIn(host: string, domains: string[]): boolean {
+  return domains.some((d) => host === d || host.endsWith(`.${d}`));
+}
+
+/**
+ * Weigh what a browser says about itself and where it calls from, and say
+ * whether a man or a program is at it. Exported for its own sake: nothing
+ * here reads or writes anything.
+ * @param {CleanSignals} sig What the browser reported
+ * @param {object} seen What else is known: its host name, whether it is
+ *     signed in and whether it has ever been touched
+ * @return {object} The verdict and, in plain words, what it rests on
+ */
+export function judgeDevice(
+  sig: CleanSignals,
+  seen: {host: string; signedIn: boolean; touched: boolean},
+): {verdict: Verdict; why: string[]} {
+  const sure: string[] = [];
+  const signs: string[] = [];
+  const host = seen.host.toLowerCase();
+
+  const named = sig.ua.match(BOT_UA)?.[0];
+  if (named) sure.push(`Calls itself a program ("${named}")`);
+  if (sig.wd) sure.push("The browser says a program is driving it");
+  if (host && hostIn(host, CRAWLER_HOSTS)) {
+    sure.push(`Comes from a crawler's network (${host})`);
+  }
+
+  if (host && hostIn(host, DATA_CENTER_HOSTS)) {
+    signs.push(`Comes from a data center (${host})`);
+  }
+  if (/swiftshader|llvmpipe|softpipe|software/i.test(sig.gl)) {
+    signs.push("No graphics card, as on a server");
+  }
+  if (["UTC", "Etc/UTC", "Etc/GMT", "GMT"].includes(sig.tz)) {
+    signs.push("Its clock is set to UTC, as servers' are");
+  }
+  if (!sig.langs) signs.push("Has no language set");
+  const web = sig.app === "browser" || sig.app === "installed";
+  if (web && (sig.outer === "0x0" || sig.screen === "0x0")) {
+    signs.push("Has no window or no screen");
+  }
+
+  if (sure.length > 0) return {verdict: "bot", why: [...sure, ...signs]};
+  if (seen.signedIn) return {verdict: "human", why: ["Signed in"]};
+  if (signs.length >= 2 || (signs.length === 1 && !seen.touched)) {
+    return {verdict: "likely", why: signs};
+  }
+  if (seen.touched) {
+    return {
+      verdict: "human",
+      why: ["Has moved a mouse, tapped or typed", ...signs],
+    };
+  }
+  return {verdict: "unsure", why: signs};
+}
+
+/**
+ * The first value of a header, trimmed, or "".
+ * @param {object} headers The request's headers
+ * @param {string} name Which one, lower case
+ * @param {number} max The most characters to keep
+ * @return {string} Its value
+ */
+function header(
+  headers: {[name: string]: string | string[] | undefined},
+  name: string, max: number,
+): string {
+  const value = headers[name];
+  const first = Array.isArray(value) ? value[0] : value;
+  return word(first, max);
+}
+
+/**
+ * The host name an address answers to, or "" if it has none or is slow.
+ * @param {string} ip The address
+ * @return {Promise<string>} "crawl-66-249-66-1.googlebot.com"
+ */
+async function hostOf(ip: string): Promise<string> {
+  if (!ip) return "";
+  const slow = new Promise<string[]>((resolve) =>
+    setTimeout(() => resolve([]), 1500));
+  try {
+    const names = await Promise.race([dnsPromises.reverse(ip), slow]);
+    return word(names[0], 120).toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Called by the app once a visit, and again the first time it is touched:
+ * the only time the server hears from the device itself rather than through
+ * Firestore, so the only place its address can be read. Notes on the
+ * device's document where it called from, what its browser says about
+ * itself, and whether that adds up to a man or a program.
+ */
+export const analyticsHello = functionsV1.https.onCall(
+  async (data, context) => {
+    const vid = word(data?.vid, 40);
+    if (!vid || !/^[\w-]+$/.test(vid)) return {ok: false};
+    const raw = (data?.sig ?? {}) as {[key: string]: unknown};
+    const sig: CleanSignals = {
+      ua: word(raw.ua, 300),
+      wd: raw.wd === true,
+      langs: word(raw.langs, 60),
+      tz: word(raw.tz, 40),
+      cores: typeof raw.cores === "number" ? raw.cores : 0,
+      plugins: typeof raw.plugins === "number" ? raw.plugins : 0,
+      gl: word(raw.gl, 120),
+      screen: word(raw.screen, 12),
+      outer: word(raw.outer, 12),
+      ref: word(raw.ref, 80),
+      app: word(raw.app, 16, "browser"),
+    };
+
+    // Google's front end names the caller and roughly where he is; these
+    // can't be set from outside, unlike x-forwarded-for's first entries
+    const headers = context.rawRequest.headers;
+    const forwarded = header(headers, "x-forwarded-for", 200).split(",");
+    const ip = header(headers, "x-appengine-user-ip", 45) ||
+        word(forwarded[0], 45) || word(context.rawRequest.ip, 45);
+    const unknown = (value: string) =>
+      !value || value === "?" || value === "ZZ" ? "" : value;
+    const country = unknown(header(headers, "x-appengine-country", 2));
+    const region =
+        unknown(header(headers, "x-appengine-region", 8)).toUpperCase();
+    const city = unknown(header(headers, "x-appengine-city", 60))
+      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+
+    const ref = admin.firestore().collection(USERS).doc(vid);
+    const had = await ref.get();
+    const before = had.get("net") as {ip?: string; host?: string} | undefined;
+    // the name is only looked up when the address is new
+    const host = before?.ip === ip && typeof before.host === "string" ?
+      before.host : await hostOf(ip);
+    const touched = data?.touched === true || had.get("touched") === true;
+    const bot = judgeDevice(sig, {
+      host,
+      signedIn: !!context.auth || had.get("src") === "auth",
+      touched,
+    });
+
+    await ref.set({
+      vid,
+      net: {ip, host, country, region, city, at: Date.now()},
+      sig,
+      bot,
+      touched,
+    }, {merge: true});
+    return {ok: true};
   });

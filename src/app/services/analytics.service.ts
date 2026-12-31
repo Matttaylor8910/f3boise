@@ -1,11 +1,13 @@
 import {Injectable, NgZone} from '@angular/core';
 import {AngularFirestore} from '@angular/fire/compat/firestore';
+import {AngularFireFunctions} from '@angular/fire/compat/functions';
 import {ActivatedRouteSnapshot, NavigationEnd, Route, Router} from '@angular/router';
 import firebase from 'firebase/compat/app';
+import {firstValueFrom} from 'rxjs';
 import {filter} from 'rxjs/operators';
 import {environment} from 'src/environments/environment';
 
-import {ANALYTICS_BATCHES, ANALYTICS_VERSION, AnalyticsBatch, AnalyticsDevice, AnalyticsEvent, AppMode, DeviceType} from './analytics.types';
+import {ANALYTICS_BATCHES, ANALYTICS_VERSION, AnalyticsBatch, AnalyticsDevice, AnalyticsEvent, AnalyticsSignals, AppMode, DeviceType} from './analytics.types';
 import {AuthService} from './auth.service';
 import {CurrentPaxService} from './current-pax.service';
 
@@ -13,6 +15,12 @@ import {CurrentPaxService} from './current-pax.service';
 const VISITOR_KEY = 'analyticsVisitor';
 /** The visit in progress: its id and when it was last heard from. */
 const SESSION_KEY = 'analyticsSession';
+/** When this device last said hello, and whether it had been touched. */
+const HELLO_KEY = 'analyticsHello';
+/** Hello waits this long, so a man who taps at once says it only once. */
+const HELLO_AFTER_MS = 4000;
+/** What only a hand does: a script can scroll a page without one. */
+const TOUCHES = ['pointerdown', 'keydown', 'touchstart', 'wheel', 'mousemove'];
 /** A gap this long ends a visit; the next page starts a new one. */
 const SESSION_GAP_MS = 30 * 60 * 1000;
 /** Events are sent this soon after a page opens, so a short visit counts. */
@@ -77,11 +85,13 @@ export class AnalyticsService {
   private src?: 'auth'|'chosen';
   /** The top-level routes, as segment lists, for naming where a link goes. */
   private patterns: string[][] = [];
+  private helloTimer?: ReturnType<typeof setTimeout>;
 
   constructor(
       private readonly router: Router,
       private readonly zone: NgZone,
       private readonly firestore: AngularFirestore,
+      private readonly functions: AngularFireFunctions,
       private readonly authService: AuthService,
       private readonly currentPaxService: CurrentPaxService,
   ) {}
@@ -131,7 +141,53 @@ export class AnalyticsService {
         this.record({t: Date.now(), k: 'ping', p: this.page, u: this.path});
         this.flush();
       }, PING_EVERY_MS);
+
+      this.startHello();
     });
+  }
+
+  /**
+   * Say hello to the server once a visit, and again the first time a hand
+   * is on the device. Batches go to Firestore, which tells nobody where
+   * they came from; this call is how the Usage tab knows where a device is
+   * and whether a man or a program is at it.
+   */
+  private startHello() {
+    const said = lastHello();
+    const fresh = !!said && Date.now() - said.at < SESSION_GAP_MS;
+    if (fresh && said!.touched) return;
+    if (!fresh) {
+      this.helloTimer = setTimeout(() => this.hello(false), HELLO_AFTER_MS);
+    }
+    const onTouch = (event: Event) => {
+      if (!event.isTrusted) return;
+      for (const type of TOUCHES) {
+        document.removeEventListener(type, onTouch, {capture: true});
+      }
+      if (this.helloTimer) clearTimeout(this.helloTimer);
+      // a moment for sign-in to settle, so the server knows who is calling
+      this.helloTimer = setTimeout(() => this.hello(true), 1500);
+    };
+    for (const type of TOUCHES) {
+      document.addEventListener(type, onTouch, {capture: true, passive: true});
+    }
+  }
+
+  private hello(touched: boolean) {
+    this.helloTimer = undefined;
+    const call = {vid: this.vid, sig: describeSignals(), touched};
+    try {
+      localStorage.setItem(
+          HELLO_KEY, JSON.stringify({at: Date.now(), touched}));
+    } catch {
+      // without storage it is said again next time, which does no harm
+    }
+    if (this.mode === 'log') {
+      console.log('[analytics] hello', call);
+      return;
+    }
+    firstValueFrom(this.functions.httpsCallable('analyticsHello')(call))
+        .catch(() => undefined);
   }
 
   /**
@@ -300,6 +356,16 @@ function currentSession(now: number): {id: string, first: boolean} {
   }
 }
 
+/** When hello was last said from this device, if it has been. */
+function lastHello(): {at: number, touched: boolean}|null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(HELLO_KEY) ?? 'null');
+    return saved && typeof saved.at === 'number' ? saved : null;
+  } catch {
+    return null;
+  }
+}
+
 /** One line, no runs of spaces, short enough to tally. */
 function clean(text: string): string {
   return text.replace(/\s+/g, ' ').trim().slice(0, LABEL_MAX);
@@ -382,4 +448,49 @@ function appMode(): AppMode {
       window.matchMedia?.('(display-mode: standalone)').matches ||
       (navigator as unknown as {standalone?: boolean}).standalone === true;
   return standalone ? 'installed' : 'browser';
+}
+
+/** What the browser gives away about who, or what, is running it. */
+function describeSignals(): AnalyticsSignals {
+  const nav = navigator;
+  let tz = '';
+  try {
+    tz = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '';
+  } catch {
+    // an old browser; the server makes nothing of a missing zone
+  }
+  let ref = '';
+  try {
+    ref = document.referrer ? new URL(document.referrer).hostname : '';
+  } catch {
+    // not an address
+  }
+  return {
+    ua: nav.userAgent.slice(0, 300),
+    wd: nav.webdriver === true,
+    langs: (nav.languages ?? []).slice(0, 4).join(',').slice(0, 60),
+    tz: tz.slice(0, 40),
+    cores: nav.hardwareConcurrency ?? 0,
+    plugins: nav.plugins?.length ?? 0,
+    gl: graphics(),
+    screen: `${window.screen?.width ?? 0}x${window.screen?.height ?? 0}`,
+    outer: `${window.outerWidth}x${window.outerHeight}`,
+    ref: ref.slice(0, 80),
+    app: appMode(),
+  };
+}
+
+/** What draws the graphics: a server with no card says "SwiftShader". */
+function graphics(): string {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    if (!gl) return 'none';
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) :
+                        gl.getParameter(gl.RENDERER);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return String(name ?? '').replace(/\s+/g, ' ').trim().slice(0, 120);
+  } catch {
+    return '';
+  }
 }

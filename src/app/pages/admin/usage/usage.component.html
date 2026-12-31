@@ -4,11 +4,15 @@
     <div class="panel-head">
       <div class="live-head">
         <span class="live-n" [class.none]="!liveCount">
-          <i class="pulse" aria-hidden="true"></i>{{ liveCount | number }}
+          <i class="pulse" aria-hidden="true"></i>{{ liveCount | number }}<ng-container *ngIf="liveFull">+</ng-container>
         </span>
         <div>
           <h2>In the app right now</h2>
           <p>{{ liveCount === 1 ? 'Person' : 'People' }} active in the last 5 minutes, by the page they are on</p>
+          <p class="live-bots" *ngIf="liveBots > 0">
+            <ion-icon name="hardware-chip-outline" aria-hidden="true"></ion-icon>
+            {{ liveBots | number }} of them {{ liveBots === 1 ? 'looks like a bot' : 'look like bots' }}, {{ liveCount - liveBots | number }} like people
+          </p>
         </div>
       </div>
       <span class="badge accent" *ngIf="sampling">Sample data</span>
@@ -35,6 +39,7 @@
                 class="face"
                 *ngFor="let person of tile.people; trackBy: trackByKey"
                 [class.picked]="livePick?.key === person.key"
+                [class.bot]="person.kind === 'bot' || person.kind === 'likely'"
                 [attr.aria-label]="person.display + ', on ' + tile.name"
                 [attr.aria-pressed]="livePick?.key === person.key"
                 (mouseenter)="pointLive(person)"
@@ -54,9 +59,26 @@
             <span class="read-part"><ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>{{ p.path }}</span>
             <span class="read-part" *ngIf="p.action"><ion-icon name="radio-button-on-outline" aria-hidden="true"></ion-icon>Clicked {{ p.action }}</span>
             <span class="read-part"><ion-icon [name]="p.icon" aria-hidden="true"></ion-icon>{{ p.device }}</span>
+            <span class="read-part" *ngIf="p.where || p.ip"><ion-icon name="location-outline" aria-hidden="true"></ion-icon>{{ p.where }}<span class="ip" *ngIf="p.ip">{{ p.ip }}</span></span>
             <span class="read-part quiet">{{ since(p.lastSeen) }}</span>
+            <span class="read-why" *ngIf="p.why">{{ p.why }}</span>
           </ng-container>
           <ng-template #liveHint>Point at someone to see where he is and what he last clicked.</ng-template>
+        </div>
+
+        <!-- a crawler is many devices from one address: this is where it shows -->
+        <div class="sources" *ngIf="liveSources.length > 0">
+          <h3>Calling from</h3>
+          <ul>
+            <li *ngFor="let source of liveSources; trackBy: trackByKey">
+              <span class="source-n">{{ source.count }}</span>
+              <span class="source-text">
+                <span class="source-where">{{ source.where || 'Somewhere unknown' }}<span class="ip">{{ source.ip }}</span></span>
+                <span class="source-host" *ngIf="source.host">{{ source.host }}</span>
+              </span>
+              <span class="badge" *ngIf="source.bots > 0">{{ source.bots === source.count ? 'Bots' : source.bots + ' bots' }}</span>
+            </li>
+          </ul>
         </div>
       </div>
 
@@ -364,7 +386,7 @@
         <div>
           <h2>People</h2>
           <p>
-            {{ people.length | number }} {{ inWords }}, {{ namedPeople | number }} known by name
+            {{ people.length | number }} {{ inWords }}, {{ namedPeople | number }} known by name<ng-container *ngIf="botPeople > 0">, {{ botPeople | number }} that look like bots</ng-container>
           </p>
         </div>
       </div>
@@ -385,7 +407,7 @@
             <span class="who-text">
               <a class="who-name" *ngIf="p.link" [routerLink]="p.link">{{ p.display }}</a>
               <span class="who-name" *ngIf="!p.link">{{ p.display }}</span>
-              <span class="who-how">{{ p.how }}</span>
+              <span class="who-how">{{ p.how }}<span *ngIf="p.where" [attr.title]="p.whereTitle"> &middot; {{ p.where }}</span></span>
             </span>
           </span>
           <span class="seen" role="cell"><span class="cell-label">Last seen</span>{{ p.lastSeenLabel }}</span>
